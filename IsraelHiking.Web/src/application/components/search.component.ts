@@ -158,7 +158,7 @@ export class SearchComponent {
     }
 
     public moveToResults(searchResults: SearchResultsPointOfInterest) {
-        if (this.router.url === RouteStrings.ROUTE_PUBLIC_ROUTES) {
+        if (this.router.url.startsWith(RouteStrings.ROUTE_PUBLIC_ROUTES)) {
             this.store.dispatch(new SetPublicRoutesSearchResultAction(searchResults));
             return;
         }

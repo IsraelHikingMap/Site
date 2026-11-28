@@ -1,6 +1,6 @@
-import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
-import { Router } from "@angular/router";
-import { NgClass } from "@angular/common";
+import { afterRenderEffect, Component, computed, DestroyRef, inject, signal } from "@angular/core";
+import { ActivatedRoute, Router } from "@angular/router";
+import { Location, NgClass } from "@angular/common";
 import { Dir } from "@angular/cdk/bidi";
 import { GeoJSONSourceComponent, MapComponent, VectorSourceComponent, LayerComponent, PopupComponent, MarkerComponent, MarkersForClustersComponent, PointDirective, ClusterPointDirective } from "@maplibre/ngx-maplibre-gl";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
@@ -127,14 +127,11 @@ export class PublicRoutesComponent {
         this.listedRoutes().length > PublicRoutesComponent.MAX_ROUTES_IN_LIST);
 
     /**
-     * Whether a route is selected that the list does not show, as when fitting the map to a long route
-     * brought too many routes into view or zoomed out of the routes tiles, so its card is shown on top.
+     * The listed routes but the selected one, whose card is pinned on top instead. Fitting the map to a
+     * long route brings many others into view, and its card would otherwise get lost among theirs.
      */
-    public readonly isSelectedRouteUnlisted = computed(() => {
-        const selectedId = this.selectedRouteId();
-        return selectedId != null && (this.hasTooManyRoutes() || this.isZoomedOut() ||
-            !this.listedRoutes().some(f => f.properties.poiId === selectedId));
-    });
+    public readonly unselectedRoutes = computed(() =>
+        this.listedRoutes().filter(f => f.properties.poiId !== this.selectedRouteId()));
 
     /** Whether any filter is set to something other than what the screen starts with */
     public readonly isFiltered = computed(() => {
@@ -151,6 +148,8 @@ export class PublicRoutesComponent {
     private readonly poiService = inject(PoiService);
     private readonly defaultStyleService = inject(DefaultStyleService);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly location = inject(Location);
+    private readonly activatedRoute = inject(ActivatedRoute);
     private readonly store = inject(Store);
     private readonly selectedRouteService = inject(SelectedRouteService);
     private readonly router = inject(Router);
@@ -192,6 +191,16 @@ export class PublicRoutesComponent {
         this.store.select((state: ApplicationState) => state.inMemoryState.publicRoutesSearchResult)
             .pipe(takeUntilDestroyed(this.destroyRef), filter(searchResult => searchResult != null))
             .subscribe(searchResult => this.onSearchResult(searchResult));
+        afterRenderEffect(() => {
+            const selectedId = this.selectedRouteId();
+            if (selectedId != null) {
+                ScrollToDirective.scrollTo(`route-${selectedId}`, 60);
+            }
+        });
+        const { source, id } = this.activatedRoute.snapshot.firstChild?.params ?? {};
+        if (source && id) {
+            this.selectRouteFromAddress(source, id);
+        }
         this.destroyRef.onDestroy(() => {
             this.mapService.unsetMap();
             this.store.dispatch(new SetPublicRoutesSearchResultAction(null));
@@ -272,13 +281,13 @@ export class PublicRoutesComponent {
             this.clearSelectedRoute();
             return;
         }
-        ScrollToDirective.scrollTo(`route-${feature.properties.poiId}`, 60);
         this.moveToFeature(feature);
     }
 
     /** Unselects the route, its marker and its line on the map together, so neither outlives the other */
     public clearSelectedRoute() {
         this.selectedRoutePoint.set(null);
+        this.setAddress(null);
         this.selectedRouteGeoJson.set({
             type: "FeatureCollection",
             features: []
@@ -293,6 +302,7 @@ export class PublicRoutesComponent {
     public async moveToFeature(feature: GeoJSON.Feature<GeoJSON.Point, PoiProperties>) {
         this.showMap.set(true);
         this.selectedRoutePoint.set(feature);
+        this.setAddress(feature);
         this.isAtTrailHead.set(!this.routesPassingThrough.includes(feature));
         this.hoverFeature.set(null);
         const color = this.getRouteColor(feature);
@@ -327,6 +337,37 @@ export class PublicRoutesComponent {
 
     private findRoute(predicate: (route: GeoJSON.Feature<GeoJSON.Point, PoiProperties>) => boolean) {
         return this.routesFromTiles.find(predicate) ?? this.routesPassingThrough.find(predicate);
+    }
+
+    /**
+     * Writes the selected route into the address bar, so it can be shared or reloaded, without navigating,
+     * which would recreate the screen.
+     */
+    private setAddress(route: GeoJSON.Feature<GeoJSON.Point, PoiProperties>) {
+        const segments = route == null ? [RouteStrings.ROUTE_PUBLIC_ROUTES]
+            : [RouteStrings.ROUTE_PUBLIC_ROUTES, route.properties.poiSource, route.properties.identifier];
+        this.location.replaceState(this.router.serializeUrl(this.router.createUrlTree(segments)));
+    }
+
+    /**
+     * Selects the route of an address that was opened, once the map shows where it is. It is taken from
+     * the tiles when they have it, like a route that was clicked, and is otherwise made of what was loaded.
+     */
+    private async selectRouteFromAddress(source: string, id: string) {
+        const fullFeature = await this.poiService.getBasicInfo(id, source, this.resources.getCurrentLanguageCodeSimplified());
+        const trailHead = fullFeature?.properties.poiGeolocation as LatLngAltTime;
+        if (trailHead == null) {
+            return;
+        }
+        await this.mapService.fitBounds(SpatialHelper.getBoundsForFeature(fullFeature), 100);
+        await this.mapService.waitForIdle();
+        this.runFilter();
+        const route = this.findRoute(f => f.properties.poiSource === source && f.properties.identifier === id) ?? {
+            type: "Feature",
+            properties: fullFeature.properties as PoiProperties,
+            geometry: { type: "Point", coordinates: [trailHead.lng, trailHead.lat] }
+        };
+        this.moveToFeature(route);
     }
 
     private getCategoryLinesFilter(category: CategoryType): FilterSpecification {

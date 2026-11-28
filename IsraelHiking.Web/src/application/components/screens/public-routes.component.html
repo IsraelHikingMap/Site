@@ -47,23 +47,27 @@
                 'line-join': 'round'
             }" [paint]="{
                 'line-color': ['match', ['get', 'color'], ['yellow', 'white', 'gold'], '#333333', 'white'],
-                'line-width': ['match', ['get', 'poiCategory'], '4x4', 9, 7],
-                'line-opacity': 0.85
+                'line-width': ['match', ['get', 'poiCategory'], '4x4', 10, 8],
+                'line-blur': 2,
+                'line-opacity': 0.6
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-bicycle" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="bicycleLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
                 'line-color': ['get', 'color'],
+                'line-opacity': 0.8,
                 'line-width': 3
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-hiking" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="hikingLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
                 'line-color': ['get', 'color'],
+                'line-opacity': 0.8,
                 'line-width': 3,
                 'line-dasharray': [2, 1.5]
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-4x4-left" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="fourByFourLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
                 'line-color': ['get', 'color'],
+                'line-opacity': 0.8,
                 'line-width': 2,
                 'line-offset': -2,
                 'line-dasharray': [3, 2]
@@ -71,9 +75,22 @@
             <mgl-layer id="public-routes-lines-4x4-right" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="fourByFourLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
                 'line-color': ['get', 'color'],
+                'line-opacity': 0.8,
                 'line-width': 2,
                 'line-offset': 2,
                 'line-dasharray': [3, 2]
+            }"></mgl-layer>
+            <mgl-layer id="public-routes-lines-direction" [source]="routesSrouceId" type="symbol"
+                [sourceLayer]="routesSourceLayer" [filter]="routeLinesFilter()" [minzoom]="10"
+                [before]="resources.endOfRoutesDrapedLayers" [layout]="{
+                'symbol-placement': 'line',
+                'symbol-spacing': 120,
+                'icon-image': 'arrow',
+                'icon-size': 0.5,
+                'icon-allow-overlap': true,
+                'icon-ignore-placement': true
+            }" [paint]="{
+                'icon-color': ['get', 'color']
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-hit-area" [source]="routesSrouceId" type="line"
                 [sourceLayer]="routesSourceLayer" [filter]="routeLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
@@ -128,7 +145,7 @@
             }
         </mgl-map>
         @if (selectedRoutePoint()) {
-        <bottom-sheet class="md:hidden" [minimizable]="true" (closed)="clearSelectedRoute()">
+        <bottom-sheet class="md:hidden" [minimizable]="true" [short]="true" (closed)="clearSelectedRoute()">
             <div class="sticky top-0 z-10 mb-2 flex flex-row items-center justify-center bg-surface px-2">
                 <div class="flex-1 text-center text-xl">{{getTitle(selectedRoutePoint())}}</div>
                 <button mat-button class="w-1/6" type="button" (click)="clearSelectedRoute()" tabindex="-1">
@@ -213,7 +230,7 @@
         <div class="sticky top-0 z-10 bg-surface">
             <public-routes-filter></public-routes-filter>
         </div>
-        @if (isSelectedRouteUnlisted()) {
+        @if (selectedRoutePoint()) {
         <public-route-card [route]="selectedRoutePoint()" [selected]="true"
             (moveTo)="moveToFeature(selectedRoutePoint())" (convertToRoute)="convertToRoute(selectedRoutePoint())"></public-route-card>
         }
@@ -222,12 +239,13 @@
             {{resources.tooManyRoutesFoundZoomInOrChangeTheFilters}} ({{listedRoutes().length}})
         </div>
         } @else {
-        @for (route of listedRoutes(); track route.properties.poiId) {
-        <public-route-card [route]="route" [selected]="route.properties.poiId === selectedRouteId()"
+        @for (route of unselectedRoutes(); track route.properties.poiId) {
+        <public-route-card [route]="route"
             (moveTo)="moveToFeature(route)" (convertToRoute)="convertToRoute(route)" (mouseenter)="hover(route)"
             (mouseleave)="hover(null)"></public-route-card>
         }
         @empty {
+        @if (!selectedRoutePoint()) {
         <div class="flex flex-row m-10">
             @if (isZoomedOut()) {
             {{resources.zoomInToSeeRoutes}}
@@ -237,6 +255,7 @@
             {{resources.noRoutesFoundInThisArea}}
             }
         </div>
+        }
         }
         }
     </div>

@@ -15,13 +15,15 @@ const SWIPE_THRESHOLD = 40;
     imports: [CdkDrag, CdkDragHandle],
     host: {
         "class": "fixed inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-3xl bg-surface pb-safe px-safe shadow-lg transition-[transform,max-height] duration-300",
-        "[class]": "minimized() ? 'max-h-[15vh]' : 'max-h-[55vh]'",
+        "[class]": "minimized() ? 'max-h-[15vh]' : short() ? 'max-h-[45vh]' : 'max-h-[55vh]'",
         "animate.enter": "animate-sheet-in",
         "animate.leave": "animate-sheet-out"
     }
 })
 export class BottomSheetComponent {
     public readonly minimizable = input(false);
+    /** Whether the sheet rests lower, for a screen whose map already gives up room to other controls */
+    public readonly short = input(false);
     public readonly minimized = model(false);
     public readonly closed = output();
 

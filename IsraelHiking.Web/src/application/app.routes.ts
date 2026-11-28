@@ -38,7 +38,8 @@ export const routes: Route[] = [
         path: "public-routes",
         loadComponent: () => import("./components/screens/public-routes.component").then(m => m.PublicRoutesComponent),
         title: "Mapeak - Public Routes",
-        resolve: { map: initializeMapResolver }
+        resolve: { map: initializeMapResolver },
+        children: [{ path: ":source/:id", children: [] }]
     },
     {
         path: "privacy-policy",
