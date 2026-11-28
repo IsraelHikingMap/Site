@@ -46,10 +46,10 @@
                 'line-cap': 'round',
                 'line-join': 'round'
             }" [paint]="{
-                'line-color': ['match', ['get', 'color'], ['yellow', 'white', 'gold'], '#333333', 'white'],
-                'line-width': ['match', ['get', 'poiCategory'], '4x4', 10, 8],
-                'line-blur': 2,
-                'line-opacity': 0.6
+                'line-color': ['get', 'color'],
+                'line-width': 12,
+                'line-blur': 3,
+                'line-opacity': 0.3
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-bicycle" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="bicycleLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
