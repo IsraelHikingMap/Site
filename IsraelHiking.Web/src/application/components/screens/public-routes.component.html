@@ -18,7 +18,7 @@
             <public-routes-filter></public-routes-filter>
         </div>
         <mgl-map [mapStyle]="mapStyle" [attributionControl]="false" [cursorStyle]="cursorStyle()" (mapLoad)="mapLoaded($event)">
-            <layers [allowOffline]="false"></layers>
+            <layers [allowOffline]="false" [muted]="true"></layers>
             <map-overlay>
                 <div class="absolute inset-0 magrin-top-with-toolbar pb-safe px-safe" [dir]="resources.direction">
                     <div class="relative size-full">
@@ -46,38 +46,38 @@
                 'line-cap': 'round',
                 'line-join': 'round'
             }" [paint]="{
-                'line-color': ['get', 'color'],
+                'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
                 'line-width': 12,
                 'line-blur': 3,
                 'line-opacity': 0.3
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-bicycle" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="bicycleLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
-                'line-color': ['get', 'color'],
-                'line-opacity': 0.8,
-                'line-width': 3
+                'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
+                'line-opacity': 0.9,
+                'line-width': 4
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-hiking" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="hikingLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
-                'line-color': ['get', 'color'],
-                'line-opacity': 0.8,
-                'line-width': 3,
+                'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
+                'line-opacity': 0.9,
+                'line-width': 4,
                 'line-dasharray': [2, 1.5]
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-4x4-left" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="fourByFourLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
-                'line-color': ['get', 'color'],
-                'line-opacity': 0.8,
-                'line-width': 2,
-                'line-offset': -2,
+                'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
+                'line-opacity': 0.9,
+                'line-width': 2.5,
+                'line-offset': -2.5,
                 'line-dasharray': [3, 2]
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-4x4-right" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="fourByFourLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
-                'line-color': ['get', 'color'],
-                'line-opacity': 0.8,
-                'line-width': 2,
-                'line-offset': 2,
+                'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
+                'line-opacity': 0.9,
+                'line-width': 2.5,
+                'line-offset': 2.5,
                 'line-dasharray': [3, 2]
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-direction" [source]="routesSrouceId" type="symbol"
@@ -90,7 +90,7 @@
                 'icon-allow-overlap': true,
                 'icon-ignore-placement': true
             }" [paint]="{
-                'icon-color': ['get', 'color']
+                'icon-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8']
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-hit-area" [source]="routesSrouceId" type="line"
                 [sourceLayer]="routesSourceLayer" [filter]="routeLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{

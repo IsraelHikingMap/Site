@@ -1,5 +1,5 @@
 ﻿<auto-layer [layerData]="getBaseLayer()" [visible]="true" [before]="resources.endOfBaseLayer" [isBaselayer]="true"
-  [allowOffline]="allowOffline()">
+  [allowOffline]="allowOffline()" [muted]="muted()">
 </auto-layer>
 @for (overlay of getAllOverlays(); track overlay.key) {
 <auto-layer [layerData]="overlay" [visible]="isOverlayVisible(overlay)" [before]="resources.endOfOverlays"

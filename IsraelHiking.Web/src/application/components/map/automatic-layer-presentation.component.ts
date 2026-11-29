@@ -24,6 +24,8 @@ export class AutomaticLayerPresentationComponent implements OnInit, OnChanges, O
     public readonly isBaselayer = input<boolean>();
     public readonly layerData = input<EditableLayer>();
     public readonly allowOffline = input<boolean>();
+    /** Paints a built-in base map in a few greys, so what is drawn on top of it stands out */
+    public readonly muted = input(false);
 
     private readonly subscriptions: OutputRefSubscription[] = [];
     private jsonSourcesIds: string[] = [];
@@ -153,7 +155,7 @@ export class AutomaticLayerPresentationComponent implements OnInit, OnChanges, O
             }
             const styleLike = newLayer == null
                 ? null
-                : await this.defaultStyleService.getSourcesAndLayers(newLayer, this.visible(), this.allowOffline() ? "allow-offline" : "online-only");
+                : await this.defaultStyleService.getSourcesAndLayers(newLayer, this.visible(), this.allowOffline() ? "allow-offline" : "online-only", this.muted());
             if (oldLayer != null) {
                 this.removeLayer();
             }
