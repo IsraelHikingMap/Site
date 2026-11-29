@@ -97,12 +97,14 @@
         </mgl-map>
         @if (selectedRoutePoint()) {
         <bottom-sheet class="md:hidden" (closed)="selectedRoutePoint.set(null)">
-            <div class="sticky top-0 z-10 mb-2 flex flex-row items-center justify-center bg-surface px-2">
-                <div class="flex-1 text-center text-xl">{{getTitle(selectedRoutePoint())}}</div>
-                <button mat-button class="w-1/6" type="button" (click)="selectedRoutePoint.set(null)" tabindex="-1">
-                    <i class="fa fa-action icon-close"></i>
-                </button>
-            </div>
+            <bottom-sheet-header>
+                <div class="sticky top-0 z-10 mb-2 flex flex-row items-center justify-center bg-surface px-2">
+                    <div class="flex-1 text-center text-xl">{{getTitle(selectedRoutePoint())}}</div>
+                    <button mat-button class="w-1/6" type="button" (click)="selectedRoutePoint.set(null)" tabindex="-1">
+                        <i class="fa fa-action icon-close"></i>
+                    </button>
+                </div>
+            </bottom-sheet-header>
             @switch (selectedRoutePoint().properties.poiDifficulty) {
             @case ("Easy") {
             <span class="rounded-full bg-green-500 p-2">

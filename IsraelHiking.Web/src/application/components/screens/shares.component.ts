@@ -29,6 +29,7 @@ import { ZoomComponent } from "../zoom.component";
 import { MapOverlayComponent } from "../map/map-overlay.component";
 import { OsmAttributionComponent } from "../osm-attribution.component";
 import { BottomSheetComponent } from "../bottom-sheet.component";
+import { BottomSheetHeaderComponent } from "../bottom-sheet-header.component";
 import { ScrollToDirective } from "../../directives/scroll-to.directive";
 import { DeviceProviderLogoComponent } from "../device-provider-logo.component";
 import { AnalyticsDirective } from "../../directives/analytics.directive";
@@ -50,7 +51,7 @@ import type { ApplicationState, DeviceProviderId, ShareUrl } from "../../models"
     selector: "shares",
     templateUrl: "./shares.component.html",
     encapsulation: ViewEncapsulation.None,
-    imports: [MapComponent, LayersComponent, MatButton, MatIconButton, Dir, FormsModule, MatMenu, MatMenuTrigger, MatCheckbox, MatMenuItem, MarkerComponent, RoutesPathComponent, MatDivider, MatProgressSpinner, ZoomComponent, OsmAttributionComponent, MapOverlayComponent, MatButtonToggle, MatButtonToggleGroup, NgClass, DatePipe, DistancePipe, HighlightedTextComponent, AnalyticsDirective, BottomSheetComponent, MatFormField, MatSelect, MatOption, DeviceProviderLogoComponent]
+    imports: [MapComponent, LayersComponent, MatButton, MatIconButton, Dir, FormsModule, MatMenu, MatMenuTrigger, MatCheckbox, MatMenuItem, MarkerComponent, RoutesPathComponent, MatDivider, MatProgressSpinner, ZoomComponent, OsmAttributionComponent, MapOverlayComponent, MatButtonToggle, MatButtonToggleGroup, NgClass, DatePipe, DistancePipe, HighlightedTextComponent, AnalyticsDirective, BottomSheetComponent, BottomSheetHeaderComponent, MatFormField, MatSelect, MatOption, DeviceProviderLogoComponent]
 })
 export class SharesComponent implements OnInit {
     public readonly loading = signal(false);

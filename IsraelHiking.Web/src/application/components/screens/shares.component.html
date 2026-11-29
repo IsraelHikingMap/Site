@@ -252,13 +252,15 @@
         </mgl-map>
         @if (selectedShareUrl()) {
         <bottom-sheet class="md:hidden" (closed)="onStartPointClick(selectedShareUrl())">
-            <div class="flex flex-row justify-center items-center mx-2">
-                <div class="flex-1 text-center text-xl">{{selectedShareUrl().title}}</div>
-                <button mat-button class="w-1/6" type="button" (click)="onStartPointClick(selectedShareUrl())"
-                    tabindex="-1">
-                    <i class="fa fa-action icon-close"></i>
-                </button>
-            </div>
+            <bottom-sheet-header>
+                <div class="flex flex-row justify-center items-center mx-2">
+                    <div class="flex-1 text-center text-xl">{{selectedShareUrl().title}}</div>
+                    <button mat-button class="w-1/6" type="button" (click)="onStartPointClick(selectedShareUrl())"
+                        tabindex="-1">
+                        <i class="fa fa-action icon-close"></i>
+                    </button>
+                </div>
+            </bottom-sheet-header>
             <div class="flex flex-row">
                 <button mat-menu-item (click)="openEditShareUrlDialog(selectedShareUrl())" analyticsOn="click"
                     analyticsCategory="Shares" analyticsLabel="Edit share from map">

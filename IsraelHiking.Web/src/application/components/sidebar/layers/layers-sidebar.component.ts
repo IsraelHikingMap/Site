@@ -22,6 +22,7 @@ import { PurchaseService } from "../../../services/purchase.service";
 import { RunningContextService } from "../../../services/running-context.service";
 import { ToastService } from "../../../services/toast.service";
 
+import { BottomSheetHeaderComponent } from "../../bottom-sheet-header.component";
 import { ExpandGroupAction, CollapseGroupAction } from "../../../reducers/layers.reducer";
 import { DEFAULT_OVERLAYS, HIKING_MAP, MTB_MAP } from "../../../reducers/initial-state";
 import type { ApplicationState, EditableLayer } from "../../../models";
@@ -31,7 +32,7 @@ import type { ApplicationState, EditableLayer } from "../../../models";
     templateUrl: "./layers-sidebar.component.html",
     styleUrls: ["./layers-sidebar.component.scss"],
     encapsulation: ViewEncapsulation.None,
-    imports: [Dir, MatButton, MatIconButton, MatDivider, MatBadge, LayerTileComponent, AnalyticsDirective, MatAccordion, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, NgClass, MatTooltip, PointsOfInterestCategoriesComponent]
+    imports: [Dir, MatButton, MatIconButton, MatDivider, MatBadge, LayerTileComponent, AnalyticsDirective, MatAccordion, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, NgClass, MatTooltip, PointsOfInterestCategoriesComponent, BottomSheetHeaderComponent]
 })
 export class LayersSidebarComponent {
 
