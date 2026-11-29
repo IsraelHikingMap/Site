@@ -41,43 +41,33 @@
             <mgl-layer [id]="resources.globalPointsExternalLayer" [source]="routesSrouceId" type="circle"
                 sourceLayer="external" [paint]="{'circle-color': 'transparent'}"
                 [before]="resources.endOfBaseLayer"></mgl-layer>
-            <mgl-layer [id]="routeLinesLayer" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
-                [filter]="routeLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [layout]="{
-                'line-cap': 'round',
-                'line-join': 'round'
-            }" [paint]="{
-                'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
-                'line-width': 12,
-                'line-blur': 3,
-                'line-opacity': 0.3
-            }"></mgl-layer>
             <mgl-layer id="public-routes-lines-bicycle" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="bicycleLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
                 'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
                 'line-opacity': 0.9,
-                'line-width': 4
+                'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1, 13, 4]
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-hiking" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="hikingLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
                 'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
                 'line-opacity': 0.9,
-                'line-width': 4,
+                'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1, 13, 4],
                 'line-dasharray': [2, 1.5]
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-4x4-left" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="fourByFourLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
                 'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
                 'line-opacity': 0.9,
-                'line-width': 2.5,
-                'line-offset': -2.5,
+                'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.75, 13, 2.5],
+                'line-offset': ['interpolate', ['linear'], ['zoom'], 8, -0.75, 13, -2.5],
                 'line-dasharray': [3, 2]
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-4x4-right" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
                 [filter]="fourByFourLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
                 'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
                 'line-opacity': 0.9,
-                'line-width': 2.5,
-                'line-offset': 2.5,
+                'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.75, 13, 2.5],
+                'line-offset': ['interpolate', ['linear'], ['zoom'], 8, 0.75, 13, 2.5],
                 'line-dasharray': [3, 2]
             }"></mgl-layer>
             <mgl-layer id="public-routes-lines-direction" [source]="routesSrouceId" type="symbol"
@@ -92,7 +82,7 @@
             }" [paint]="{
                 'icon-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8']
             }"></mgl-layer>
-            <mgl-layer id="public-routes-lines-hit-area" [source]="routesSrouceId" type="line"
+            <mgl-layer [id]="routeLinesLayer" [source]="routesSrouceId" type="line"
                 [sourceLayer]="routesSourceLayer" [filter]="routeLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
                 'line-color': 'transparent',
                 'line-width': 16
@@ -138,6 +128,15 @@
             </mgl-marker>
             }
             <routes-path [routesGeoJson]="selectedRouteGeoJson()"></routes-path>
+            @if (selectedRouteId()) {
+            <mgl-geojson-source id="selected-route-ant-path" [data]="selectedRouteGeoJson()"></mgl-geojson-source>
+            <mgl-layer id="selected-route-ant-path" type="line" source="selected-route-ant-path"
+                [filter]="['==', '$type', 'LineString']" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
+                'line-color': 'white',
+                'line-width': 3,
+                'line-dasharray': antPathDashes()
+            }"></mgl-layer>
+            }
             @if (hoverFeature()) {
             <mgl-popup [lngLat]="hoverFeature().geometry.coordinates" [closeButton]="false" [offset]="[0, -30]"
                 class="text-right">

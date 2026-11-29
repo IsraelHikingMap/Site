@@ -1,4 +1,4 @@
-import { afterRenderEffect, Component, computed, DestroyRef, inject, signal } from "@angular/core";
+import { afterRenderEffect, Component, computed, DestroyRef, effect, inject, signal } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Location, NgClass } from "@angular/common";
 import { Dir } from "@angular/cdk/bidi";
@@ -37,7 +37,6 @@ import { ResourcesService } from "../../services/resources.service";
 import { PoiService } from "../../services/poi.service";
 import { SpatialHelper } from "../../services/spatial.helper";
 import { END_COLOR, SelectedRouteService, START_COLOR } from "../../services/selected-route.service";
-import { RoutesFactory } from "../../services/routes.factory";
 import { RunningContextService } from "../../services/running-context.service";
 import { TranslationService } from "../../services/translation.service";
 import { GeoJSONUtils } from "../../services/geojson-utils";
@@ -84,8 +83,13 @@ export class PublicRoutesComponent {
 
     public readonly routeLinesLayer = "public-routes-lines";
 
-    /** The color of a route whose lines the map has not loaded and whose tags give it none */
-    private static readonly DEFAULT_ROUTE_COLOR = "magenta";
+    /** Stands out against the difficulty colors the routes on the map are drawn in */
+    private static readonly SELECTED_ROUTE_COLOR = "magenta";
+    /** The frames of the dashes marching along the selected route, which shift by half a unit from one to the next */
+    private static readonly ANT_PATH_FRAMES = [
+        [0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0],
+        [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5]
+    ];
 
     public readonly poisVectorTileAddress = [Urls.baseTilesAddress.replace("https://", "slice://") + "/vector/data/global_points/{z}/{x}/{y}.mvt"];
     public readonly poiGeoJsonData = signal<GeoJSON.FeatureCollection<GeoJSON.Point, PoiProperties>>({
@@ -99,21 +103,23 @@ export class PublicRoutesComponent {
     });
     public readonly selectedRoutePoint = signal<GeoJSON.Feature<GeoJSON.Point, PoiProperties>>(null);
     public readonly selectedRouteId = computed(() => this.selectedRoutePoint()?.properties.poiId);
+    /** The dashes of the selected route's ant path, stepped through {@link ANT_PATH_FRAMES} while a route is selected */
+    public readonly antPathDashes = signal(PublicRoutesComponent.ANT_PATH_FRAMES[0]);
 
     /** The place picked in the search, marked on the map once the map got there and found it is not a route */
     public readonly searchedPlace = signal<SearchResultsPointOfInterest>(null);
 
     /**
-     * The routes the map holds, kept since a small screen shows either the map or the list, and a map
+     * The trail heads the map holds, kept since a small screen shows either the map or the list, and a map
      * that is not displayed holds nothing, which would empty the list the moment a filter changes.
      */
-    private routesFromTiles: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] = [];
+    private trailHeadsInView: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] = [];
 
     /**
-     * The routes whose lines cross the map while their trail heads are out of view. They are listed but
-     * get no marker on the map, as all that is known of where they are is a point on the line.
+     * The routes whose lines cross the map. Those whose trail head is out of view are listed after the trail heads
+     * but get no marker on the map, as all that is known of where they are is a point on the line.
      */
-    private routesPassingThrough: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] = [];
+    private routeLinesInView: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] = [];
 
     /** The routes the list shows, those with a trail head on the map followed by those passing through it */
     public readonly listedRoutes = signal<GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]>([]);
@@ -156,7 +162,6 @@ export class PublicRoutesComponent {
     private readonly router = inject(Router);
     private readonly runningContextSerivce = inject(RunningContextService);
     private readonly translationService = inject(TranslationService);
-    private readonly routesFactory = inject(RoutesFactory);
 
     private readonly zoom = this.store.selectSignal((s: ApplicationState) => s.locationState.zoom);
     private readonly filters = this.store.selectSignal((s: ApplicationState) => s.inMemoryState.publicRoutesFilter);
@@ -192,6 +197,17 @@ export class PublicRoutesComponent {
         this.store.select((state: ApplicationState) => state.inMemoryState.publicRoutesSearchResult)
             .pipe(takeUntilDestroyed(this.destroyRef), filter(searchResult => searchResult != null))
             .subscribe(searchResult => this.onSearchResult(searchResult));
+        effect((onCleanup) => {
+            if (this.selectedRouteId() == null) {
+                return;
+            }
+            let frame = 0;
+            const interval = setInterval(() => {
+                frame = (frame + 1) % PublicRoutesComponent.ANT_PATH_FRAMES.length;
+                this.antPathDashes.set(PublicRoutesComponent.ANT_PATH_FRAMES[frame]);
+            }, 50);
+            onCleanup(() => clearInterval(interval));
+        });
         afterRenderEffect(() => {
             const selectedId = this.selectedRouteId();
             if (selectedId != null) {
@@ -224,18 +240,19 @@ export class PublicRoutesComponent {
 
     public runFilter() {
         if (this.showMap()) {
-            this.routesFromTiles = this.poiService.getPoisFromTiles(PublicRoutesComponent.ROUTE_CATEGORIES_FILTER);
-            const trailHeadIds = new Set(this.routesFromTiles.map(f => f.properties.poiId));
-            this.routesPassingThrough = this.poiService.getPoisFromTiles(undefined, [this.routeLinesLayer])
-                .filter(f => !trailHeadIds.has(f.properties.poiId));
+            this.trailHeadsInView = this.poiService.getPoisFromTiles(
+                [this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer], PublicRoutesComponent.ROUTE_CATEGORIES_FILTER);
+            this.routeLinesInView = this.poiService.getPoisFromTiles([this.routeLinesLayer]);
         }
         const filters = this.store.selectSnapshot((s: ApplicationState) => s.inMemoryState.publicRoutesFilter);
-        const features = this.getSortedPublicRoutes(filters, this.routesFromTiles);
+        const features = this.getSortedPublicRoutes(filters, this.trailHeadsInView);
         this.poiGeoJsonData.set({
             type: "FeatureCollection",
             features
         });
-        this.listedRoutes.set([...features, ...this.getSortedPublicRoutes(filters, this.routesPassingThrough)]);
+        const trailHeadIds = new Set(this.trailHeadsInView.map(f => f.properties.poiId));
+        const linesWithoutTrailHead = this.routeLinesInView.filter(f => !trailHeadIds.has(f.properties.poiId));
+        this.listedRoutes.set([...features, ...this.getSortedPublicRoutes(filters, linesWithoutTrailHead)]);
     }
 
     /**
@@ -304,21 +321,20 @@ export class PublicRoutesComponent {
         this.showMap.set(true);
         this.selectedRoutePoint.set(feature);
         this.setAddress(feature);
-        this.isAtTrailHead.set(!this.routesPassingThrough.includes(feature));
+        this.isAtTrailHead.set(!this.routeLinesInView.includes(feature));
         this.hoverFeature.set(null);
-        const color = this.getRouteColor(feature);
         const fullFeature = await this.poiService.getBasicInfo(feature.properties.identifier, feature.properties.poiSource, this.resources.getCurrentLanguageCodeSimplified());
         if (this.selectedRoutePoint() !== feature) {
             return;
         }
         feature = this.moveToTrailHead(feature, fullFeature);
-        this.selectedRouteGeoJson.set(this.createSelectedRouteGeoJson(fullFeature, color));
+        this.selectedRouteGeoJson.set(this.createSelectedRouteGeoJson(fullFeature));
         if (feature.properties.poiSource === "OSM") {
             await this.poiService.updateExtendedInfo(fullFeature, this.resources.getCurrentLanguageCodeSimplified());
             if (this.selectedRoutePoint() !== feature) {
                 return;
             }
-            this.selectedRouteGeoJson.set(this.createSelectedRouteGeoJson(fullFeature, color));
+            this.selectedRouteGeoJson.set(this.createSelectedRouteGeoJson(fullFeature));
         }
         const bounds = SpatialHelper.getBoundsForFeature(fullFeature);
         this.mapService.fitBounds(bounds, 100, { top: 100, left: 50, bottom: window.innerHeight / 2, right: 50 });
@@ -337,7 +353,7 @@ export class PublicRoutesComponent {
     }
 
     private findRoute(predicate: (route: GeoJSON.Feature<GeoJSON.Point, PoiProperties>) => boolean) {
-        return this.routesFromTiles.find(predicate) ?? this.routesPassingThrough.find(predicate);
+        return this.trailHeadsInView.find(predicate) ?? this.routeLinesInView.find(predicate);
     }
 
     /**
@@ -375,7 +391,7 @@ export class PublicRoutesComponent {
         return [...this.routeLinesFilter() as unknown[], ["==", ["get", "poiCategory"], category]] as FilterSpecification;
     }
 
-    /** Puts the marker of the selected route where its full feature has the trail head, see {@link routesPassingThrough} */
+    /** Puts the marker of the selected route where its full feature has the trail head, see {@link routeLinesInView} */
     private moveToTrailHead(feature: GeoJSON.Feature<GeoJSON.Point, PoiProperties>,
         fullFeature: GeoJSON.Feature): GeoJSON.Feature<GeoJSON.Point, PoiProperties> {
         const trailHead = fullFeature.properties.poiGeolocation as LatLngAltTime;
@@ -392,32 +408,23 @@ export class PublicRoutesComponent {
     }
 
     /**
-     * The color the tiles give the route's lines, read while they are in view, or the one of its tags
-     * when the map draws none of them, as when the list was picked from while the map was hidden.
+     * The route as {@link RoutesPathComponent} draws a planned one, in magenta with a point at its start
+     * and at its end, but without its arrows, as the ant path shows the direction instead. It is not made a
+     * route of, as a relation's lines are pieces that one route would join.
      */
-    private getRouteColor(feature: GeoJSON.Feature<GeoJSON.Point, PoiProperties>): string {
-        const lines = this.mapService.getFeaturesFromTiles(["==", ["get", "poiId"], feature.properties.poiId],
-            [this.routeLinesLayer]);
-        return lines[0]?.properties.color ?? GeoJSONUtils.getFeatureColor(feature) ?? PublicRoutesComponent.DEFAULT_ROUTE_COLOR;
-    }
-
-    /**
-     * The route as {@link RoutesPathComponent} draws a planned one, in its color with a point at its start
-     * and at its end. It is not made a route of, as a relation's lines are pieces that one route would join.
-     */
-    private createSelectedRouteGeoJson(fullFeature: GeoJSON.Feature, color: string): GeoJSON.FeatureCollection {
+    private createSelectedRouteGeoJson(fullFeature: GeoJSON.Feature): GeoJSON.FeatureCollection {
+        const color = PublicRoutesComponent.SELECTED_ROUTE_COLOR;
         const geometry = fullFeature.geometry;
         const lines = geometry.type === "LineString" ? [geometry.coordinates]
             : geometry.type === "MultiLineString" ? geometry.coordinates : [];
-        const { weight, opacity } = this.store.selectSnapshot((s: ApplicationState) => s.routeEditingState);
+        const { weight } = this.store.selectSnapshot((s: ApplicationState) => s.routeEditingState);
         const features: GeoJSON.Feature[] = [{
             ...fullFeature,
             properties: {
                 color,
                 weight,
-                opacity,
-                iconColor: this.routesFactory.invertColorToBW(color),
-                iconSize: weight < 10 ? 0.5 : 0.5 * weight / 10.0
+                opacity: 1,
+                iconSize: 0
             }
         }];
         if (lines.length > 0) {

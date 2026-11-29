@@ -187,11 +187,11 @@ export class PoiService {
     /**
      * Gets the POIs the map holds for the part of the world it currently shows. A map that is not
      * displayed renders nothing, so a caller that outlives the map on screen needs to keep the result.
+     * @param layers the layers to read, the points layers or a lines layer whose POIs are then placed on their
+     * line where the map shows it
      * @param filter limits the points to those the map itself matches, see {@link MapService.getFeaturesFromTiles}
-     * @param layers the layers to read, the points layers when not given, or a lines layer whose POIs are
-     * then placed on their line where the map shows it
      */
-    public getPoisFromTiles(filter?: FilterSpecification, layers?: string[]): GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] {
+    public getPoisFromTiles(layers: string[], filter?: FilterSpecification): GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] {
         const features = this.getFeaturesFromTiles(filter, layers);
         const hashSet = new Set();
         let pois = features.map(feature => {
@@ -272,7 +272,7 @@ export class PoiService {
                 features: []
             };
         }
-        const tileFeautes = this.getPoisFromTiles();
+        const tileFeautes = this.getPoisFromTiles([this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer]);
         return {
             type: "FeatureCollection",
             features: this.filterFeatures(tileFeautes, categoires)
