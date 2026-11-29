@@ -9,6 +9,7 @@ const SWIPE_THRESHOLD = 40;
  * A panel at the bottom of a phone's screen, dragged by the bar at its top: it slides in when created,
  * a swipe down minimizes it - when it is minimizable - or closes it, and a swipe up restores it.
  * Closing is up to the owner, which removes the sheet on `closed`, and the sheet slides out on its way.
+ * How tall it may grow is `--sheet-max-height`, 55vh unless the owner sets it in the sheet's `class`.
  * A minimized sheet shows only its `bottom-sheet-header`, however tall that is.
  */
 @Component({
@@ -16,16 +17,13 @@ const SWIPE_THRESHOLD = 40;
     templateUrl: "./bottom-sheet.component.html",
     imports: [CdkDrag, CdkDragHandle, NgTemplateOutlet],
     host: {
-        "class": "fixed inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-3xl bg-surface pb-safe px-safe shadow-lg transition-[transform,max-height] duration-300",
-        "[class]": "short() ? 'max-h-[45vh]' : 'max-h-[55vh]'",
+        "class": "fixed inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-3xl bg-surface pb-safe px-safe shadow-lg transition-[transform,max-height] duration-300 max-h-[var(--sheet-max-height,55vh)]",
         "animate.enter": "animate-sheet-in",
         "animate.leave": "animate-sheet-out"
     }
 })
 export class BottomSheetComponent {
     public readonly minimizable = input(false);
-    /** Whether the sheet rests lower, for a screen whose map already gives up room to other controls */
-    public readonly short = input(false);
     public readonly minimized = model(false);
     public readonly closed = output();
     /** What `bottom-sheet-header` in the content hands the sheet, drawn above the content and kept when minimized */

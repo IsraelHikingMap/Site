@@ -146,7 +146,7 @@
             }
         </mgl-map>
         @if (selectedRoutePoint()) {
-        <bottom-sheet class="md:hidden" [minimizable]="true" [short]="true" (closed)="clearSelectedRoute()">
+        <bottom-sheet class="md:hidden [--sheet-max-height:45vh]" [minimizable]="true" (closed)="clearSelectedRoute()">
             <bottom-sheet-header>
                 <div class="flex flex-row items-start gap-2 bg-surface px-4 pt-2 pb-2">
                     <h2 class="m-0 min-w-0 flex-1 pt-2 text-xl font-normal break-words" [ngClass]="resources.getTextAlignment(getTitle(selectedRoutePoint()))"
