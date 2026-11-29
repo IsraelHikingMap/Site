@@ -241,10 +241,18 @@
             </map-overlay>
             @for (shareUrl of filteredShareUrls(); track shareUrl.id) {
             <mgl-marker [lngLat]="shareUrl.start">
-                <span class="fa-stack fa-lg cursor-pointer selected-marker-icon" (click)="onStartPointClick(shareUrl)"
+                <span class="fa-stack fa-lg cursor-pointer" (click)="onStartPointClick(shareUrl)"
                     analyticsOn="click" analyticsCategory="Shares" analyticsLabel="Open share from map">
                     <i class="fa icon-map-marker-rect fa-stack-2x"
                         style="color: white; text-shadow: 3px 3px 3px #000;"></i>
+                    <i class="fa {{getIconFromType(shareUrl)}} fa-stack-1x stack-icon-top stack-icon-large"></i>
+                </span>
+            </mgl-marker>
+            }
+            @if (selectedShareUrl(); as shareUrl) {
+            <mgl-marker [lngLat]="shareUrl.start" className="z-10">
+                <span class="fa-stack fa-lg cursor-pointer scale-150 origin-[50%_91%]" (click)="onStartPointClick(shareUrl)">
+                    <i class="fa icon-map-marker-rect fa-stack-2x" style="color: white; text-shadow: 3px 3px 3px #000;"></i>
                     <i class="fa {{getIconFromType(shareUrl)}} fa-stack-1x stack-icon-top stack-icon-large"></i>
                 </span>
             </mgl-marker>

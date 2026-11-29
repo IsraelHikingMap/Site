@@ -152,6 +152,14 @@
                     </div>
                 </ng-template>
             </mgl-markers-for-clusters>
+            @if (selectedTrace(); as trace) {
+            <mgl-marker [lngLat]="[trace.start.lng, trace.start.lat]" className="z-10">
+                <span class="fa-stack fa-lg cursor-pointer scale-150 origin-[50%_91%]" (click)="onStartPointClick(trace.id, $event)">
+                    <i class="fa icon-map-marker-rect fa-stack-2x" style="color: white; text-shadow: 3px 3px 3px #000;"></i>
+                    <i class="fa icon-recordings fa-stack-1x stack-icon-top stack-icon-large"></i>
+                </span>
+            </mgl-marker>
+            }
             <mgl-geojson-source id="missing-parts" [data]="missingParts()"></mgl-geojson-source>
             <mgl-layer id="missing-part-line" source="missing-parts" type="line" [paint]="{
                     'line-color': 'red',

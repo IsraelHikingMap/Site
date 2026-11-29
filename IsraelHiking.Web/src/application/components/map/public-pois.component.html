@@ -64,8 +64,8 @@
 </mgl-popup>
 }
 @if (selectedPoiFeature()) {
-<mgl-marker [lngLat]="selectedPoiFeature().geometry.coordinates" anchor="bottom">
-  <span class="fa-stack fa-lg cursor-pointer selected-marker-icon" (click)="openPoi(selectedPoiFeature(), $event)"
+<mgl-marker [lngLat]="selectedPoiFeature().geometry.coordinates" className="z-10">
+  <span class="fa-stack fa-lg cursor-pointer -translate-y-[70%] scale-150 origin-[50%_91%]" (click)="openPoi(selectedPoiFeature(), $event)"
     (mouseover)="setHoverFeature(selectedPoiFeature())" (mouseout)="hoverFeature.set(null)">
     @if (hasExtraData(selectedPoiFeature())) {
     <span class="has-extra-data" [style.background]="selectedPoiFeature().properties.poiIconColor"></span>
