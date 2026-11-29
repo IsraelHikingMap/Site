@@ -96,77 +96,50 @@
             }
         </mgl-map>
         @if (selectedRoutePoint()) {
-        <bottom-sheet class="md:hidden" (closed)="selectedRoutePoint.set(null)">
+        <bottom-sheet class="md:hidden" [minimizable]="true" (closed)="selectedRoutePoint.set(null)">
             <bottom-sheet-header>
-                <div class="sticky top-0 z-10 mb-2 flex flex-row items-center justify-center bg-surface px-2">
-                    <div class="flex-1 text-center text-xl">{{getTitle(selectedRoutePoint())}}</div>
-                    <button mat-button class="w-1/6" type="button" (click)="selectedRoutePoint.set(null)" tabindex="-1">
-                        <i class="fa fa-action icon-close"></i>
+                <div class="flex flex-row items-start gap-2 bg-surface px-4 pt-2 pb-2">
+                    <h2 class="m-0 min-w-0 flex-1 pt-2 text-xl font-normal break-words" [ngClass]="resources.getTextAlignment(getTitle(selectedRoutePoint()))"
+                        [dir]="resources.getDirection(getTitle(selectedRoutePoint()))">{{getTitle(selectedRoutePoint())}}</h2>
+                    <button mat-icon-button class="shrink-0" type="button" (click)="selectedRoutePoint.set(null)" [attr.aria-label]="resources.close">
+                        <i class="fa icon-close"></i>
                     </button>
                 </div>
             </bottom-sheet-header>
-            @switch (selectedRoutePoint().properties.poiDifficulty) {
-            @case ("Easy") {
-            <span class="rounded-full bg-green-500 p-2">
-                <i class="fa {{getIconFromType(selectedRoutePoint())}}"></i>
-                {{resources.easy}}
-            </span>
-            }
-            @case ("Moderate") {
-            <span class="rounded-full bg-yellow-500 p-2">
-                <i class="fa {{getIconFromType(selectedRoutePoint())}}"></i>
-                {{resources.legendModerate}}
-            </span>
-            }
-            @case ("Hard") {
-            <span class="rounded-full bg-red-500 p-2 text-white">
-                <i class="fa {{getIconFromType(selectedRoutePoint())}}"></i>
-                {{resources.legendAdvanced}}
-            </span>
-            }
-            @case ("Very Hard") {
-            <span class="rounded-full bg-black p-2 text-white">
-                <i class="fa {{getIconFromType(selectedRoutePoint())}}"></i>
-                {{resources.veryHard}}
-            </span>
-            }
-            @default {
-            <span class="rounded-full bg-unknown p-2">
-                <i class="fa {{getIconFromType(selectedRoutePoint())}}"></i>
-            </span>
-            }
-            }
-            <span class="mx-2">{{selectedRoutePoint().properties.poiLength | distance}}</span>
-            <div class="flex flex-row">
-                <button class="mt-2" mat-button (click)="convertToRoute(selectedRoutePoint())" analyticsOn="click"
-                    analyticsCategory="Public routes" analyticsLabel="Add to routes">
-                    <i class="fa fa-lg icon-plus"></i>
-                    {{resources.addToRoutes}}
-                </button>
+            <div class="flex flex-row flex-wrap items-center gap-2 px-4">
+                @switch (selectedRoutePoint().properties.poiDifficulty) {
+                @case ("Easy") {
+                <span class="rounded-full bg-green-500 p-2">
+                    <i class="fa {{getIconFromType(selectedRoutePoint())}}"></i>
+                    {{resources.easy}}
+                </span>
+                }
+                @case ("Moderate") {
+                <span class="rounded-full bg-yellow-500 p-2">
+                    <i class="fa {{getIconFromType(selectedRoutePoint())}}"></i>
+                    {{resources.legendModerate}}
+                </span>
+                }
+                @case ("Hard") {
+                <span class="rounded-full bg-red-500 p-2 text-white">
+                    <i class="fa {{getIconFromType(selectedRoutePoint())}}"></i>
+                    {{resources.legendAdvanced}}
+                </span>
+                }
+                @case ("Very Hard") {
+                <span class="rounded-full bg-black p-2 text-white">
+                    <i class="fa {{getIconFromType(selectedRoutePoint())}}"></i>
+                    {{resources.veryHard}}
+                </span>
+                }
+                @default {
+                <span class="rounded-full bg-unknown p-2">
+                    <i class="fa {{getIconFromType(selectedRoutePoint())}}"></i>
+                </span>
+                }
+                }
+                <span>{{selectedRoutePoint().properties.poiLength | distance}}</span>
             </div>
-            <div class="flex flex-row">
-                <button class="mt-2" mat-button [matMenuTriggerFor]="shareMenu" analyticsOn="click"
-                    analyticsCategory="Public routes" analyticsLabel="Open share menu">
-                    <i class="fa fa-lg icon-share-alt"></i>
-                    {{resources.share}}
-                </button>
-            </div>
-            <div class="flex flex-row">
-                <button class="mt-2" mat-button (click)="navigateToPoi(selectedRoutePoint())" analyticsOn="click"
-                    analyticsCategory="Public routes" analyticsLabel="Open OSM route in plan and explore">
-                    <i class="fa fa-lg icon-external-link-square"></i>
-                    {{resources.openInPlanAndExplore}}
-                </button>
-            </div>
-            @if (isFromOsm(selectedRoutePoint())) {
-            <div class="flex flex-row">
-                <button class="mt-2" mat-button (click)="navigateToEditPoi(selectedRoutePoint())" analyticsOn="click"
-                    analyticsCategory="Public routes" analyticsLabel="Edit OSM route">
-                    <i class="fa fa-lg icon-pencil"></i>
-                    {{resources.editProperties}}
-                </button>
-            </div>
-            }
             <mat-menu #shareMenu="matMenu">
                 <a mat-menu-item [href]="getShareLinks(selectedRoutePoint()).waze" [target]="'_blank'"
                     analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Navigate with waze">
@@ -215,6 +188,14 @@
             <div class="flex flex-row" class="text-center text-sm">
                 <image-attribution [imageUrl]="selectedRoutePoint().properties.image"
                     [allowFiltering]="true"></image-attribution>
+            </div>
+            <div class="flex flex-row items-start gap-1 px-2 py-2" [attr.lang]="resources.getCurrentLanguageCodeSimplified()">
+                <action-button icon="icon-plus" [label]="resources.addToRoutes" [primary]="true" (pressed)="convertToRoute(selectedRoutePoint())" analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Add to routes"></action-button>
+                <action-button icon="icon-share-alt" [label]="resources.share" [menu]="shareMenu" analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Open share menu"></action-button>
+                <action-button icon="icon-external-link-square" [label]="resources.openInPlanAndExplore" (pressed)="navigateToPoi(selectedRoutePoint())" analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Open OSM route in plan and explore"></action-button>
+                @if (isFromOsm(selectedRoutePoint())) {
+                <action-button icon="icon-pencil" [label]="resources.edit" (pressed)="navigateToEditPoi(selectedRoutePoint())" analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Edit OSM route"></action-button>
+                }
             </div>
             <div class="mx-2">
                 <description [feature]="selectedRoutePoint()" [isEditable]="false"></description>

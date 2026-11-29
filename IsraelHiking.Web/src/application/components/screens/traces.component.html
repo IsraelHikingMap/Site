@@ -183,42 +183,21 @@
             }
         </mgl-map>
         @if (selectedTrace()) {
-        <bottom-sheet class="md:hidden" (closed)="selectedTrace.set(null)">
+        <bottom-sheet class="md:hidden" [minimizable]="true" (closed)="selectedTrace.set(null)">
             <bottom-sheet-header>
-                <div class="flex flex-row justify-center items-center mx-2">
-                    <div class="flex-1 text-center text-xl">{{getTraceDisplayName(selectedTrace())}}</div>
-                    <button mat-button class="w-1/6" type="button" (click)="selectedTrace.set(null)" tabindex="-1">
-                        <i class="fa fa-action icon-close"></i>
+                <div class="flex flex-row items-start gap-2 bg-surface px-4 pt-2 pb-2">
+                    <h2 class="m-0 min-w-0 flex-1 pt-2 text-xl font-normal break-words" [ngClass]="resources.getTextAlignment(getTraceDisplayName(selectedTrace()))"
+                        [dir]="resources.getDirection(getTraceDisplayName(selectedTrace()))">{{getTraceDisplayName(selectedTrace())}}</h2>
+                    <button mat-icon-button class="shrink-0" type="button" (click)="selectedTrace.set(null)" [attr.aria-label]="resources.close">
+                        <i class="fa icon-close"></i>
                     </button>
                 </div>
             </bottom-sheet-header>
-            <div class="flex flex-row">
-                <button mat-button (click)="editTrace(selectedTrace())" analyticsOn="click" analyticsCategory="Traces"
-                    analyticsLabel="Edit OSM trace properties from popup">
-                    <i class="fa fa-lg icon-pencil"></i>
-                    {{resources.editProperties}}
-                </button>
-            </div>
-            <div class="flex flex-row">
-                <button mat-button (click)="addTraceToRoutes(selectedTrace())" analyticsOn="click"
-                    analyticsCategory="Traces" analyticsLabel="Add OSM trace to routes from popup">
-                    <i class="fa fa-lg icon-plus"></i>
-                    {{resources.addToRoutes}}
-                </button>
-            </div>
-            <div class="flex flex-row">
-                <button mat-button (click)="deleteTrace(selectedTrace())" analyticsOn="click" analyticsCategory="Traces"
-                    analyticsLabel="Delete OSM trace parts from popup">
-                    <i class="fa fa-lg icon-trash"></i>
-                    {{resources.delete}}
-                </button>
-            </div>
-            <div class="flex flex-row">
-                <button mat-button (click)="findUnmappedRoutes(selectedTrace())" analyticsOn="click"
-                    analyticsCategory="Traces" analyticsLabel="Find unmapped trace parts from popup">
-                    <i class="fa fa-lg icon-search"></i>
-                    {{resources.findUnmappedRoutes}}
-                </button>
+            <div class="flex flex-row items-start gap-1 px-2 py-2" [attr.lang]="resources.getCurrentLanguageCodeSimplified()">
+                <action-button icon="icon-plus" [label]="resources.addToRoutes" [primary]="true" (pressed)="addTraceToRoutes(selectedTrace())" analyticsOn="click" analyticsCategory="Traces" analyticsLabel="Add OSM trace to routes from popup"></action-button>
+                <action-button icon="icon-search" [label]="resources.findUnmappedRoutes" (pressed)="findUnmappedRoutes(selectedTrace())" analyticsOn="click" analyticsCategory="Traces" analyticsLabel="Find unmapped trace parts from popup"></action-button>
+                <action-button icon="icon-pencil" [label]="resources.editProperties" (pressed)="editTrace(selectedTrace())" analyticsOn="click" analyticsCategory="Traces" analyticsLabel="Edit OSM trace properties from popup"></action-button>
+                <action-button icon="icon-trash" [label]="resources.delete" (pressed)="deleteTrace(selectedTrace())" analyticsOn="click" analyticsCategory="Traces" analyticsLabel="Delete OSM trace parts from popup"></action-button>
             </div>
         </bottom-sheet>
         }
