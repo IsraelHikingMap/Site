@@ -4,27 +4,29 @@
 </div>
 } @else {
 <div [dir]="resources.direction">
-  <div class="sticky top-0 z-10 bg-surface px-4 pt-2 pb-2">
-    <div class="flex flex-row items-start gap-2">
-      <h2 class="m-0 min-w-0 flex-1 pt-2 text-xl font-normal break-words" [ngClass]="resources.getTextAlignment(title())"
-        [dir]="resources.getDirection(title())">
-        @if (hasUrl()) {
-        <a [href]="getUrl()" [target]="'_blank'" class="text-inherit" analyticsOn="click" analyticsCategory="POI"
-          analyticsLabel="View extended POI data outside site from title">{{title()}}</a>
-        } @else {
-        {{title()}}
-        }
-      </h2>
-      <button mat-icon-button class="shrink-0" (click)="close()" [attr.aria-label]="resources.close"
-        matTooltip="{{resources.close}}" matTooltipPosition="below">
-        @if (isLoading()) {
-        <mat-spinner diameter="20"></mat-spinner>
-        } @else {
-        <i class="fa icon-close"></i>
-        }
-      </button>
+  <bottom-sheet-header>
+    <div class="sticky top-0 z-10 bg-surface px-4 pt-2 pb-2">
+      <div class="flex flex-row items-start gap-2">
+        <h2 class="m-0 min-w-0 flex-1 pt-2 text-xl font-normal break-words" [ngClass]="resources.getTextAlignment(title())"
+          [dir]="resources.getDirection(title())">
+          @if (hasUrl()) {
+          <a [href]="getUrl()" [target]="'_blank'" class="text-inherit" analyticsOn="click" analyticsCategory="POI"
+            analyticsLabel="View extended POI data outside site from title">{{title()}}</a>
+          } @else {
+          {{title()}}
+          }
+        </h2>
+        <button mat-icon-button class="shrink-0" (click)="close()" [attr.aria-label]="resources.close"
+          matTooltip="{{resources.close}}" matTooltipPosition="below">
+          @if (isLoading()) {
+          <mat-spinner diameter="20"></mat-spinner>
+          } @else {
+          <i class="fa icon-close"></i>
+          }
+        </button>
+      </div>
     </div>
-  </div>
+  </bottom-sheet-header>
   <div class="px-4 pb-4">
     <image-scroller [images]="imagesUrls()" [canEdit]="false"></image-scroller>
     @if (length() && isRoute()) {

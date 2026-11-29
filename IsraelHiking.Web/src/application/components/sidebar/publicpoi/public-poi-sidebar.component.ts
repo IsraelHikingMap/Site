@@ -18,6 +18,7 @@ import { Store } from "@ngxs/store";
 import { PublicPointOfInterestEditComponent } from "./public-poi-edit.component";
 import { ImageScrollerComponent } from "./image-scroller.component";
 import { DescriptionComponent } from "../../description.component";
+import { BottomSheetHeaderComponent } from "../../bottom-sheet-header.component";
 import { ActionButtonComponent } from "../../action-button.component";
 import { AnalyticsDirective } from "../../../directives/analytics.directive";
 import { DistancePipe } from "../../../pipes/distance.pipe";
@@ -69,7 +70,7 @@ const SOURCE_IMAGE_URL_BY_DOMAIN = [
     selector: "public-poi-sidebar",
     templateUrl: "./public-poi-sidebar.component.html",
     encapsulation: ViewEncapsulation.None,
-    imports: [Dir, MatIconButton, AnalyticsDirective, MatTooltip, MatMenu, MatMenuItem, CdkCopyToClipboard, MatProgressSpinner, PublicPointOfInterestEditComponent, FormsModule, NgClass, MatDivider, ImageScrollerComponent, DistancePipe, DescriptionComponent, MatNavList, MatListItem, MatListItemAvatar, MatListItemTitle, MatListItemMeta, ActionButtonComponent]
+    imports: [Dir, MatIconButton, AnalyticsDirective, MatTooltip, MatMenu, MatMenuItem, CdkCopyToClipboard, MatProgressSpinner, PublicPointOfInterestEditComponent, FormsModule, NgClass, MatDivider, ImageScrollerComponent, DistancePipe, DescriptionComponent, MatNavList, MatListItem, MatListItemAvatar, MatListItemTitle, MatListItemMeta, ActionButtonComponent, BottomSheetHeaderComponent]
 })
 export class PublicPoiSidebarComponent implements OnDestroy {
     public readonly isLoading = signal(true);

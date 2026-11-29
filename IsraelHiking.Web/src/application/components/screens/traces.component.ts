@@ -28,6 +28,8 @@ import { HighlightedTextComponent } from "../highlighted-text.component";
 import { ZoomComponent } from "../zoom.component";
 import { MapOverlayComponent } from "../map/map-overlay.component";
 import { BottomSheetComponent } from "../bottom-sheet.component";
+import { BottomSheetHeaderComponent } from "../bottom-sheet-header.component";
+import { ActionButtonComponent } from "../action-button.component";
 import { ScrollToDirective } from "../../directives/scroll-to.directive";
 import { AnalyticsDirective } from "../../directives/analytics.directive";
 import { ResourcesService } from "../../services/resources.service";
@@ -52,7 +54,7 @@ import type { ApplicationState, LatLngAltTime, Trace, TraceVisibility } from "..
     templateUrl: "./traces.component.html",
     styleUrls: ["./traces.component.scss"],
     encapsulation: ViewEncapsulation.None,
-    imports: [Dir, MatButton, MatAnchor, MatIconButton, AnalyticsDirective, TraceThumbnailComponent, MatProgressSpinner, DatePipe, MatMenu, MatMenuTrigger, MatMenuItem, MapComponent, PopupComponent, LayersComponent, RoutesPathComponent, MarkersForClustersComponent, GeoJSONSourceComponent, ClusterPointDirective, PointDirective, MarkerComponent, MissingPartOverlayComponent, LayerComponent, GeoJSONSourceComponent, MatButtonToggle, MatButtonToggleGroup, FormsModule, OsmAttributionComponent, MapOverlayComponent, ZoomComponent, NgClass, HighlightedTextComponent, BottomSheetComponent, MatFormField, MatSelect, MatOption]
+    imports: [Dir, MatButton, MatAnchor, MatIconButton, AnalyticsDirective, TraceThumbnailComponent, MatProgressSpinner, DatePipe, MatMenu, MatMenuTrigger, MatMenuItem, MapComponent, PopupComponent, LayersComponent, RoutesPathComponent, MarkersForClustersComponent, GeoJSONSourceComponent, ClusterPointDirective, PointDirective, MarkerComponent, MissingPartOverlayComponent, LayerComponent, GeoJSONSourceComponent, MatButtonToggle, MatButtonToggleGroup, FormsModule, OsmAttributionComponent, MapOverlayComponent, ZoomComponent, NgClass, HighlightedTextComponent, BottomSheetComponent, BottomSheetHeaderComponent, ActionButtonComponent, MatFormField, MatSelect, MatOption]
 })
 export class TracesComponent implements OnInit {
 

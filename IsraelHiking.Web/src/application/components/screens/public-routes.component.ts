@@ -5,7 +5,7 @@ import { Dir } from "@angular/cdk/bidi";
 import { GeoJSONSourceComponent, MapComponent, VectorSourceComponent, LayerComponent, PopupComponent, MarkerComponent, MarkersForClustersComponent, PointDirective, ClusterPointDirective } from "@maplibre/ngx-maplibre-gl";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Store } from "@ngxs/store";
-import { MatButton } from "@angular/material/button";
+import { MatIconButton } from "@angular/material/button";
 import { FormsModule } from "@angular/forms";
 import { MatButtonToggle, MatButtonToggleGroup } from "@angular/material/button-toggle";
 import { AnalyticsDirective } from "../../directives/analytics.directive";
@@ -25,6 +25,7 @@ import { PublicRoutesFilterComponent } from "../public-routes-filter.component";
 import { DescriptionComponent } from "../description.component";
 import { BottomSheetComponent } from "../bottom-sheet.component";
 import { ActionButtonComponent } from "../action-button.component";
+import { BottomSheetHeaderComponent } from "../bottom-sheet-header.component";
 import { LOTTIE_SCENERY, PublicRouteCardComponent } from "../public-route-card.component";
 import { PublicRouteDetailsComponent } from "../public-route-details.component";
 import { RoutesPathComponent } from "../map/routes-path.component";
@@ -52,7 +53,7 @@ import type { ApplicationState, CategoryType, LatLngAltTime, PublicRoutesFilter,
     selector: "public-routes",
     templateUrl: "./public-routes.component.html",
     styleUrls: ["./public-routes.component.scss"],
-    imports: [Dir, MapComponent, LayersComponent, VectorSourceComponent, LayerComponent, PopupComponent, MarkerComponent, MarkersForClustersComponent, PointDirective, ClusterPointDirective, MatButton, FormsModule, MatButtonToggleGroup, MatButtonToggle, AnalyticsDirective, NgClass, MatMenuItem, MatMenu, GeoJSONSourceComponent, LayerComponent, CdkCopyToClipboard, ImageAttributionComponent, ZoomComponent, OsmAttributionComponent, MapOverlayComponent, PublicRoutesFilterComponent, DescriptionComponent, LottieComponent, BottomSheetComponent, RoutesPathComponent, ActionButtonComponent, PublicRouteCardComponent, PublicRouteDetailsComponent]
+    imports: [Dir, MapComponent, LayersComponent, VectorSourceComponent, LayerComponent, PopupComponent, MarkerComponent, MarkersForClustersComponent, PointDirective, ClusterPointDirective, MatIconButton, FormsModule, MatButtonToggleGroup, MatButtonToggle, AnalyticsDirective, NgClass, MatMenuItem, MatMenu, GeoJSONSourceComponent, LayerComponent, CdkCopyToClipboard, ImageAttributionComponent, ZoomComponent, OsmAttributionComponent, MapOverlayComponent, PublicRoutesFilterComponent, DescriptionComponent, LottieComponent, BottomSheetComponent, RoutesPathComponent, BottomSheetHeaderComponent, ActionButtonComponent, PublicRouteCardComponent, PublicRouteDetailsComponent]
 })
 export class PublicRoutesComponent {
     /** Covers the frame of the image it stands in for, cropping the empty ground at its bottom to keep the sky and the birds */

@@ -127,10 +127,11 @@
             </mgl-marker>
             }
             @if (selectedRoutePoint() && isAtTrailHead()) {
-            <mgl-marker [lngLat]="selectedRoutePoint().geometry.coordinates" anchor="bottom" className="z-10">
-                <span class="fa-stack fa-2x block cursor-pointer" (click)="onStartPointClick(selectedRoutePoint(), $event)">
-                    <i class="fa icon-map-marker-rect fa-stack-2x"
-                        style="color: white; text-shadow: 3px 3px 3px #000;"></i>
+            <mgl-marker [lngLat]="selectedRoutePoint().geometry.coordinates" className="z-10">
+                <span class="fa-stack fa-lg cursor-pointer -translate-y-[70%] scale-150 origin-[50%_91%]"
+                    (click)="onStartPointClick(selectedRoutePoint(), $event)">
+                    <span class="has-extra-data" [style.background]="selectedRoutePoint().properties.poiIconColor"></span>
+                    <i class="fa icon-map-marker-rect fa-stack-2x" style="color: white; text-shadow: 3px 3px 3px #000;"></i>
                     <i class="fa {{selectedRoutePoint().properties.poiIcon}} fa-stack-1x stack-icon-top stack-icon-large"
                         [style.color]="selectedRoutePoint().properties.poiIconColor"></i>
                 </span>
@@ -146,12 +147,15 @@
         </mgl-map>
         @if (selectedRoutePoint()) {
         <bottom-sheet class="md:hidden" [minimizable]="true" [short]="true" (closed)="clearSelectedRoute()">
-            <div class="sticky top-0 z-10 mb-2 flex flex-row items-center justify-center bg-surface px-2">
-                <div class="flex-1 text-center text-xl">{{getTitle(selectedRoutePoint())}}</div>
-                <button mat-button class="w-1/6" type="button" (click)="clearSelectedRoute()" tabindex="-1">
-                    <i class="fa fa-action icon-close"></i>
-                </button>
-            </div>
+            <bottom-sheet-header>
+                <div class="flex flex-row items-start gap-2 bg-surface px-4 pt-2 pb-2">
+                    <h2 class="m-0 min-w-0 flex-1 pt-2 text-xl font-normal break-words" [ngClass]="resources.getTextAlignment(getTitle(selectedRoutePoint()))"
+                        [dir]="resources.getDirection(getTitle(selectedRoutePoint()))">{{getTitle(selectedRoutePoint())}}</h2>
+                    <button mat-icon-button class="shrink-0" type="button" (click)="clearSelectedRoute()" [attr.aria-label]="resources.close">
+                        <i class="fa icon-close"></i>
+                    </button>
+                </div>
+            </bottom-sheet-header>
             <div class="px-2">
                 <public-route-details [route]="selectedRoutePoint()"></public-route-details>
             </div>

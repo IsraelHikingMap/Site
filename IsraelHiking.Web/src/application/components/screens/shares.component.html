@@ -241,7 +241,7 @@
             </map-overlay>
             @for (shareUrl of filteredShareUrls(); track shareUrl.id) {
             <mgl-marker [lngLat]="shareUrl.start">
-                <span class="fa-stack fa-lg cursor-pointer selected-marker-icon" (click)="onStartPointClick(shareUrl)"
+                <span class="fa-stack fa-lg cursor-pointer" (click)="onStartPointClick(shareUrl)"
                     analyticsOn="click" analyticsCategory="Shares" analyticsLabel="Open share from map">
                     <i class="fa icon-map-marker-rect fa-stack-2x"
                         style="color: white; text-shadow: 3px 3px 3px #000;"></i>
@@ -249,43 +249,31 @@
                 </span>
             </mgl-marker>
             }
+            @if (selectedShareUrl(); as shareUrl) {
+            <mgl-marker [lngLat]="shareUrl.start" className="z-10">
+                <span class="fa-stack fa-lg cursor-pointer scale-150 origin-[50%_91%]" (click)="onStartPointClick(shareUrl)">
+                    <i class="fa icon-map-marker-rect fa-stack-2x" style="color: white; text-shadow: 3px 3px 3px #000;"></i>
+                    <i class="fa {{getIconFromType(shareUrl)}} fa-stack-1x stack-icon-top stack-icon-large"></i>
+                </span>
+            </mgl-marker>
+            }
         </mgl-map>
         @if (selectedShareUrl()) {
-        <bottom-sheet class="md:hidden" (closed)="onStartPointClick(selectedShareUrl())">
-            <div class="flex flex-row justify-center items-center mx-2">
-                <div class="flex-1 text-center text-xl">{{selectedShareUrl().title}}</div>
-                <button mat-button class="w-1/6" type="button" (click)="onStartPointClick(selectedShareUrl())"
-                    tabindex="-1">
-                    <i class="fa fa-action icon-close"></i>
-                </button>
-            </div>
-            <div class="flex flex-row">
-                <button mat-menu-item (click)="openEditShareUrlDialog(selectedShareUrl())" analyticsOn="click"
-                    analyticsCategory="Shares" analyticsLabel="Edit share from map">
-                    <i class="fa icon-pencil"></i>
-                    {{resources.editProperties}}
-                </button>
-            </div>
-            <div class="flex flex-row">
-                <button mat-menu-item (click)="openShareUrl(selectedShareUrl())" analyticsOn="click"
-                    analyticsCategory="Shares" analyticsLabel="Open share from map">
-                    <i class="fa icon-external-link-square"></i>
-                    {{resources.openSavedRoute}}
-                </button>
-            </div>
-            <div class="flex flex-row">
-                <button mat-menu-item (click)="addShareUrlToRoutes(selectedShareUrl())" analyticsOn="click"
-                    analyticsCategory="Shares" analyticsLabel="Add share to routes from map">
-                    <i class="fa icon-plus"></i>
-                    {{resources.addToRoutes}}
-                </button>
-            </div>
-            <div class="flex flex-row">
-                <button mat-menu-item (click)="deleteShareUrl(selectedShareUrl())" analyticsOn="click"
-                    analyticsCategory="Shares" analyticsLabel="Delete share from map">
-                    <i class="fa icon-trash"></i>
-                    {{resources.delete}}
-                </button>
+        <bottom-sheet class="md:hidden" [minimizable]="true" (closed)="onStartPointClick(selectedShareUrl())">
+            <bottom-sheet-header>
+                <div class="flex flex-row items-start gap-2 bg-surface px-4 pt-2 pb-2">
+                    <h2 class="m-0 min-w-0 flex-1 pt-2 text-xl font-normal break-words" [ngClass]="resources.getTextAlignment(selectedShareUrl().title)"
+                        [dir]="resources.getDirection(selectedShareUrl().title)">{{selectedShareUrl().title}}</h2>
+                    <button mat-icon-button class="shrink-0" type="button" (click)="onStartPointClick(selectedShareUrl())" [attr.aria-label]="resources.close">
+                        <i class="fa icon-close"></i>
+                    </button>
+                </div>
+            </bottom-sheet-header>
+            <div class="flex flex-row items-start gap-1 px-2 py-2" [attr.lang]="resources.getCurrentLanguageCodeSimplified()">
+                <action-button icon="icon-plus" [label]="resources.addToRoutes" [primary]="true" (pressed)="addShareUrlToRoutes(selectedShareUrl())" analyticsOn="click" analyticsCategory="Shares" analyticsLabel="Add share to routes from map"></action-button>
+                <action-button icon="icon-external-link-square" [label]="resources.openSavedRoute" (pressed)="openShareUrl(selectedShareUrl())" analyticsOn="click" analyticsCategory="Shares" analyticsLabel="Open share from map"></action-button>
+                <action-button icon="icon-pencil" [label]="resources.editProperties" (pressed)="openEditShareUrlDialog(selectedShareUrl())" analyticsOn="click" analyticsCategory="Shares" analyticsLabel="Edit share from map"></action-button>
+                <action-button icon="icon-trash" [label]="resources.delete" (pressed)="deleteShareUrl(selectedShareUrl())" analyticsOn="click" analyticsCategory="Shares" analyticsLabel="Delete share from map"></action-button>
             </div>
         </bottom-sheet>
         }
