@@ -251,14 +251,16 @@ export class DefaultStyleService {
 
     /**
      * Repaints the base map in a few greys, Positron like, so lines drawn on top of it stand out. The roads and paths
-     * stay as solid single lines and the trail colours are hidden, so nothing in it reads as a dash pattern of a route,
-     * while the points of interest keep their colours.
+     * stay as solid single lines while the points of interest keep their colours. What only makes sense in the colours
+     * of the map is hidden - the trail colours, road shields, the casings of the roads, the patterns of areas and lines,
+     * the icons repeated along a line like the teeth of a cliff, and the left line of a track whose right line is kept.
      */
     private applyMutedColors(styleJson: StyleSpecification): void {
         const theme = this.store.selectSnapshot((s: ApplicationState) => s.inMemoryState.effectiveTheme);
         const palette = DefaultStyleService.MUTED_PALETTES[theme === "dark" ? "dark" : "light"];
         for (const layer of styleJson.layers) {
-            if (this.isHiddenWhenMuted(layer)) {
+            const sourceLayer = "source-layer" in layer ? layer["source-layer"] : undefined;
+            if (sourceLayer === "trail" || sourceLayer === "trail_name" || layer.id.startsWith("shield")) {
                 layer.layout = { ...layer.layout, visibility: "none" };
                 continue;
             }
@@ -267,7 +269,11 @@ export class DefaultStyleService {
                     layer.paint = { ...layer.paint, "background-color": palette.land };
                     break;
                 case "fill":
-                    layer.paint = { ...layer.paint, "fill-color": layer["source-layer"] === "water" ? palette.water : palette.area };
+                    if (layer.paint != null && "fill-pattern" in layer.paint) {
+                        layer.layout = { ...layer.layout, visibility: "none" };
+                        break;
+                    }
+                    layer.paint = { ...layer.paint, "fill-color": sourceLayer === "water" ? palette.water : palette.area };
                     delete layer.paint["fill-outline-color"];
                     break;
                 case "fill-extrusion":
@@ -277,39 +283,23 @@ export class DefaultStyleService {
                     layer.paint = { ...layer.paint, "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 6, 0, 15, 0.15] };
                     break;
                 case "line":
-                    layer.paint = { ...layer.paint, "line-color": this.getMutedLineColor(layer["source-layer"], palette) };
+                    if (/casing|box|-left/.test(layer.id) || (layer.paint != null && "line-pattern" in layer.paint)) {
+                        layer.layout = { ...layer.layout, visibility: "none" };
+                        break;
+                    }
+                    layer.paint = { ...layer.paint, "line-color": this.getMutedLineColor(sourceLayer, palette) };
                     delete layer.paint["line-dasharray"];
                     delete layer.paint["line-offset"];
                     break;
                 case "symbol":
-                    if (layer["source-layer"] === "contours") {
+                    if (layer.layout?.["symbol-placement"] === "line" && "icon-image" in layer.layout && !("text-field" in layer.layout)) {
+                        layer.layout = { ...layer.layout, visibility: "none" };
+                    } else if (sourceLayer === "contours") {
                         layer.paint = { ...layer.paint, "text-color": palette.text };
                     }
                     break;
             }
         }
-    }
-
-    /**
-     * The layers that only make sense with the colours of the map - the casings of the roads, the trail colours, the
-     * patterns of areas and lines, the icons repeated along a line like the teeth of a cliff, road shields, and the
-     * left line of a track whose right line is kept as a single one.
-     */
-    private isHiddenWhenMuted(layer: LayerSpecification): boolean {
-        if (!("source-layer" in layer)) {
-            return false;
-        }
-        const sourceLayer = layer["source-layer"];
-        if (sourceLayer === "trail" || sourceLayer === "trail_name" || layer.id.startsWith("shield")) {
-            return true;
-        }
-        if (layer.type === "fill" && layer.paint && "fill-pattern" in layer.paint) {
-            return true;
-        }
-        if (layer.type === "symbol" && layer.layout?.["symbol-placement"] === "line" && "icon-image" in layer.layout && !("text-field" in layer.layout)) {
-            return true;
-        }
-        return layer.type === "line" && (/casing|box|-left/.test(layer.id) || (layer.paint != null && "line-pattern" in layer.paint));
     }
 
     private getMutedLineColor(sourceLayer: string, palette: MutedPalette): string {
