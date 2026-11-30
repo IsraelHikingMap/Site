@@ -6,7 +6,7 @@ import { timeout } from "rxjs/operators";
 import { validate as validateUuid } from "uuid";
 import { Store } from "@ngxs/store";
 import type { Immutable } from "immer";
-import type { FilterSpecification, GeoJSONFeature } from "maplibre-gl";
+import type { FilterSpecification } from "maplibre-gl";
 
 import { ResourcesService } from "./resources.service";
 import { HashService, PoiRouteUrlInfo, RouteStrings } from "./hash.service";
@@ -174,14 +174,10 @@ export class PoiService {
         if (poi.geometry.type === "Point") {
             return;
         }
-        const feature = this.getFeaturesFromTiles().find(f => this.osmTileFeatureToPoiIdentifier(f) === id);
+        const feature = this.mapService.getFeaturesFromTiles().find(f => this.osmTileFeatureToPoiIdentifier(f) === id);
         if (feature != null) {
             poi.properties.poiGeolocation = this.getGeolocation(feature);
         }
-    }
-
-    private getFeaturesFromTiles(filter?: FilterSpecification, layers?: string[]): GeoJSONFeature[] {
-        return this.mapService.getFeaturesFromTiles(filter, layers);
     }
 
     /**
@@ -192,7 +188,7 @@ export class PoiService {
      * @param filter limits the points to those the map itself matches, see {@link MapService.getFeaturesFromTiles}
      */
     public getPoisFromTiles(layers: string[], filter?: FilterSpecification): GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] {
-        const features = this.getFeaturesFromTiles(filter, layers);
+        const features = this.mapService.getFeaturesFromTiles(filter, layers);
         const hashSet = new Set();
         let pois = features.map(feature => {
             const poi = this.convertFeatureToPoi(feature, this.osmTileFeatureToPoiIdentifier(feature));
@@ -283,41 +279,26 @@ export class PoiService {
      * @param filters the filters to apply
      * @param pois the POIs to filter, read from the map by {@link getPoisFromTiles}
      */
-    public getPublicRoutes(filters: Immutable<PublicRoutesFilter>,
-        pois: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]): GeoJSON.FeatureCollection<GeoJSON.Point, PoiProperties> {
+    public async getPublicRoutes(filters: Immutable<PublicRoutesFilter>,
+        pois: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]): Promise<GeoJSON.FeatureCollection<GeoJSON.Point, PoiProperties>> {
         if (filters.categories.length === 0) {
             return {
                 type: "FeatureCollection",
                 features: []
             };
         }
-        const factor = this.getLengthFilterFactor();
-        let features = this.filterFeatures(pois, filters.categories);
-        features = features.filter(feature => {
-            if (!filters.difficulty.includes(feature.properties.poiDifficulty ?? "Unknown")) {
-                return false;
-            }
-            if (feature.properties.poiLength / factor < filters.lengthRange[0]) {
-                return false;
-            }
-            if (feature.properties.poiLength / factor > filters.lengthRange[1] && filters.lengthRange[1] < 50) {
-                return false;
-            }
-            if (filters.userId && feature.properties.poiUserId !== filters.userId) {
-                return false;
-            }
-            return true;
-        });
-
+        const { featureFilter } = await import("@maplibre/maplibre-gl-style-spec");
+        const filter = featureFilter(this.getPublicRoutesFilterExpression(filters), "publicRoutes").filter;
         return {
             type: "FeatureCollection",
-            features
+            features: this.filterFeatures(pois, filters.categories)
+                .filter(feature => filter({ zoom: 0 }, { type: "Point", properties: feature.properties }))
         };
     }
 
     /**
-     * The same filter as {@link getPublicRoutes} for the map to apply to the lines of the routes, so the
-     * lines it draws are those of the routes the list shows.
+     * The filter of the public routes, applied by the map to the lines it draws and by {@link getPublicRoutes}
+     * to the routes the list shows, so both show the same routes.
      */
     public getPublicRoutesFilterExpression(filters: Immutable<PublicRoutesFilter>): FilterSpecification {
         const factor = this.getLengthFilterFactor();
@@ -403,7 +384,7 @@ export class PoiService {
                 }
             }
         } catch (ex) {
-            const feature = this.getFeaturesFromTiles().find(f => this.osmTileFeatureToPoiIdentifier(f) === id);
+            const feature = this.mapService.getFeaturesFromTiles().find(f => this.osmTileFeatureToPoiIdentifier(f) === id);
             if (feature == null) {
                 const message = `Failed to load POI ${id} from offline or in-memory tiles after failing to get it from server, error: ${(ex as Error).message}`;
                 this.loggingService.warning(`[POIs] ${message}`);

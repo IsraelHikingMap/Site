@@ -238,21 +238,22 @@ export class PublicRoutesComponent {
         }
     }
 
-    public runFilter() {
+    public async runFilter() {
         if (this.showMap()) {
             this.trailHeadsInView = this.poiService.getPoisFromTiles(
                 [this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer], PublicRoutesComponent.ROUTE_CATEGORIES_FILTER);
             this.routeLinesInView = this.poiService.getPoisFromTiles([this.routeLinesLayer]);
         }
         const filters = this.store.selectSnapshot((s: ApplicationState) => s.inMemoryState.publicRoutesFilter);
-        const features = this.getSortedPublicRoutes(filters, this.trailHeadsInView);
+        const trailHeadIds = new Set(this.trailHeadsInView.map(f => f.properties.poiId));
+        const linesWithoutTrailHead = this.routeLinesInView.filter(f => !trailHeadIds.has(f.properties.poiId));
+        const features = await this.getSortedPublicRoutes(filters, this.trailHeadsInView);
+        const linesFeatures = await this.getSortedPublicRoutes(filters, linesWithoutTrailHead);
         this.poiGeoJsonData.set({
             type: "FeatureCollection",
             features
         });
-        const trailHeadIds = new Set(this.trailHeadsInView.map(f => f.properties.poiId));
-        const linesWithoutTrailHead = this.routeLinesInView.filter(f => !trailHeadIds.has(f.properties.poiId));
-        this.listedRoutes.set([...features, ...this.getSortedPublicRoutes(filters, linesWithoutTrailHead)]);
+        this.listedRoutes.set([...features, ...linesFeatures]);
     }
 
     /**
@@ -340,8 +341,8 @@ export class PublicRoutesComponent {
         this.mapService.fitBounds(bounds, 100, { top: 100, left: 50, bottom: window.innerHeight / 2, right: 50 });
     }
 
-    private getSortedPublicRoutes(filters: Immutable<PublicRoutesFilter>, routes: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]) {
-        const features = this.poiService.getPublicRoutes(filters, routes).features;
+    private async getSortedPublicRoutes(filters: Immutable<PublicRoutesFilter>, routes: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]) {
+        const features = (await this.poiService.getPublicRoutes(filters, routes)).features;
         return orderBy(features, [(f: GeoJSON.Feature<GeoJSON.Point, PoiProperties>) => f.properties.poiLength], ["desc"]);
     }
 
