@@ -292,7 +292,8 @@ export class DefaultStyleService {
 
     /**
      * The layers that only make sense with the colours of the map - the casings of the roads, the trail colours, the
-     * patterns of areas, road shields, and the left line of a track whose right line is kept as a single one.
+     * patterns of areas and lines, the icons repeated along a line like the teeth of a cliff, road shields, and the
+     * left line of a track whose right line is kept as a single one.
      */
     private isHiddenWhenMuted(layer: LayerSpecification): boolean {
         if (!("source-layer" in layer)) {
@@ -303,6 +304,9 @@ export class DefaultStyleService {
             return true;
         }
         if (layer.type === "fill" && layer.paint && "fill-pattern" in layer.paint) {
+            return true;
+        }
+        if (layer.type === "symbol" && layer.layout?.["symbol-placement"] === "line" && "icon-image" in layer.layout && !("text-field" in layer.layout)) {
             return true;
         }
         return layer.type === "line" && (/casing|box|-left/.test(layer.id) || (layer.paint != null && "line-pattern" in layer.paint));
