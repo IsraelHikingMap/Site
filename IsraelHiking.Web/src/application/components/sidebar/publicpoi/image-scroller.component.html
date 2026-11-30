@@ -1,6 +1,6 @@
-﻿@if (images().length === 0) {
+﻿@if (canEdit()) {
+@if (images().length === 0) {
 <div class="flex flex-row">
-  @if (canEdit()) {
   <label class="w-full" (dragover)="$event.preventDefault()" (drop)="onFileDrop($event)">
     <a mat-button imageCapture class="w-full h-[unset]!" (changed)="onFileInputChanged($event)" analyticsOn="click"
       analyticsCategory="OSM" analyticsLabel="Upload image first image">
@@ -10,11 +10,6 @@
     <input type="file" (change)="onFileInputChanged($event)" [style.display]="'none'" accept="image/*;capture=camera"
       multiple />
   </label>
-  } @else {
-  <div class="relative w-full h-[200px] overflow-hidden">
-    <ng-lottie class="max-w-full img-center" [options]="lottiePOI"></ng-lottie>
-  </div>
-  }
 </div>
 } @else {
 <div class="flex flex-row">
@@ -23,18 +18,14 @@
   </div>
 </div>
 }
-@if (canEdit()) {
 <div class="flex flex-row">
   <div class="text-sm ml-2 mr-2 text-center">{{resources.imageUploadWaiver}}</div>
 </div>
-}
-@if (hasNext() || hasPrevious() || canEdit()) {
 <div class="flex flex-row">
   <div class="flex-1">
     <button mat-button class="w-full" (click)="previous()" [disabled]="!hasPrevious()"><i
         class="fa fa-action icon-chevron-{{resources.start}}"></i></button>
   </div>
-  @if (canEdit()) {
   <div class="flex-1">
     <label class="w-full">
       <a mat-button imageCapture class="w-full" (changed)="onFileInputChanged($event)" analyticsOn="click"
@@ -46,17 +37,36 @@
   <div class="flex-1">
     <button mat-button class="w-full" (click)="remove()"><i class="fa fa-action icon-trash"></i></button>
   </div>
-  } @else {
-  <div class="flex-1">
-    <div class="w-full text-center" dir="ltr">{{getIndexString()}}</div>
-  </div>
-  }
   <div class="flex-1">
     <button mat-button class="w-full" (click)="next()" [disabled]="!hasNext()"><i
         class="fa fa-action icon-chevron-{{resources.end}}"></i></button>
   </div>
 </div>
+} @else {
+@if (images().length === 0) {
+<div class="relative w-full h-[200px] overflow-hidden">
+  <ng-lottie class="max-w-full img-center" [options]="lottiePOI"></ng-lottie>
+</div>
+} @else {
+<div class="relative h-[200px] w-full overflow-hidden rounded-xl bg-on-surface/5">
+  <img [src]="getCurrentImage()" class="size-full cursor-zoom-in object-cover" (click)="showImage()" alt="" />
+  @if (hasPrevious()) {
+  <button mat-icon-button class="absolute! start-2 top-1/2 -translate-y-1/2 bg-black/50! text-white!" (click)="previous()"
+    [attr.aria-label]="resources.back">
+    <i class="fa icon-chevron-{{resources.start}}"></i>
+  </button>
+  }
+  @if (hasNext()) {
+  <button mat-icon-button class="absolute! end-2 top-1/2 -translate-y-1/2 bg-black/50! text-white!" (click)="next()"
+    [attr.aria-label]="resources.next">
+    <i class="fa icon-chevron-{{resources.end}}"></i>
+  </button>
+  }
+  @if (images().length > 1) {
+  <span class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-2 py-0.5 text-xs text-white"
+    dir="ltr">{{getIndexString()}}</span>
+  }
+</div>
 }
-@if (!canEdit()) {
 <image-attribution [imageUrl]="getCurrentValue()"></image-attribution>
 }

@@ -1,5 +1,5 @@
 import { Component, OnChanges, SimpleChanges, input, inject, model, output, signal, computed } from "@angular/core";
-import { MatAnchor, MatButton } from "@angular/material/button";
+import { MatAnchor, MatButton, MatIconButton } from "@angular/material/button";
 import { Dir } from "@angular/cdk/bidi";
 import { AnimationOptions, LottieComponent } from "ngx-lottie";
 
@@ -14,7 +14,7 @@ import { ImageResizeService } from "../../../services/image-resize.service";
 @Component({
     selector: "image-scroller",
     templateUrl: "./image-scroller.component.html",
-    imports: [LottieComponent, MatAnchor, ImageCaptureDirective, AnalyticsDirective, MatButton, Dir, ImageAttributionComponent]
+    imports: [LottieComponent, MatAnchor, ImageCaptureDirective, AnalyticsDirective, MatButton, MatIconButton, Dir, ImageAttributionComponent]
 })
 export class ImageScrollerComponent implements OnChanges {
     public readonly lottiePOI: AnimationOptions = {
