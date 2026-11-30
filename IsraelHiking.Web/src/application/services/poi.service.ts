@@ -174,7 +174,8 @@ export class PoiService {
         if (poi.geometry.type === "Point") {
             return;
         }
-        const feature = this.mapService.getFeaturesFromTiles().find(f => this.osmTileFeatureToPoiIdentifier(f) === id);
+        const feature = this.mapService.getFeaturesFromTiles([this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer])
+            .find(f => this.osmTileFeatureToPoiIdentifier(f) === id);
         if (feature != null) {
             poi.properties.poiGeolocation = this.getGeolocation(feature);
         }
@@ -188,7 +189,7 @@ export class PoiService {
      * @param filter limits the points to those the map itself matches, see {@link MapService.getFeaturesFromTiles}
      */
     public getPoisFromTiles(layers: string[], filter?: FilterSpecification): GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] {
-        const features = this.mapService.getFeaturesFromTiles(filter, layers);
+        const features = this.mapService.getFeaturesFromTiles(layers, filter);
         const hashSet = new Set();
         let pois = features.map(feature => {
             const poi = this.convertFeatureToPoi(feature, this.osmTileFeatureToPoiIdentifier(feature));
@@ -384,7 +385,7 @@ export class PoiService {
                 }
             }
         } catch (ex) {
-            const feature = this.mapService.getFeaturesFromTiles().find(f => this.osmTileFeatureToPoiIdentifier(f) === id);
+            const feature = this.mapService.getFeaturesFromTiles([this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer]).find(f => this.osmTileFeatureToPoiIdentifier(f) === id);
             if (feature == null) {
                 const message = `Failed to load POI ${id} from offline or in-memory tiles after failing to get it from server, error: ${(ex as Error).message}`;
                 this.loggingService.warning(`[POIs] ${message}`);

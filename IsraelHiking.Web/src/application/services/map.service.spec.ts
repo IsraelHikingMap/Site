@@ -6,7 +6,6 @@ import type { ErrorEvent, FilterSpecification, LayerSpecification, Map, SourceSp
 import { MapService } from "./map.service";
 import { CancelableTimeoutService } from "./cancelable-timeout.service";
 import { LoggingService } from "./logging.service";
-import { ResourcesService } from "./resources.service";
 import { DatabaseService } from "./database.service";
 import { OverpassTurboService } from "./overpass-turbo.service";
 import { InMemoryReducer } from "../reducers/in-memory.reducer";
@@ -21,7 +20,6 @@ describe("MapService", () => {
                 provideStore([InMemoryReducer, UserInfoReducer]),
                 MapService,
                 CancelableTimeoutService,
-                { provide: ResourcesService, useValue: {} },
                 { provide: DatabaseService, useValue: {} },
                 { provide: OverpassTurboService, useValue: {} },
                 {
@@ -259,7 +257,7 @@ describe("MapService", () => {
     }));
 
     it("should get an empty list of features when the map was not initialized", inject([MapService], async (service: MapService) => {
-        const features = service.getFeaturesFromTiles();
+        const features = service.getFeaturesFromTiles(["points"]);
         expect(features).toEqual([]);
     }));
 
@@ -271,7 +269,7 @@ describe("MapService", () => {
             queryRenderedFeatures: () => [{ id: "42" }, { id: "43" }],
             getLayer: () => true
         } as unknown as Map);
-        const features = service.getFeaturesFromTiles();
+        const features = service.getFeaturesFromTiles(["points"]);
         expect(features.length).toEqual(2);
     }));
 
@@ -292,7 +290,7 @@ describe("MapService", () => {
             on: () => { },
             getLayer: (id: string) => id === "points" ? {} : undefined
         } as unknown as Map);
-        expect(service.getFeaturesFromTiles(undefined, ["points", "lines"])).toEqual([]);
+        expect(service.getFeaturesFromTiles(["points", "lines"])).toEqual([]);
     }));
 
     it("should get the features of the given layers from tiles", inject([MapService], (service: MapService) => {
@@ -305,7 +303,7 @@ describe("MapService", () => {
             queryRenderedFeatures
         } as unknown as Map);
         const filter = ["==", ["get", "poiId"], "42"] as FilterSpecification;
-        expect(service.getFeaturesFromTiles(filter, ["lines"])).toEqual([{ id: "42" }]);
+        expect(service.getFeaturesFromTiles(["lines"], filter)).toEqual([{ id: "42" }]);
         expect(queryRenderedFeatures).toHaveBeenCalledWith({ layers: ["lines"], filter });
     }));
 

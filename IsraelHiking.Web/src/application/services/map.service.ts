@@ -7,7 +7,6 @@ import { CancelableTimeoutService } from "./cancelable-timeout.service";
 import { LoggingService } from "./logging.service";
 import { SetPannedAction } from "../reducers/in-memory.reducer";
 import { SpatialHelper } from "./spatial.helper";
-import { ResourcesService } from "./resources.service";
 import { DatabaseService, NO_OFFLINE_FILE_MESSAGE } from "./database.service";
 import { OverpassTurboService } from "./overpass-turbo.service";
 import { SetLocationAction } from "../reducers/location.reducer";
@@ -30,7 +29,6 @@ export class MapService {
 
     private readonly cancelableTimeoutService = inject(CancelableTimeoutService);
     private readonly loggingService = inject(LoggingService);
-    private readonly resourcesService = inject(ResourcesService)
     private readonly databaseService = inject(DatabaseService);
     private readonly overpassTurboService = inject(OverpassTurboService);
     private readonly store = inject(Store);
@@ -229,14 +227,13 @@ export class MapService {
     }
 
     /**
-     * The features the map currently draws from the tiles, the points unless other layers are given.
+     * The features the map currently draws from the tiles of the given layers.
+     * @param layers the layers to read, all of which have to be on the map
      * @param filter limits the features to those that match it, which is done by the map itself and is
      * far cheaper than reading every point of the tile only to throw most of them away - a tile of a
      * dense area holds tens of thousands of points of which a caller usually wants a fraction.
-     * @param layers the layers to read, all of which have to be on the map
      */
-    public getFeaturesFromTiles(filter?: FilterSpecification,
-        layers = [this.resourcesService.globalPointsExternalLayer, this.resourcesService.globalPointsLayer]): GeoJSONFeature[] {
+    public getFeaturesFromTiles(layers: string[], filter?: FilterSpecification): GeoJSONFeature[] {
         if (this.currentMap == null) {
             // Map is not ready yet
             return [];
