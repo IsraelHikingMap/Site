@@ -22,7 +22,7 @@ import { RouteStrings } from "../services/hash.service";
  * The animation shown for a route with no image. It is anchored to the top when cropped, as the sky
  * and the birds are what makes it recognizable.
  */
-export const LOTTIE_SCENERY: AnimationOptions = {
+const LOTTIE_SCENERY: AnimationOptions = {
     path: "content/lottie/placeholder-scenery.json",
     rendererSettings: { preserveAspectRatio: "xMidYMin slice" }
 };

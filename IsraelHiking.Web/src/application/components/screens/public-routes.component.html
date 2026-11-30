@@ -146,74 +146,10 @@
         </mgl-map>
         @if (selectedRoutePoint()) {
         <bottom-sheet class="md:hidden [--sheet-max-height:45vh]" [minimizable]="true" (closed)="clearSelectedRoute()">
-            <bottom-sheet-header>
-                <div class="flex flex-row items-start gap-2 bg-surface px-4 pt-2 pb-2">
-                    <h2 class="m-0 min-w-0 flex-1 pt-2 text-xl font-normal break-words" [ngClass]="resources.getTextAlignment(getTitle(selectedRoutePoint()))"
-                        [dir]="resources.getDirection(getTitle(selectedRoutePoint()))">{{getTitle(selectedRoutePoint())}}</h2>
-                    <button mat-icon-button class="shrink-0" type="button" (click)="clearSelectedRoute()" [attr.aria-label]="resources.close">
-                        <i class="fa icon-close"></i>
-                    </button>
-                </div>
-            </bottom-sheet-header>
-            <div class="px-2">
-                <public-route-details [route]="selectedRoutePoint()"></public-route-details>
-            </div>
-            <mat-menu #shareMenu="matMenu">
-                <a mat-menu-item [href]="getShareLinks(selectedRoutePoint()).waze" [target]="'_blank'"
-                    analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Navigate with waze">
-                    <i class="fa icon-waze"></i>
-                    {{resources.navigateWithWaze}}
-                </a>
-                <a mat-menu-item [href]="getShareLinks(selectedRoutePoint()).googleMaps" [target]="'_blank'"
-                    analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Navigate with google maps">
-                    <i class="fa icon-map-marker"></i>
-                    {{resources.navigateWithGoogleMaps}}
-                </a>
-                @if (isApp()) {
-                <button mat-menu-item (click)=share(getShareLinks(selectedRoutePoint()).poiLink) analyticsOn="click"
-                    analyticsCategory="Public routes" analyticsLabel="Share with os capabilities">
-                    <i class="fa icon-ellipsis-v"></i>
-                    {{resources.share}}
-                </button>
-                } @else {
-                <a mat-menu-item [href]="getShareLinks(selectedRoutePoint()).facebook" [target]="'_blank'"
-                    analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Share facebook route">
-                    <i class="fa icon-facebook"></i>
-                    {{resources.shareWithFacebook}}
-                </a>
-                <a mat-menu-item [href]="getShareLinks(selectedRoutePoint()).whatsapp" [target]="'_blank'"
-                    analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Share whatsapp route">
-                    <i class="fa icon-whatsapp"></i>
-                    {{resources.shareWithWhatsapp}}
-                </a>
-                <button mat-menu-item [cdkCopyToClipboard]="getShareLinks(selectedRoutePoint()).poiLink"
-                    analyticsOn="click" analyticsCategory="Public routes"
-                    analyticsLabel="Share copy to clipboard route">
-                    <i class="fa icon-clipboard"></i>
-                    {{resources.copyToClipboard}}
-                </button>
-                }
-            </mat-menu>
-            <div class="flex flex-row mx-2">
-                <div class="relative w-full h-[200px] overflow-hidden">
-                    @if (selectedRoutePoint().properties.image) {
-                    <img class="w-full object-contain img-center" [src]="selectedRoutePoint().properties.image" alt="">
-                    } @else {
-                    <ng-lottie class="block size-full" [options]="lottieScenery"></ng-lottie>
-                    }
-                </div>
-            </div>
-            <div class="flex flex-row" class="text-center text-sm">
-                <image-attribution [imageUrl]="selectedRoutePoint().properties.image"
-                    [allowFiltering]="true"></image-attribution>
-            </div>
-            <div class="flex flex-row items-start gap-1 px-2 py-2"
-                [attr.lang]="resources.getCurrentLanguageCodeSimplified()">
+            <public-poi-view [feature]="selectedRouteDetails()" (closed)="clearSelectedRoute()">
                 <action-button icon="icon-plus" [label]="resources.addToRoutes" [primary]="true"
                     (pressed)="convertToRoute(selectedRoutePoint())" analyticsOn="click" analyticsCategory="Public routes"
                     analyticsLabel="Add to routes"></action-button>
-                <action-button icon="icon-share-alt" [label]="resources.share" [menu]="shareMenu" analyticsOn="click"
-                    analyticsCategory="Public routes" analyticsLabel="Open share menu"></action-button>
                 <action-button icon="icon-external-link-square" [label]="resources.openInPlanAndExplore"
                     (pressed)="navigateToPoi(selectedRoutePoint())" analyticsOn="click" analyticsCategory="Public routes"
                     analyticsLabel="Open OSM route in plan and explore"></action-button>
@@ -221,10 +157,7 @@
                 <action-button icon="icon-pencil" [label]="resources.edit" (pressed)="navigateToEditPoi(selectedRoutePoint())"
                     analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Edit OSM route"></action-button>
                 }
-            </div>
-            <div class="mx-2">
-                <description [feature]="selectedRoutePoint()" [isEditable]="false"></description>
-            </div>
+            </public-poi-view>
         </bottom-sheet>
         }
     </div>

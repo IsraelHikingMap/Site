@@ -1,33 +1,25 @@
-import { afterRenderEffect, Component, computed, DestroyRef, effect, inject, signal } from "@angular/core";
+import { afterNextRender, Component, computed, DestroyRef, inject, Injector, signal } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Location, NgClass } from "@angular/common";
 import { Dir } from "@angular/cdk/bidi";
 import { GeoJSONSourceComponent, MapComponent, VectorSourceComponent, LayerComponent, PopupComponent, MarkerComponent, MarkersForClustersComponent, PointDirective, ClusterPointDirective } from "@maplibre/ngx-maplibre-gl";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Store } from "@ngxs/store";
-import { MatIconButton } from "@angular/material/button";
 import { FormsModule } from "@angular/forms";
 import { MatButtonToggle, MatButtonToggleGroup } from "@angular/material/button-toggle";
 import { AnalyticsDirective } from "../../directives/analytics.directive";
-import { MatMenu, MatMenuItem } from "@angular/material/menu";
-import { CdkCopyToClipboard } from "@angular/cdk/clipboard";
-import { Share } from "@capacitor/share";
 import { orderBy } from "lodash-es";
 import { filter, skip } from "rxjs";
-import { LottieComponent } from "ngx-lottie";
 import type { StyleSpecification, Map, MapSourceDataEvent, FilterSpecification, MapLayerMouseEvent } from "maplibre-gl";
 
-import { ImageAttributionComponent } from "../image-attribution.component";
 import { ZoomComponent } from "../zoom.component";
 import { MapOverlayComponent } from "../map/map-overlay.component";
 import { OsmAttributionComponent } from "../osm-attribution.component";
 import { PublicRoutesFilterComponent } from "../public-routes-filter.component";
-import { DescriptionComponent } from "../description.component";
 import { BottomSheetComponent } from "../bottom-sheet.component";
 import { ActionButtonComponent } from "../action-button.component";
-import { BottomSheetHeaderComponent } from "../bottom-sheet-header.component";
-import { LOTTIE_SCENERY, PublicRouteCardComponent } from "../public-route-card.component";
-import { PublicRouteDetailsComponent } from "../public-route-details.component";
+import { PublicRouteCardComponent } from "../public-route-card.component";
+import { PublicPoiViewComponent } from "../sidebar/publicpoi/public-poi-view.component";
 import { RoutesPathComponent } from "../map/routes-path.component";
 import { ScrollToDirective } from "../../directives/scroll-to.directive";
 import { DefaultStyleService } from "../../services/default-style.service";
@@ -37,7 +29,6 @@ import { ResourcesService } from "../../services/resources.service";
 import { PoiService } from "../../services/poi.service";
 import { SpatialHelper } from "../../services/spatial.helper";
 import { END_COLOR, SelectedRouteService, START_COLOR } from "../../services/selected-route.service";
-import { RunningContextService } from "../../services/running-context.service";
 import { TranslationService } from "../../services/translation.service";
 import { GeoJSONUtils } from "../../services/geojson-utils";
 import { PoiProperties } from "../../services/osm-tags.service";
@@ -52,11 +43,10 @@ import type { ApplicationState, CategoryType, LatLngAltTime, PublicRoutesFilter,
     selector: "public-routes",
     templateUrl: "./public-routes.component.html",
     styleUrls: ["./public-routes.component.scss"],
-    imports: [Dir, MapComponent, LayersComponent, VectorSourceComponent, LayerComponent, PopupComponent, MarkerComponent, MarkersForClustersComponent, PointDirective, ClusterPointDirective, MatIconButton, FormsModule, MatButtonToggleGroup, MatButtonToggle, AnalyticsDirective, NgClass, MatMenuItem, MatMenu, GeoJSONSourceComponent, LayerComponent, CdkCopyToClipboard, ImageAttributionComponent, ZoomComponent, OsmAttributionComponent, MapOverlayComponent, PublicRoutesFilterComponent, DescriptionComponent, LottieComponent, BottomSheetComponent, RoutesPathComponent, BottomSheetHeaderComponent, ActionButtonComponent, PublicRouteCardComponent, PublicRouteDetailsComponent]
+    imports: [Dir, MapComponent, LayersComponent, VectorSourceComponent, LayerComponent, PopupComponent, MarkerComponent, MarkersForClustersComponent, PointDirective, ClusterPointDirective, FormsModule, MatButtonToggleGroup, MatButtonToggle, AnalyticsDirective, NgClass, GeoJSONSourceComponent, LayerComponent, ZoomComponent, OsmAttributionComponent, MapOverlayComponent, PublicRoutesFilterComponent, BottomSheetComponent, RoutesPathComponent, ActionButtonComponent, PublicRouteCardComponent, PublicPoiViewComponent]
 })
 export class PublicRoutesComponent {
     /** Covers the frame of the image it stands in for, cropping the empty ground at its bottom to keep the sky and the birds */
-    public readonly lottieScenery = LOTTIE_SCENERY;
     public readonly mapStyle: StyleSpecification;
     public readonly showMap = signal(true);
     public readonly routesSrouceId = "routes-of-interest";
@@ -102,9 +92,12 @@ export class PublicRoutesComponent {
         features: []
     });
     public readonly selectedRoutePoint = signal<GeoJSON.Feature<GeoJSON.Point, PoiProperties>>(null);
+    /** What the bottom sheet shows of the selected route, the feature from the tiles until the full one is loaded */
+    public readonly selectedRouteDetails = signal<GeoJSON.Feature>(null);
     public readonly selectedRouteId = computed(() => this.selectedRoutePoint()?.properties.poiId);
     /** The dashes of the selected route's ant path, stepped through {@link ANT_PATH_FRAMES} while a route is selected */
     public readonly antPathDashes = signal(PublicRoutesComponent.ANT_PATH_FRAMES[0]);
+    private antPathInterval: ReturnType<typeof setInterval> = null;
 
     /** The place picked in the search, marked on the map once the map got there and found it is not a route */
     public readonly searchedPlace = signal<SearchResultsPointOfInterest>(null);
@@ -155,12 +148,12 @@ export class PublicRoutesComponent {
     private readonly poiService = inject(PoiService);
     private readonly defaultStyleService = inject(DefaultStyleService);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly injector = inject(Injector);
     private readonly location = inject(Location);
     private readonly activatedRoute = inject(ActivatedRoute);
     private readonly store = inject(Store);
     private readonly selectedRouteService = inject(SelectedRouteService);
     private readonly router = inject(Router);
-    private readonly runningContextSerivce = inject(RunningContextService);
     private readonly translationService = inject(TranslationService);
 
     private readonly zoom = this.store.selectSignal((s: ApplicationState) => s.locationState.zoom);
@@ -197,28 +190,12 @@ export class PublicRoutesComponent {
         this.store.select((state: ApplicationState) => state.inMemoryState.publicRoutesSearchResult)
             .pipe(takeUntilDestroyed(this.destroyRef), filter(searchResult => searchResult != null))
             .subscribe(searchResult => this.onSearchResult(searchResult));
-        effect((onCleanup) => {
-            if (this.selectedRouteId() == null) {
-                return;
-            }
-            let frame = 0;
-            const interval = setInterval(() => {
-                frame = (frame + 1) % PublicRoutesComponent.ANT_PATH_FRAMES.length;
-                this.antPathDashes.set(PublicRoutesComponent.ANT_PATH_FRAMES[frame]);
-            }, 50);
-            onCleanup(() => clearInterval(interval));
-        });
-        afterRenderEffect(() => {
-            const selectedId = this.selectedRouteId();
-            if (selectedId != null) {
-                ScrollToDirective.scrollTo(`route-${selectedId}`, 60);
-            }
-        });
         const { source, id } = this.activatedRoute.snapshot.firstChild?.params ?? {};
         if (source && id) {
             this.selectRouteFromAddress(source, id);
         }
         this.destroyRef.onDestroy(() => {
+            this.stopAntPath();
             this.mapService.unsetMap();
             this.store.dispatch(new SetPublicRoutesSearchResultAction(null));
         });
@@ -306,6 +283,8 @@ export class PublicRoutesComponent {
     /** Unselects the route, its marker and its line on the map together, so neither outlives the other */
     public clearSelectedRoute() {
         this.selectedRoutePoint.set(null);
+        this.stopAntPath();
+        this.selectedRouteDetails.set(null);
         this.setAddress(null);
         this.selectedRouteGeoJson.set({
             type: "FeatureCollection",
@@ -321,6 +300,9 @@ export class PublicRoutesComponent {
     public async moveToFeature(feature: GeoJSON.Feature<GeoJSON.Point, PoiProperties>) {
         this.showMap.set(true);
         this.selectedRoutePoint.set(feature);
+        this.startAntPath();
+        afterNextRender(() => ScrollToDirective.scrollTo(`route-${feature.properties.poiId}`, 60), { injector: this.injector });
+        this.selectedRouteDetails.set(feature);
         this.setAddress(feature);
         this.isAtTrailHead.set(!this.routeLinesInView.includes(feature));
         this.hoverFeature.set(null);
@@ -330,15 +312,39 @@ export class PublicRoutesComponent {
         }
         feature = this.moveToTrailHead(feature, fullFeature);
         this.selectedRouteGeoJson.set(this.createSelectedRouteGeoJson(fullFeature));
+        this.showSelectedRouteDetails(feature, fullFeature);
         if (feature.properties.poiSource === "OSM") {
             await this.poiService.updateExtendedInfo(fullFeature, this.resources.getCurrentLanguageCodeSimplified());
             if (this.selectedRoutePoint() !== feature) {
                 return;
             }
             this.selectedRouteGeoJson.set(this.createSelectedRouteGeoJson(fullFeature));
+            this.showSelectedRouteDetails(feature, fullFeature);
         }
         const bounds = SpatialHelper.getBoundsForFeature(fullFeature);
         this.mapService.fitBounds(bounds, 100, { top: 100, left: 50, bottom: window.innerHeight / 2, right: 50 });
+    }
+
+    /** Shows the full feature of the selected route in the bottom sheet, with the difficulty and length of the tiles as only they have those */
+    private showSelectedRouteDetails(feature: GeoJSON.Feature<GeoJSON.Point, PoiProperties>, fullFeature: GeoJSON.Feature) {
+        this.selectedRouteDetails.set({ ...fullFeature, properties: { ...feature.properties, ...fullFeature.properties } });
+    }
+
+    /** Steps the dashes of the selected route's ant path, see {@link ANT_PATH_FRAMES}, unless they already are */
+    private startAntPath() {
+        if (this.antPathInterval != null) {
+            return;
+        }
+        let frame = 0;
+        this.antPathInterval = setInterval(() => {
+            frame = (frame + 1) % PublicRoutesComponent.ANT_PATH_FRAMES.length;
+            this.antPathDashes.set(PublicRoutesComponent.ANT_PATH_FRAMES[frame]);
+        }, 50);
+    }
+
+    private stopAntPath() {
+        clearInterval(this.antPathInterval);
+        this.antPathInterval = null;
     }
 
     private async getSortedPublicRoutes(filters: Immutable<PublicRoutesFilter>, routes: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]) {
@@ -471,20 +477,6 @@ export class PublicRoutesComponent {
         await new Promise((resolve) => setTimeout(resolve, 100));
         const bounds = SpatialHelper.getBoundsForFeature(fullFeature);
         this.mapService.fitBounds(bounds);
-    }
-
-    public isApp() {
-        return this.runningContextSerivce.isCapacitor;
-    }
-
-    public getShareLinks(feature: GeoJSON.Feature<GeoJSON.Point>) {
-        return this.poiService.getPoiSocialLinks(feature);
-    }
-
-    public share(poiLink: string) {
-        Share.share({
-            url: poiLink
-        });
     }
 
     public isFromOsm(route: GeoJSON.Feature<GeoJSON.Point, PoiProperties>) {
