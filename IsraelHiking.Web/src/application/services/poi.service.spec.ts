@@ -3,6 +3,7 @@ import { TestBed, inject } from "@angular/core/testing";
 import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { provideStore, Store } from "@ngxs/store";
+import { featureFilter } from "@maplibre/maplibre-gl-style-spec";
 import { v4 as uuidv4 } from "uuid";
 import type { GeoJSONFeature } from "maplibre-gl";
 
@@ -510,11 +511,13 @@ describe("Poi Service", () => {
             store.reset({ configuration: { units: "metric" } });
             const expression = poiService.getPublicRoutesFilterExpression(
                 { categories: ["Hiking"], lengthRange: [2, 50], difficulty: ["Easy"], userId: "" });
-            expect(expression).toEqual(["all",
-                ["in", ["get", "poiCategory"], ["literal", ["Hiking"]]],
-                ["in", ["coalesce", ["get", "poiDifficulty"], "Unknown"], ["literal", ["Easy"]]],
-                ["any", ["!", ["has", "poiLength"]], [">=", ["get", "poiLength"], 2000]]
-            ]);
+            const filter = featureFilter(expression, "test").filter;
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Easy", poiLength: 3000 } })).toBe(true);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Easy" } })).toBe(true);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Bicycle", poiDifficulty: "Easy", poiLength: 3000 } })).toBe(false);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Hard", poiLength: 3000 } })).toBe(false);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiLength: 3000 } })).toBe(false);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Easy", poiLength: 1000 } })).toBe(false);
         }
     ));
 
@@ -522,9 +525,12 @@ describe("Poi Service", () => {
         (poiService: PoiService, store: Store) => {
             store.reset({ configuration: { units: "imperial" } });
             const expression = poiService.getPublicRoutesFilterExpression(
-                { categories: ["Hiking"], lengthRange: [0, 10], difficulty: ["Easy"], userId: "42" }) as unknown[];
-            expect(expression).toContainEqual(["any", ["!", ["has", "poiLength"]], ["<=", ["get", "poiLength"], 16093.44]]);
-            expect(expression).toContainEqual(["==", ["get", "poiUserId"], "42"]);
+                { categories: ["Hiking"], lengthRange: [0, 10], difficulty: ["Easy"], userId: "42" });
+            const filter = featureFilter(expression, "test").filter;
+            // 10 miles are 16093.44 meters
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Easy", poiLength: 16000, poiUserId: "42" } })).toBe(true);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Easy", poiLength: 16200, poiUserId: "42" } })).toBe(false);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Easy", poiLength: 16000, poiUserId: "7" } })).toBe(false);
         }
     ));
 
