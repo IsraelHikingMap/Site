@@ -320,6 +320,37 @@ describe("Poi Service", () => {
         }
     ));
 
+    it("Should not get public routes without a difficulty when unknown is unselected", inject([PoiService, Store, MapService],
+        async (poiService: PoiService, store: Store, mapServiceMock: MapService) => {
+            store.reset({
+                configuration: {
+                    language: "he"
+                }
+            });
+            mapServiceMock.getFeaturesFromTiles = () => [
+                {
+                    id: "11",
+                    geometry: {
+                        type: "LineString",
+                        coordinates: [[0, 0], [1, 1]]
+                    },
+                    properties: {
+                        poiId: "42",
+                        poiCategory: "Hiking",
+                        poiIconColor: "black",
+                        poiIcon: "icon-hike",
+                        poiLength: 10000,
+                        name: "line",
+                        "name:he": "line"
+                    }
+                }
+            ] as unknown as GeoJSONFeature[];
+            const pois = poiService.getPoisFromTiles(["points"]);
+            expect(poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 50], difficulty: ["Easy"], userId: "" }, pois).features.length).toBe(0);
+            expect(poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 50], difficulty: ["Unknown"], userId: "" }, pois).features.length).toBe(1);
+        }
+    ));
+
     it("Should not get public routes with too short length", inject([PoiService, Store, MapService],
         async (poiService: PoiService, store: Store, mapServiceMock: MapService) => {
             store.reset({
@@ -481,7 +512,7 @@ describe("Poi Service", () => {
                 { categories: ["Hiking"], lengthRange: [2, 50], difficulty: ["Easy"], userId: "" });
             expect(expression).toEqual(["all",
                 ["in", ["get", "poiCategory"], ["literal", ["Hiking"]]],
-                ["any", ["!", ["has", "poiDifficulty"]], ["in", ["get", "poiDifficulty"], ["literal", ["Easy"]]]],
+                ["in", ["coalesce", ["get", "poiDifficulty"], "Unknown"], ["literal", ["Easy"]]],
                 ["any", ["!", ["has", "poiLength"]], [">=", ["get", "poiLength"], 2000]]
             ]);
         }

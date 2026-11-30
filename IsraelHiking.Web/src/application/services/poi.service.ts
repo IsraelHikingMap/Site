@@ -294,7 +294,7 @@ export class PoiService {
         const factor = this.getLengthFilterFactor();
         let features = this.filterFeatures(pois, filters.categories);
         features = features.filter(feature => {
-            if (feature.properties.poiDifficulty && !filters.difficulty.includes(feature.properties.poiDifficulty)) {
+            if (!filters.difficulty.includes(feature.properties.poiDifficulty ?? "Unknown")) {
                 return false;
             }
             if (feature.properties.poiLength / factor < filters.lengthRange[0]) {
@@ -324,7 +324,7 @@ export class PoiService {
         const length = ["get", "poiLength"];
         const conditions: unknown[] = [
             ["in", ["get", "poiCategory"], ["literal", filters.categories]],
-            ["any", ["!", ["has", "poiDifficulty"]], ["in", ["get", "poiDifficulty"], ["literal", filters.difficulty]]],
+            ["in", ["coalesce", ["get", "poiDifficulty"], "Unknown"], ["literal", filters.difficulty]],
             ["any", ["!", ["has", "poiLength"]], [">=", length, filters.lengthRange[0] * factor]]
         ];
         if (filters.lengthRange[1] < 50) {

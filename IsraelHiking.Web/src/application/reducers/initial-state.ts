@@ -258,7 +258,7 @@ export const initialState =
             searchTerm: "",
             publicRoutesFilter: {
                 categories: ["Bicycle", "Hiking", "4x4"],
-                difficulty: ["Easy", "Moderate", "Hard", "Very Hard"],
+                difficulty: ["Easy", "Moderate", "Hard", "Very Hard", "Unknown"],
                 lengthRange: [0, 50]
             },
             publicRoutesSearchResult: null
