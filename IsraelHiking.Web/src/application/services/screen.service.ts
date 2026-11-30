@@ -1,4 +1,5 @@
-import { computed, effect, inject, Injector, Service } from "@angular/core";
+import { computed, inject, Service } from "@angular/core";
+import { toObservable } from "@angular/core/rxjs-interop";
 import { TextZoom } from "@capacitor/text-zoom";
 import { KeepAwake } from "@capacitor-community/keep-awake";
 import { ScreenBrightness } from "@capacitor-community/screen-brightness";
@@ -21,7 +22,6 @@ export class ScreenService {
     private readonly userIdleService = inject(IdleService);
     private readonly logger = inject(LoggingService);
     private readonly offlineFilesDownloadService = inject(OfflineFilesDownloadService);
-    private readonly injector = inject(Injector);
 
     /**
      * Whether offline files are being downloaded right now. The download only goes on while the app is
@@ -31,6 +31,7 @@ export class ScreenService {
      * starting and ending and not to every step it makes.
      */
     private readonly isDownloadingOfflineFiles = computed(() => this.offlineFilesDownloadService.downloadsInProgress().length > 0);
+    private readonly isDownloadingOfflineFiles$ = toObservable(this.isDownloadingOfflineFiles);
 
     public async initialize() {
         if (!this.runningContextService.isCapacitor) {
@@ -73,7 +74,7 @@ export class ScreenService {
         this.userIdleService.watch();
 
         this.store.select((state: ApplicationState) => state.configuration.batteryOptimizationType).subscribe(() => this.setKeepScreenOn());
-        effect(() => this.setKeepScreenOn(), { injector: this.injector });
+        this.isDownloadingOfflineFiles$.subscribe(() => this.setKeepScreenOn());
     }
 
     /**
