@@ -1,40 +1,25 @@
 import { Component, inject, OnDestroy, ViewEncapsulation, signal, computed } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Dir } from "@angular/cdk/bidi";
-import { NgClass } from "@angular/common";
-import { MatIconButton } from "@angular/material/button";
-import { MatTooltip } from "@angular/material/tooltip";
-import { MatMenu, MatMenuItem } from "@angular/material/menu";
-import { CdkCopyToClipboard } from "@angular/cdk/clipboard";
-import { MatProgressSpinner } from "@angular/material/progress-spinner";
-import { MatDivider } from "@angular/material/divider";
-import { MatNavList, MatListItem, MatListItemAvatar, MatListItemTitle, MatListItemMeta } from "@angular/material/list";
 import { FormsModule } from "@angular/forms";
 import { Router, NavigationEnd } from "@angular/router";
-import { Share } from "@capacitor/share";
 import { filter, skip } from "rxjs";
 import { Store } from "@ngxs/store";
 
 import { PublicPointOfInterestEditComponent } from "./public-poi-edit.component";
-import { ImageScrollerComponent } from "./image-scroller.component";
-import { DescriptionComponent } from "../../description.component";
-import { BottomSheetHeaderComponent } from "../../bottom-sheet-header.component";
+import { PublicPoiViewComponent } from "./public-poi-view.component";
 import { ActionButtonComponent } from "../../action-button.component";
 import { AnalyticsDirective } from "../../../directives/analytics.directive";
-import { DistancePipe } from "../../../pipes/distance.pipe";
 import { ResourcesService } from "../../../services/resources.service";
-import { PoiService, PoiSocialLinks } from "../../../services/poi.service";
-import { ImageAttributionService } from "../../../services/image-attribution.service";
+import { PoiService } from "../../../services/poi.service";
 import { MapeakTitleService } from "../../../services/mapeak-title.service";
 import { ToastService } from "../../../services/toast.service";
 import { RouteStrings, PoiRouteUrlInfo } from "../../../services/hash.service";
 import { SelectedRouteService } from "../../../services/selected-route.service";
 import { MapService } from "../../../services/map.service";
 import { SpatialHelper } from "../../../services/spatial.helper";
-import { RunningContextService } from "../../../services/running-context.service";
 import { SidebarService } from "../../../services/sidebar.service";
 import { NavigateHereService } from "../../../services/navigate-here.service";
-import { OsmAddressesService } from "../../../services/osm-addresses.service";
 import { TranslationService } from "../../../services/translation.service";
 import { AddPrivatePoiAction } from "../../../reducers/routes.reducer";
 import { SetSelectedPoiAction } from "../../../reducers/poi.reducer";
@@ -47,38 +32,14 @@ import type {
 import { cloneDeep } from "lodash-es";
 import type { Immutable } from "immer";
 
-export type SourceImageUrlPair = {
-    imageUrl: string;
-    url: string;
-    label: string;
-};
-
-/**
- * The logos of the sources this site links to, since their favicon is either missing or too low quality.
- * Any other domain falls back to its favicon.
- */
-const SOURCE_IMAGE_URL_BY_DOMAIN = [
-    { domain: "kkl.org.il", imageUrl: "https://www.kkl.org.il/education/files/about/symbols/kkl_logo440.jpg" },
-    { domain: "inature.info", imageUrl: "https://user-images.githubusercontent.com/3269297/37312048-2d6e7488-2652-11e8-9dbe-c1465ff2e197.png" },
-    { domain: "ibt.org.il", imageUrl: "https://ibt.org.il/images/logo.png" },
-    { domain: "nakeb.co.il", imageUrl: "https://www.nakeb.co.il/static/images/hikes/logo_1000x667.jpg" },
-    { domain: "wikidata.org", imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Wikidata-logo.svg/120px-Wikidata-logo.svg.png" },
-    { domain: "wikipedia.org", imageUrl: "https://upload.wikimedia.org/wikipedia/en/thumb/8/80/Wikipedia-logo-v2.svg/120px-Wikipedia-logo-v2.svg.png" }
-];
-
 @Component({
     selector: "public-poi-sidebar",
     templateUrl: "./public-poi-sidebar.component.html",
     encapsulation: ViewEncapsulation.None,
-    imports: [Dir, MatIconButton, AnalyticsDirective, MatTooltip, MatMenu, MatMenuItem, CdkCopyToClipboard, MatProgressSpinner, PublicPointOfInterestEditComponent, FormsModule, NgClass, MatDivider, ImageScrollerComponent, DistancePipe, DescriptionComponent, MatNavList, MatListItem, MatListItemAvatar, MatListItemTitle, MatListItemMeta, ActionButtonComponent, BottomSheetHeaderComponent]
+    imports: [Dir, AnalyticsDirective, PublicPointOfInterestEditComponent, FormsModule, ActionButtonComponent, PublicPoiViewComponent]
 })
 export class PublicPoiSidebarComponent implements OnDestroy {
     public readonly isLoading = signal(true);
-    public readonly sourceImageUrls = signal<SourceImageUrlPair[]>(undefined);
-    public readonly shareLinks = signal({} as PoiSocialLinks);
-    public readonly length = signal<number>(null);
-    public readonly title = signal("");
-    public readonly imagesUrls = signal<string[]>([]);
     private readonly urls = signal<string[]>([]);
     public readonly osmEditableInfo = signal<EditablePublicPointData>(undefined);
     public readonly fullFeature = signal<GeoJSON.Feature>(undefined);
@@ -90,13 +51,10 @@ export class PublicPoiSidebarComponent implements OnDestroy {
     private readonly titleService = inject(MapeakTitleService);
     private readonly router = inject(Router);
     private readonly poiService = inject(PoiService);
-    private readonly imageAttributionService = inject(ImageAttributionService);
-    private readonly osmAddressesService = inject(OsmAddressesService);
     private readonly selectedRouteService = inject(SelectedRouteService);
     private readonly toastService = inject(ToastService);
     private readonly mapService = inject(MapService);
     private readonly sidebarService = inject(SidebarService);
-    private readonly runningContextSerivce = inject(RunningContextService);
     private readonly navigateHereService = inject(NavigateHereService);
     private readonly translationService = inject(TranslationService);
     private readonly store = inject(Store);
@@ -115,12 +73,8 @@ export class PublicPoiSidebarComponent implements OnDestroy {
 
     public readonly isEditable = computed(() => this.fullFeature() && this.fullFeature().properties.poiSource === "OSM");
 
-    public readonly isShowSeeAlso = computed(() => this.fullFeature() && this.fullFeature().properties.poiSource !== RouteStrings.COORDINATES && (this.sourceImageUrls().length > 0 || this.getElementOsmAddress() != null));
-
     public readonly isRoute = computed(() => this.fullFeature() && (this.fullFeature().geometry.type === "LineString" ||
         this.fullFeature().geometry.type === "MultiLineString"));
-
-    public readonly getUrl = computed(() => this.urls().find(u => !this.isBadWikipediaUrl(u)));
 
     constructor() {
         this.router.events.pipe(
@@ -169,10 +123,6 @@ export class PublicPoiSidebarComponent implements OnDestroy {
         }
     }
 
-    public isApp(): boolean {
-        return this.runningContextSerivce.isCapacitor;
-    }
-
     private async fillUiWithData(data: PoiRouteUrlInfo) {
         try {
             const feature = await this.poiService.getBasicInfo(data.id, data.source, data.language);
@@ -183,7 +133,7 @@ export class PublicPoiSidebarComponent implements OnDestroy {
             this.osmEditableInfo.set(await this.poiService.createEditableDataAndMerge(clonedFeature));
             this.store.dispatch(new SetSelectedPoiAction(clonedFeature));
 
-            await this.initFromFeature(clonedFeature);
+            this.initFromFeature(clonedFeature);
             if (data.source === "OSM") {
                 clonedFeature = cloneDeep(clonedFeature); // dispatch is making this object immutable
                 await this.poiService.updateExtendedInfo(clonedFeature, data.language);
@@ -191,7 +141,7 @@ export class PublicPoiSidebarComponent implements OnDestroy {
                     return;
                 }
                 this.store.dispatch(new SetSelectedPoiAction(clonedFeature));
-                await this.initFromFeature(clonedFeature);
+                this.initFromFeature(clonedFeature);
             }
             const bounds = SpatialHelper.getBoundsForFeature(clonedFeature);
             this.mapService.fitBounds(bounds, 100, { top: 100, left: 50, bottom: window.innerHeight / 2, right: 50 });
@@ -207,28 +157,10 @@ export class PublicPoiSidebarComponent implements OnDestroy {
         }
     }
 
-    private async initFromFeature(feature: Immutable<GeoJSON.Feature>) {
+    private initFromFeature(feature: Immutable<GeoJSON.Feature>) {
         this.fullFeature.set(feature as GeoJSON.Feature);
-        this.sourceImageUrls.set(this.getSourceImageUrls(feature));
-        this.shareLinks.set(this.poiService.getPoiSocialLinks(feature));
-        this.imagesUrls.set(await this.imageAttributionService.getImagesThatHaveAttribution(feature));
         this.urls.set(GeoJSONUtils.getUrls(feature));
-        this.length.set(this.poiService.getLengthInMeters(feature));
-        const language = this.resources.getCurrentLanguageCodeSimplified();
-        this.titleService.set(GeoJSONUtils.getTitle(feature, language));
-        this.title.set(GeoJSONUtils.getTitle(feature, language));
-    }
-
-    private getSourceImageUrls(feature: Immutable<GeoJSON.Feature>): SourceImageUrlPair[] {
-        return GeoJSONUtils.getUrls(feature).filter(url => !this.isBadWikipediaUrl(url)).map(url => {
-            const domain = new URL(url).hostname;
-            const label = domain.replace(/^www\./, "");
-            const knownSource = SOURCE_IMAGE_URL_BY_DOMAIN.find(s => url.includes(s.domain));
-            if (knownSource) {
-                return { url, label, imageUrl: knownSource.imageUrl };
-            }
-            return { url, label, imageUrl: `https://www.google.com/s2/favicons?domain=${domain}&sz=128` };
-        });
+        this.titleService.set(this.getTitle());
     }
 
     public setEditMode() {
@@ -261,7 +193,7 @@ export class PublicPoiSidebarComponent implements OnDestroy {
         this.store.dispatch(new AddPrivatePoiAction(selectedRoute.id, {
             id: this.fullFeature().properties.identifier,
             latlng: GeoJSONUtils.getLocation(this.fullFeature()),
-            title: this.title(),
+            title: this.getTitle(),
             description: this.translationService.getBestDescription(this.fullFeature()),
             type: this.fullFeature().properties.poiIcon.replace("icon-", ""),
             urls
@@ -281,7 +213,7 @@ export class PublicPoiSidebarComponent implements OnDestroy {
         for (const url of this.urls()) {
             urls.push({
                 mimeType: "text/html",
-                text: this.title(),
+                text: this.getTitle(),
                 url
             });
         }
@@ -305,28 +237,7 @@ export class PublicPoiSidebarComponent implements OnDestroy {
         this.sidebarService.hide();
     }
 
-    public getElementOsmAddress(): string {
-        if (!this.fullFeature()) {
-            return null;
-        }
-        if (!this.isEditable()) {
-            return null;
-        }
-        return this.osmAddressesService.getElementOsmAddress(this.fullFeature().properties.identifier);
-    }
-
-    public share() {
-        Share.share({
-            url: this.shareLinks().poiLink
-        });
-    }
-
-    public hasUrl(): boolean {
-        return this.getUrl() != null;
-    }
-
-    private isBadWikipediaUrl(url: string) {
-        const language = this.resources.getCurrentLanguageCodeSimplified();
-        return url == null || (url.includes("wikipedia") && !url.includes(language + ".wikipedia"));
+    private getTitle(): string {
+        return GeoJSONUtils.getTitle(this.fullFeature(), this.resources.getCurrentLanguageCodeSimplified());
     }
 }
