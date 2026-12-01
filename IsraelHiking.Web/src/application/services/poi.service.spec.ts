@@ -218,15 +218,14 @@ describe("Poi Service", () => {
                     },
                     properties: {
                         natural: "spring",
-                        "name:he": "name",
-                        poiGeolocation: "{\"lat\": 1.1, \"lng\": 1.1 }"
+                        "name:he": "name"
                     }
                 }
             ] as unknown as GeoJSONFeature[];
 
             expect(poiService.getPoisGeoJson().features.length).toBe(2);
             expect(poiService.getPoisGeoJson().features.every((f) => f.geometry.type === "Point")).toBeTruthy();
-            expect(poiService.getPoisGeoJson().features[1].geometry.coordinates).toEqual([1.1, 1.1]);
+            expect(poiService.getPoisGeoJson().features[1].geometry.coordinates).toEqual([1, 1]);
         }
     ));
 

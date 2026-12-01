@@ -175,7 +175,7 @@
             {{resources.tooManyRoutesFoundZoomInOrChangeTheFilters}} ({{listedRoutes().length}})
         </div>
         } @else {
-        @for (route of unselectedRoutes(); track route.properties.poiId) {
+        @for (route of routesWithoutSelected(); track route.properties.poiId) {
         <public-route-card [route]="route"
             (moveTo)="moveToFeature(route)" (convertToRoute)="convertToRoute(route)" (mouseenter)="hover(route)"
             (mouseleave)="hover(null)"></public-route-card>

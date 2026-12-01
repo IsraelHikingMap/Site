@@ -239,9 +239,6 @@ export class PoiService {
         poi.properties.identifier = poi.properties.identifier || id;
         poi.properties.poiSource = poi.properties.poiSource || "OSM";
         poi.properties.poiId = poi.properties.poiId || poi.properties.poiSource + "_" + poi.properties.identifier;
-        if (typeof poi.properties.poiGeolocation === "string") {
-            poi.properties.poiGeolocation = JSON.parse(poi.properties.poiGeolocation);
-        }
         poi.properties.poiGeolocation = poi.properties.poiGeolocation || this.getGeolocation(feature);
         OsmTagsService.setIconColorCategory(feature, poi);
         return poi;
