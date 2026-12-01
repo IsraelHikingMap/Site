@@ -23,8 +23,10 @@
 </bottom-sheet-header>
 <div class="px-4 pb-4">
   <image-scroller [images]="images()" [canEdit]="false"></image-scroller>
-  @if (length()) {
-  <p class="text-center">{{resources.length}}: {{length() | distance}}</p>
+  @if (routeDetails()) {
+  <div class="mt-2">
+    <public-route-details [route]="routeDetails()"></public-route-details>
+  </div>
   }
   <description [feature]="feature()" [isEditable]="isFromOsm()"></description>
   <div class="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-row items-start gap-1 bg-surface px-4 py-2" [attr.lang]="resources.getCurrentLanguageCodeSimplified()">

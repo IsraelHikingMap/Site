@@ -3,6 +3,7 @@ import { TestBed, inject } from "@angular/core/testing";
 import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { provideStore, Store } from "@ngxs/store";
+import { featureFilter } from "@maplibre/maplibre-gl-style-spec";
 import { v4 as uuidv4 } from "uuid";
 import type { GeoJSONFeature } from "maplibre-gl";
 
@@ -217,15 +218,14 @@ describe("Poi Service", () => {
                     },
                     properties: {
                         natural: "spring",
-                        "name:he": "name",
-                        poiGeolocation: "{\"lat\": 1.1, \"lng\": 1.1 }"
+                        "name:he": "name"
                     }
                 }
             ] as unknown as GeoJSONFeature[];
 
             expect(poiService.getPoisGeoJson().features.length).toBe(2);
             expect(poiService.getPoisGeoJson().features.every((f) => f.geometry.type === "Point")).toBeTruthy();
-            expect(poiService.getPoisGeoJson().features[1].geometry.coordinates).toEqual([1.1, 1.1]);
+            expect(poiService.getPoisGeoJson().features[1].geometry.coordinates).toEqual([1, 1]);
         }
     ));
 
@@ -256,7 +256,7 @@ describe("Poi Service", () => {
                 }
             ] as unknown as GeoJSONFeature[];
 
-            expect(poiService.getPublicRoutes({ categories: [], lengthRange: [0, 50], difficulty: ["Hard", "Easy"], userId: "" }, poiService.getPoisFromTiles()).features.length).toBe(0);
+            expect((await poiService.getPublicRoutes({ categories: [], lengthRange: [0, 50], difficulty: ["Hard", "Easy"], userId: "" }, poiService.getPoisFromTiles(["points"]))).features.length).toBe(0);
         }
     ));
 
@@ -286,7 +286,7 @@ describe("Poi Service", () => {
                     }
                 }
             ] as unknown as GeoJSONFeature[];
-            expect(poiService.getPublicRoutes({ categories: ["Bicycle"], lengthRange: [0, 50], difficulty: ["Hard", "Easy"], userId: "" }, poiService.getPoisFromTiles()).features.length).toBe(0);
+            expect((await poiService.getPublicRoutes({ categories: ["Bicycle"], lengthRange: [0, 50], difficulty: ["Hard", "Easy"], userId: "" }, poiService.getPoisFromTiles(["points"]))).features.length).toBe(0);
         }
     ));
 
@@ -316,7 +316,38 @@ describe("Poi Service", () => {
                     }
                 }
             ] as unknown as GeoJSONFeature[];
-            expect(poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 50], difficulty: ["Easy"], userId: "" }, poiService.getPoisFromTiles()).features.length).toBe(0);
+            expect((await poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 50], difficulty: ["Easy"], userId: "" }, poiService.getPoisFromTiles(["points"]))).features.length).toBe(0);
+        }
+    ));
+
+    it("Should not get public routes without a difficulty when unknown is unselected", inject([PoiService, Store, MapService],
+        async (poiService: PoiService, store: Store, mapServiceMock: MapService) => {
+            store.reset({
+                configuration: {
+                    language: "he"
+                }
+            });
+            mapServiceMock.getFeaturesFromTiles = () => [
+                {
+                    id: "11",
+                    geometry: {
+                        type: "LineString",
+                        coordinates: [[0, 0], [1, 1]]
+                    },
+                    properties: {
+                        poiId: "42",
+                        poiCategory: "Hiking",
+                        poiIconColor: "black",
+                        poiIcon: "icon-hike",
+                        poiLength: 10000,
+                        name: "line",
+                        "name:he": "line"
+                    }
+                }
+            ] as unknown as GeoJSONFeature[];
+            const pois = poiService.getPoisFromTiles(["points"]);
+            expect((await poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 50], difficulty: ["Easy"], userId: "" }, pois)).features.length).toBe(0);
+            expect((await poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 50], difficulty: ["Unknown"], userId: "" }, pois)).features.length).toBe(1);
         }
     ));
 
@@ -347,7 +378,7 @@ describe("Poi Service", () => {
                     }
                 }
             ] as unknown as GeoJSONFeature[];
-            expect(poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [15, 50], difficulty: ["Hard"], userId: "" }, poiService.getPoisFromTiles()).features.length).toBe(0);
+            expect((await poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [15, 50], difficulty: ["Hard"], userId: "" }, poiService.getPoisFromTiles(["points"]))).features.length).toBe(0);
         }
     ));
 
@@ -378,7 +409,7 @@ describe("Poi Service", () => {
                     }
                 }
             ] as unknown as GeoJSONFeature[];
-            expect(poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 5], difficulty: ["Hard"], userId: "" }, poiService.getPoisFromTiles()).features.length).toBe(0);
+            expect((await poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 5], difficulty: ["Hard"], userId: "" }, poiService.getPoisFromTiles(["points"]))).features.length).toBe(0);
         }
     ));
 
@@ -409,7 +440,7 @@ describe("Poi Service", () => {
                     }
                 }
             ] as unknown as GeoJSONFeature[];
-            expect(poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 50], difficulty: ["Hard", "Easy"], userId: "42" }, poiService.getPoisFromTiles()).features.length).toBe(0);
+            expect((await poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 50], difficulty: ["Hard", "Easy"], userId: "42" }, poiService.getPoisFromTiles(["points"]))).features.length).toBe(0);
         }
     ));
 
@@ -439,7 +470,7 @@ describe("Poi Service", () => {
                     }
                 }
             ] as unknown as GeoJSONFeature[];
-            expect(poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 50], difficulty: ["Hard", "Easy"], userId: "" }, poiService.getPoisFromTiles()).features.length).toBe(1);
+            expect((await poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 50], difficulty: ["Hard", "Easy"], userId: "" }, poiService.getPoisFromTiles(["points"]))).features.length).toBe(1);
         }
     ));
 
@@ -470,7 +501,35 @@ describe("Poi Service", () => {
                     }
                 }
             ] as unknown as GeoJSONFeature[];
-            expect(poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 50], difficulty: ["Hard", "Easy"], userId: "42" }, poiService.getPoisFromTiles()).features.length).toBe(1);
+            expect((await poiService.getPublicRoutes({ categories: ["Hiking"], lengthRange: [0, 50], difficulty: ["Hard", "Easy"], userId: "42" }, poiService.getPoisFromTiles(["points"]))).features.length).toBe(1);
+        }
+    ));
+
+    it("Should filter route lines on the map by category, difficulty and minimal length", inject([PoiService, Store],
+        (poiService: PoiService, store: Store) => {
+            store.reset({ configuration: { units: "metric" } });
+            const expression = poiService.getPublicRoutesFilterExpression(
+                { categories: ["Hiking"], lengthRange: [2, 50], difficulty: ["Easy"], userId: "" });
+            const filter = featureFilter(expression, "test").filter;
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Easy", poiLength: 3000 } })).toBe(true);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Easy" } })).toBe(true);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Bicycle", poiDifficulty: "Easy", poiLength: 3000 } })).toBe(false);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Hard", poiLength: 3000 } })).toBe(false);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiLength: 3000 } })).toBe(false);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Easy", poiLength: 1000 } })).toBe(false);
+        }
+    ));
+
+    it("Should filter route lines on the map by maximal length in miles and by user", inject([PoiService, Store],
+        (poiService: PoiService, store: Store) => {
+            store.reset({ configuration: { units: "imperial" } });
+            const expression = poiService.getPublicRoutesFilterExpression(
+                { categories: ["Hiking"], lengthRange: [0, 10], difficulty: ["Easy"], userId: "42" });
+            const filter = featureFilter(expression, "test").filter;
+            // 10 miles are 16093.44 meters
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Easy", poiLength: 16000, poiUserId: "42" } })).toBe(true);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Easy", poiLength: 16200, poiUserId: "42" } })).toBe(false);
+            expect(filter({ zoom: 0 }, { type: "LineString", properties: { poiCategory: "Hiking", poiDifficulty: "Easy", poiLength: 16000, poiUserId: "7" } })).toBe(false);
         }
     ));
 

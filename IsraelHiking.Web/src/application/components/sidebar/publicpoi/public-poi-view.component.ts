@@ -14,7 +14,7 @@ import { ImageScrollerComponent } from "./image-scroller.component";
 import { DescriptionComponent } from "../../description.component";
 import { BottomSheetHeaderComponent } from "../../bottom-sheet-header.component";
 import { ActionButtonComponent } from "../../action-button.component";
-import { DistancePipe } from "../../../pipes/distance.pipe";
+import { PublicRouteDetailsComponent } from "../../public-route-details.component";
 import { AnalyticsDirective } from "../../../directives/analytics.directive";
 import { ResourcesService } from "../../../services/resources.service";
 import { PoiService } from "../../../services/poi.service";
@@ -23,6 +23,7 @@ import { OsmAddressesService } from "../../../services/osm-addresses.service";
 import { RunningContextService } from "../../../services/running-context.service";
 import { RouteStrings } from "../../../services/hash.service";
 import { GeoJSONUtils } from "../../../services/geojson-utils";
+import type { PoiProperties } from "../../../services/osm-tags.service";
 
 export type SourceImageUrlPair = {
     imageUrl: string;
@@ -44,14 +45,14 @@ const SOURCE_IMAGE_URL_BY_DOMAIN = [
 ];
 
 /**
- * A public point of interest or route as plan and explore shows it - its title, images, length, description,
- * share menu and the links to its sources. The screen showing it loads the feature and projects its own actions,
- * which come before the share button.
+ * A public point of interest or route as plan and explore and find routes both show it - its title, images,
+ * difficulty and length, description, share menu and the links to its sources. The screen showing it loads the
+ * feature and projects its own actions, which come before the share button.
  */
 @Component({
     selector: "public-poi-view",
     templateUrl: "./public-poi-view.component.html",
-    imports: [Dir, NgClass, MatIconButton, MatTooltip, MatMenu, MatMenuItem, MatDivider, MatProgressSpinner, MatNavList, MatListItem, MatListItemAvatar, MatListItemTitle, MatListItemMeta, CdkCopyToClipboard, ImageScrollerComponent, DescriptionComponent, BottomSheetHeaderComponent, ActionButtonComponent, DistancePipe, AnalyticsDirective]
+    imports: [Dir, NgClass, MatIconButton, MatTooltip, MatMenu, MatMenuItem, MatDivider, MatProgressSpinner, MatNavList, MatListItem, MatListItemAvatar, MatListItemTitle, MatListItemMeta, CdkCopyToClipboard, ImageScrollerComponent, DescriptionComponent, BottomSheetHeaderComponent, ActionButtonComponent, PublicRouteDetailsComponent, AnalyticsDirective]
 })
 export class PublicPoiViewComponent implements OnChanges {
     public readonly feature = input<GeoJSON.Feature>();
@@ -73,8 +74,15 @@ export class PublicPoiViewComponent implements OnChanges {
 
     public readonly shareLinks = computed(() => this.feature() ? this.poiService.getPoiSocialLinks(this.feature()) : null);
 
-    /** The length of a route, measured from its line, which a point does not have */
-    public readonly length = computed(() => this.feature() ? this.poiService.getLengthInMeters(this.feature()) : null);
+    /** The difficulty and length of a route, the length measured from its line when the tiles did not give it one */
+    public readonly routeDetails = computed(() => {
+        const feature = this.feature();
+        const length = feature?.properties.poiLength ?? (feature ? this.poiService.getLengthInMeters(feature) : null);
+        if (length == null && feature?.properties.poiDifficulty == null) {
+            return null;
+        }
+        return { ...feature, properties: { ...feature.properties, poiLength: length } } as GeoJSON.Feature<GeoJSON.Point, PoiProperties>;
+    });
 
     public readonly sourceImageUrls = computed<SourceImageUrlPair[]>(() => {
         if (!this.feature()) {

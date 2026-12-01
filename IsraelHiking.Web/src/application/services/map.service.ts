@@ -7,7 +7,6 @@ import { CancelableTimeoutService } from "./cancelable-timeout.service";
 import { LoggingService } from "./logging.service";
 import { SetPannedAction } from "../reducers/in-memory.reducer";
 import { SpatialHelper } from "./spatial.helper";
-import { ResourcesService } from "./resources.service";
 import { DatabaseService, NO_OFFLINE_FILE_MESSAGE } from "./database.service";
 import { OverpassTurboService } from "./overpass-turbo.service";
 import { SetLocationAction } from "../reducers/location.reducer";
@@ -30,7 +29,6 @@ export class MapService {
 
     private readonly cancelableTimeoutService = inject(CancelableTimeoutService);
     private readonly loggingService = inject(LoggingService);
-    private readonly resourcesService = inject(ResourcesService)
     private readonly databaseService = inject(DatabaseService);
     private readonly overpassTurboService = inject(OverpassTurboService);
     private readonly store = inject(Store);
@@ -229,27 +227,36 @@ export class MapService {
     }
 
     /**
-     * The points the map currently draws from the tiles.
+     * The features the map currently draws from the tiles of the given layers.
+     * @param layers the layers to read, all of which have to be on the map
      * @param filter limits the features to those that match it, which is done by the map itself and is
      * far cheaper than reading every point of the tile only to throw most of them away - a tile of a
      * dense area holds tens of thousands of points of which a caller usually wants a fraction.
      */
-    public getFeaturesFromTiles(filter?: FilterSpecification): GeoJSONFeature[] {
+    public getFeaturesFromTiles(layers: string[], filter?: FilterSpecification): GeoJSONFeature[] {
         if (this.currentMap == null) {
             // Map is not ready yet
             return [];
         }
-        if (!this.currentMap.getLayer(this.resourcesService.globalPointsExternalLayer)) {
+        if (layers.some(layer => !this.currentMap.getLayer(layer))) {
             return [];
         }
-        return this.currentMap.queryRenderedFeatures({
-            layers: [this.resourcesService.globalPointsExternalLayer, this.resourcesService.globalPointsLayer],
-            filter
-        });
+        return this.currentMap.queryRenderedFeatures({ layers, filter });
     }
 
     public isMoving(): boolean {
         return this.currentMap?.isMoving() ?? false;
+    }
+
+    /**
+     * Resolves once the map has stopped moving and holds the tiles of what it shows, which is when
+     * {@link getFeaturesFromTiles} has what a move brought into view.
+     */
+    public async waitForIdle() {
+        await this.initializationPromise;
+        if (this.currentMap.isMoving() || !this.currentMap.areTilesLoaded()) {
+            await this.currentMap.once("idle");
+        }
     }
 
     public async fitBounds(bounds: Bounds, padding = 50, smallScreenPadding?: PaddingOptions) {

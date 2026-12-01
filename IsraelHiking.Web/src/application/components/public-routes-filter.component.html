@@ -98,6 +98,12 @@
                 <span class="rounded-full bg-black p-2 text-white">{{resources.veryHard}}</span>
             </mat-checkbox>
         </div>
+        <div mat-menu-item (click)="$event.stopPropagation()">
+            <mat-checkbox (change)="onFilterDifficultyChange('Unknown')" [checked]="isDificultySelected('Unknown')"
+                analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Filter by unknown difficulty">
+                <span class="rounded-full bg-[#3F6FD8] p-2 text-white">{{resources.unknown}}</span>
+            </mat-checkbox>
+        </div>
     </mat-menu>
 </div>
 @if (filterUserName()) {

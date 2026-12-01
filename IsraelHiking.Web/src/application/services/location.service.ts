@@ -70,7 +70,7 @@ export class LocationService {
             !this.selectedRouteService.isEditingRoute() &&
             inMemoryState.currentUrl !== RouteStrings.ROUTE_SHARES &&
             inMemoryState.currentUrl !== RouteStrings.ROUTE_TRACES &&
-            inMemoryState.currentUrl !== RouteStrings.ROUTE_PUBLIC_ROUTES;
+            !inMemoryState.currentUrl?.startsWith(RouteStrings.ROUTE_PUBLIC_ROUTES);
     });
 
     public async initialize() {

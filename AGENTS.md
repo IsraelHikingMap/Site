@@ -25,6 +25,15 @@ changes. If the explanation does not fit in a few sentences, the member is usual
 This does not apply to test files, where the `describe`/`it` description is what documents the test
 and a comment is the only place left to say why an expectation is what it is.
 
+### Signals
+
+Do not use `effect`. A value that follows other signals is a `computed`, a component that has to react
+to one of its inputs - load something for it, reset its state - does that in `ngOnChanges` for that
+input, and code that reacts to the state does it in a subscription to `store.select`. An `effect` runs
+again whenever any signal it happens to read changes, so what triggers it is not written anywhere and
+can only be found by reading every call it makes, and it changes the moment one of those calls starts
+reading another signal.
+
 ### Tests
 
 Do not replace a module with `vi.mock("some-package", ...)`, and do not build a stand-in for a third

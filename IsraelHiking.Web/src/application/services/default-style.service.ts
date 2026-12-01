@@ -11,9 +11,23 @@ import type { ApplicationState, EditableLayer, LayerData } from "../models";
 /** How the tiles of a style are reached - "online-only" keeps them on the server, the others may use the device. */
 export type StyleMode = "online-only" | "allow-offline" | "car";
 
+/** The few colours a muted base map is painted in. */
+type MutedPalette = {
+    land: string;
+    area: string;
+    water: string;
+    line: string;
+    contour: string;
+    text: string;
+};
+
 @Service()
 export class DefaultStyleService {
     private static indexNumber = 0;
+    private static readonly MUTED_PALETTES: Record<"light" | "dark", MutedPalette> = {
+        light: { land: "#F6F6F4", area: "#ECECE8", water: "#D4DEE7", line: "#CFCFCA", contour: "#E6E1D8", text: "#B5AD9F" },
+        dark: { land: "#1B1B1B", area: "#232323", water: "#16212C", line: "#3C3C3C", contour: "#2A2A2A", text: "#5A5A5A" }
+    };
     private static readonly NIGHT_LAND_COLOR = "#1B1B1B";
     private static readonly NIGHT_URBAN_COLOR = "#2B2B2B";
     private static readonly NIGHT_LANDCOVER_COLOR = "#1D2A1A";
@@ -235,7 +249,71 @@ export class DefaultStyleService {
         }
     }
 
-    public async getSourcesAndLayers(layerData: EditableLayer, isVisible: boolean, mode: StyleMode): Promise<StyleSpecification> {
+    /**
+     * Repaints the base map in a few greys, Positron like, so lines drawn on top of it stand out. The roads and paths
+     * stay as solid single lines while the points of interest keep their colours. What only makes sense in the colours
+     * of the map is hidden - the trail colours, road shields, the casings of the roads, the patterns of areas and lines,
+     * the icons repeated along a line like the teeth of a cliff, and the left line of a track whose right line is kept.
+     */
+    private applyMutedColors(styleJson: StyleSpecification): void {
+        const theme = this.store.selectSnapshot((s: ApplicationState) => s.inMemoryState.effectiveTheme);
+        const palette = DefaultStyleService.MUTED_PALETTES[theme === "dark" ? "dark" : "light"];
+        for (const layer of styleJson.layers) {
+            const sourceLayer = "source-layer" in layer ? layer["source-layer"] : undefined;
+            if (sourceLayer === "trail" || sourceLayer === "trail_name" || layer.id.startsWith("shield")) {
+                layer.layout = { ...layer.layout, visibility: "none" };
+                continue;
+            }
+            switch (layer.type) {
+                case "background":
+                    layer.paint = { ...layer.paint, "background-color": palette.land };
+                    break;
+                case "fill":
+                    if (layer.paint != null && "fill-pattern" in layer.paint) {
+                        layer.layout = { ...layer.layout, visibility: "none" };
+                        break;
+                    }
+                    layer.paint = { ...layer.paint, "fill-color": sourceLayer === "water" ? palette.water : palette.area };
+                    delete layer.paint["fill-outline-color"];
+                    break;
+                case "fill-extrusion":
+                    layer.paint = { ...layer.paint, "fill-extrusion-color": palette.area };
+                    break;
+                case "hillshade":
+                    layer.paint = { ...layer.paint, "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 6, 0, 15, 0.15] };
+                    break;
+                case "line":
+                    if (/casing|box|-left/.test(layer.id) || (layer.paint != null && "line-pattern" in layer.paint)) {
+                        layer.layout = { ...layer.layout, visibility: "none" };
+                        break;
+                    }
+                    layer.paint = { ...layer.paint, "line-color": this.getMutedLineColor(sourceLayer, palette) };
+                    delete layer.paint["line-dasharray"];
+                    delete layer.paint["line-offset"];
+                    break;
+                case "symbol":
+                    if (layer.layout?.["symbol-placement"] === "line" && "icon-image" in layer.layout && !("text-field" in layer.layout)) {
+                        layer.layout = { ...layer.layout, visibility: "none" };
+                    } else if (sourceLayer === "contours") {
+                        layer.paint = { ...layer.paint, "text-color": palette.text };
+                    }
+                    break;
+            }
+        }
+    }
+
+    private getMutedLineColor(sourceLayer: string, palette: MutedPalette): string {
+        switch (sourceLayer) {
+            case "waterway":
+                return palette.water;
+            case "contours":
+                return palette.contour;
+            default:
+                return palette.line;
+        }
+    }
+
+    public async getSourcesAndLayers(layerData: EditableLayer, isVisible: boolean, mode: StyleMode, muted = false): Promise<StyleSpecification> {
         if (this.isRaster(layerData.address)) {
             return this.createRasterLayer(layerData, isVisible);
         } else {
@@ -256,7 +334,11 @@ export class DefaultStyleService {
             switch (mode) {
                 case "online-only":
                     this.useContourProtocol(styleJson, units, isBuiltInBaseLayer);
-                    this.applyNightModeIfNeeded(styleJson);
+                    if (muted && isBuiltInBaseLayer) {
+                        this.applyMutedColors(styleJson);
+                    } else {
+                        this.applyNightModeIfNeeded(styleJson);
+                    }
                     break;
                 case "allow-offline":
                     if (isBuiltInBaseLayer) {

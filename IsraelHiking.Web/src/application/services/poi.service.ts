@@ -6,7 +6,7 @@ import { timeout } from "rxjs/operators";
 import { validate as validateUuid } from "uuid";
 import { Store } from "@ngxs/store";
 import type { Immutable } from "immer";
-import type { FilterSpecification, GeoJSONFeature } from "maplibre-gl";
+import type { FilterSpecification } from "maplibre-gl";
 
 import { ResourcesService } from "./resources.service";
 import { HashService, PoiRouteUrlInfo, RouteStrings } from "./hash.service";
@@ -174,23 +174,22 @@ export class PoiService {
         if (poi.geometry.type === "Point") {
             return;
         }
-        const feature = this.getFeaturesFromTiles().find(f => this.osmTileFeatureToPoiIdentifier(f) === id);
+        const feature = this.mapService.getFeaturesFromTiles([this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer])
+            .find(f => this.osmTileFeatureToPoiIdentifier(f) === id);
         if (feature != null) {
             poi.properties.poiGeolocation = this.getGeolocation(feature);
         }
     }
 
-    private getFeaturesFromTiles(filter?: FilterSpecification): GeoJSONFeature[] {
-        return this.mapService.getFeaturesFromTiles(filter);
-    }
-
     /**
      * Gets the POIs the map holds for the part of the world it currently shows. A map that is not
      * displayed renders nothing, so a caller that outlives the map on screen needs to keep the result.
+     * @param layers the layers to read, the points layers or a lines layer whose POIs are then placed on their
+     * line where the map shows it
      * @param filter limits the points to those the map itself matches, see {@link MapService.getFeaturesFromTiles}
      */
-    public getPoisFromTiles(filter?: FilterSpecification): GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] {
-        const features = this.getFeaturesFromTiles(filter);
+    public getPoisFromTiles(layers: string[], filter?: FilterSpecification): GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] {
+        const features = this.mapService.getFeaturesFromTiles(layers, filter);
         const hashSet = new Set();
         let pois = features.map(feature => {
             const poi = this.convertFeatureToPoi(feature, this.osmTileFeatureToPoiIdentifier(feature));
@@ -240,9 +239,6 @@ export class PoiService {
         poi.properties.identifier = poi.properties.identifier || id;
         poi.properties.poiSource = poi.properties.poiSource || "OSM";
         poi.properties.poiId = poi.properties.poiId || poi.properties.poiSource + "_" + poi.properties.identifier;
-        if (typeof poi.properties.poiGeolocation === "string") {
-            poi.properties.poiGeolocation = JSON.parse(poi.properties.poiGeolocation);
-        }
         poi.properties.poiGeolocation = poi.properties.poiGeolocation || this.getGeolocation(feature);
         OsmTagsService.setIconColorCategory(feature, poi);
         return poi;
@@ -270,7 +266,7 @@ export class PoiService {
                 features: []
             };
         }
-        const tileFeautes = this.getPoisFromTiles();
+        const tileFeautes = this.getPoisFromTiles([this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer]);
         return {
             type: "FeatureCollection",
             features: this.filterFeatures(tileFeautes, categoires)
@@ -281,37 +277,48 @@ export class PoiService {
      * @param filters the filters to apply
      * @param pois the POIs to filter, read from the map by {@link getPoisFromTiles}
      */
-    public getPublicRoutes(filters: Immutable<PublicRoutesFilter>,
-        pois: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]): GeoJSON.FeatureCollection<GeoJSON.Point, PoiProperties> {
+    public async getPublicRoutes(filters: Immutable<PublicRoutesFilter>,
+        pois: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]): Promise<GeoJSON.FeatureCollection<GeoJSON.Point, PoiProperties>> {
         if (filters.categories.length === 0) {
             return {
                 type: "FeatureCollection",
                 features: []
             };
         }
-        const units = this.store.selectSnapshot((s: ApplicationState) => s.configuration).units;
-        const factor = units === "metric" ? 1000.0 : 1609.344;
-        let features = this.filterFeatures(pois, filters.categories);
-        features = features.filter(feature => {
-            if (feature.properties.poiDifficulty && !filters.difficulty.includes(feature.properties.poiDifficulty)) {
-                return false;
-            }
-            if (feature.properties.poiLength / factor < filters.lengthRange[0]) {
-                return false;
-            }
-            if (feature.properties.poiLength / factor > filters.lengthRange[1] && filters.lengthRange[1] < 50) {
-                return false;
-            }
-            if (filters.userId && feature.properties.poiUserId !== filters.userId) {
-                return false;
-            }
-            return true;
-        });
-
+        const { featureFilter } = await import("@maplibre/maplibre-gl-style-spec");
+        const filter = featureFilter(this.getPublicRoutesFilterExpression(filters), "publicRoutes").filter;
         return {
             type: "FeatureCollection",
-            features
+            features: this.filterFeatures(pois, filters.categories)
+                .filter(feature => filter({ zoom: 0 }, { type: "Point", properties: feature.properties }))
         };
+    }
+
+    /**
+     * The filter of the public routes, applied by the map to the lines it draws and by {@link getPublicRoutes}
+     * to the routes the list shows, so both show the same routes.
+     */
+    public getPublicRoutesFilterExpression(filters: Immutable<PublicRoutesFilter>): FilterSpecification {
+        const factor = this.getLengthFilterFactor();
+        const length = ["get", "poiLength"];
+        const conditions: unknown[] = [
+            ["in", ["get", "poiCategory"], ["literal", filters.categories]],
+            ["in", ["coalesce", ["get", "poiDifficulty"], "Unknown"], ["literal", filters.difficulty]],
+            ["any", ["!", ["has", "poiLength"]], [">=", length, filters.lengthRange[0] * factor]]
+        ];
+        if (filters.lengthRange[1] < 50) {
+            conditions.push(["any", ["!", ["has", "poiLength"]], ["<=", length, filters.lengthRange[1] * factor]]);
+        }
+        if (filters.userId) {
+            conditions.push(["==", ["get", "poiUserId"], filters.userId]);
+        }
+        return ["all", ...conditions] as FilterSpecification;
+    }
+
+    /** How many meters a unit of the length filter is, a kilometer or a mile */
+    private getLengthFilterFactor(): number {
+        const units = this.store.selectSnapshot((s: ApplicationState) => s.configuration).units;
+        return units === "metric" ? 1000.0 : 1609.344;
     }
 
     public async getBasicInfo(id: string, source: string, language?: string): Promise<GeoJSON.Feature> {
@@ -375,7 +382,7 @@ export class PoiService {
                 }
             }
         } catch (ex) {
-            const feature = this.getFeaturesFromTiles().find(f => this.osmTileFeatureToPoiIdentifier(f) === id);
+            const feature = this.mapService.getFeaturesFromTiles([this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer]).find(f => this.osmTileFeatureToPoiIdentifier(f) === id);
             if (feature == null) {
                 const message = `Failed to load POI ${id} from offline or in-memory tiles after failing to get it from server, error: ${(ex as Error).message}`;
                 this.loggingService.warning(`[POIs] ${message}`);
