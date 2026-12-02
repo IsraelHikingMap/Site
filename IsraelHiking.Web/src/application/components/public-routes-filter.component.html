@@ -34,43 +34,61 @@
         <div mat-menu-item (click)="$event.stopPropagation()">
             <mat-checkbox (change)="onFilterCategoryChange('Hiking')" [checked]="isCategorySelected('Hiking')"
                 analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Filter by hiking">
-                <i class="fa icon-hike"></i>
+                <span class="inline-flex items-center gap-2">
+                    <i class="fa icon-hike"></i>
+                    <svg width="32" height="12" viewBox="0 0 32 12" aria-hidden="true">
+                        <line x1="0" y1="6" x2="32" y2="6" stroke="currentColor" stroke-width="3" stroke-dasharray="6 4.5" />
+                    </svg>
+                </span>
             </mat-checkbox>
         </div>
         <div mat-menu-item (click)="$event.stopPropagation()">
             <mat-checkbox (change)="onFilterCategoryChange('Bicycle')" [checked]="isCategorySelected('Bicycle')"
                 analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Filter by bicycle">
-                <i class="fa icon-bike"></i>
+                <span class="inline-flex items-center gap-2">
+                    <i class="fa icon-bike"></i>
+                    <svg width="32" height="12" viewBox="0 0 32 12" aria-hidden="true">
+                        <line x1="0" y1="6" x2="32" y2="6" stroke="currentColor" stroke-width="3" />
+                    </svg>
+                </span>
             </mat-checkbox>
         </div>
         <div mat-menu-item (click)="$event.stopPropagation()">
             <mat-checkbox (change)="onFilterCategoryChange('4x4')" [checked]="isCategorySelected('4x4')"
                 analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Filter by 4x4">
-                <i class="fa icon-four-by-four"></i>
+                <span class="inline-flex items-center gap-2">
+                    <i class="fa icon-four-by-four"></i>
+                    <svg width="32" height="12" viewBox="0 0 32 12" aria-hidden="true">
+                        <line x1="0" y1="4" x2="32" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" />
+                        <line x1="0" y1="8" x2="32" y2="8" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" />
+                    </svg>
+                </span>
             </mat-checkbox>
         </div>
     </mat-menu>
     <mat-menu #listFilterLengthMenu="matMenu">
-        <span class="mx-2">{{resources.length}}</span>
-        <div mat-menu-item (click)="$event.stopPropagation()">
-            <div class="flex flex-row">
-                <mat-slider class="w-full" min="0" max="50" step="1" analyticsOn="click"
-                    analyticsCategory="Public routes" analyticsLabel="Filter by length">
-                    <input [value]="filterLengthStart()" matSliderStartThumb
-                        (input)="onFilterLengthStartChange($event.target.value)">
-                    <input [value]="filterLengthEnd()" matSliderEndThumb
-                        (input)="onFilterLengthEndChange($event.target.value)">
-                </mat-slider>
+        <ng-template matMenuContent>
+            <span class="mx-2">{{resources.length}}</span>
+            <div mat-menu-item (click)="$event.stopPropagation()">
+                <div class="flex flex-row">
+                    <mat-slider class="w-full" min="0" max="50" step="1" analyticsOn="click"
+                        analyticsCategory="Public routes" analyticsLabel="Filter by length">
+                        <input [value]="filterLengthStart()" matSliderStartThumb
+                            (input)="onFilterLengthStartChange($event.target.value)">
+                        <input [value]="filterLengthEnd()" matSliderEndThumb
+                            (input)="onFilterLengthEndChange($event.target.value)">
+                    </mat-slider>
+                </div>
+                <div class="flex flex-row">
+                    <span class="min-w-[30px] text-center" [dir]="resources.direction">{{filterLengthStart()}}
+                        {{unitString()}}</span>
+                    <span class="flex-grow"></span>
+                    <span class="min-w-[30px] text-center" [dir]="resources.direction">{{filterLengthEnd() === 50 ?
+                        "\u200E+50" : filterLengthEnd()}}
+                        {{unitString()}}</span>
+                </div>
             </div>
-            <div class="flex flex-row">
-                <span class="min-w-[30px] text-center" [dir]="resources.direction">{{filterLengthStart()}}
-                    {{unitString()}}</span>
-                <span class="flex-grow"></span>
-                <span class="min-w-[30px] text-center" [dir]="resources.direction">{{filterLengthEnd() === 50 ?
-                    "\u200E+50" : filterLengthEnd()}}
-                    {{unitString()}}</span>
-            </div>
-        </div>
+        </ng-template>
     </mat-menu>
     <mat-menu #listFilterDifficultyMenu="matMenu">
         <span class="mx-2">{{resources.difficulty}}</span>
