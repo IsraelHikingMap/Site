@@ -1,10 +1,9 @@
-import { Component, inject, computed, ViewEncapsulation } from "@angular/core";
+import { Component, inject, computed, signal, ViewEncapsulation } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { Dir } from "@angular/cdk/bidi";
 import { MatButton, MatIconButton } from "@angular/material/button";
 import { MatDivider } from "@angular/material/divider";
-import { NgClass } from "@angular/common";
-import { MatAccordion, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle } from "@angular/material/expansion";
+import { MatSlider, MatSliderThumb } from "@angular/material/slider";
 import { MatTooltip } from "@angular/material/tooltip";
 import { Store } from "@ngxs/store";
 import type { Immutable } from "immer";
@@ -17,13 +16,13 @@ import { LegendDialogComponent } from "../../dialogs/legend-dialog.component";
 import { AnalyticsDirective } from "../../../directives/analytics.directive";
 import { ResourcesService } from "../../../services/resources.service";
 import { LayersService } from "../../../services/layers.service";
+import { StyleThumbnailService } from "../../../services/style-thumbnail.service";
 import { SidebarService } from "../../../services/sidebar.service";
 import { PurchaseService } from "../../../services/purchase.service";
 import { RunningContextService } from "../../../services/running-context.service";
 import { ToastService } from "../../../services/toast.service";
 
 import { BottomSheetHeaderComponent } from "../../bottom-sheet-header.component";
-import { ExpandGroupAction, CollapseGroupAction } from "../../../reducers/layers.reducer";
 import { DEFAULT_OVERLAYS, HIKING_MAP, MTB_MAP } from "../../../reducers/initial-state";
 import type { ApplicationState, EditableLayer } from "../../../models";
 
@@ -32,7 +31,7 @@ import type { ApplicationState, EditableLayer } from "../../../models";
     templateUrl: "./layers-sidebar.component.html",
     styleUrls: ["./layers-sidebar.component.scss"],
     encapsulation: ViewEncapsulation.None,
-    imports: [Dir, MatButton, MatIconButton, MatDivider, MatBadge, LayerTileComponent, AnalyticsDirective, MatAccordion, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, NgClass, MatTooltip, PointsOfInterestCategoriesComponent, BottomSheetHeaderComponent]
+    imports: [Dir, MatButton, MatIconButton, MatDivider, MatBadge, LayerTileComponent, AnalyticsDirective, MatSlider, MatSliderThumb, MatTooltip, PointsOfInterestCategoriesComponent, BottomSheetHeaderComponent]
 })
 export class LayersSidebarComponent {
 
@@ -40,6 +39,7 @@ export class LayersSidebarComponent {
 
     private readonly dialog = inject(MatDialog);
     private readonly layersService = inject(LayersService);
+    private readonly styleThumbnailService = inject(StyleThumbnailService);
 
     private readonly sidebarService = inject(SidebarService);
     private readonly purchaseService = inject(PurchaseService);
@@ -61,22 +61,13 @@ export class LayersSidebarComponent {
     /** How many overlays the panel does not list, so the user can tell some are hidden and not gone. */
     public readonly hiddenOverlaysCount = computed(() =>
         this.userOverlays().length - this.overlays().length);
-    private readonly expanded = this.store.selectSignal((state: ApplicationState) => state.layersState.expanded);
+    /** The user's overlays that are on, each shown with its opacity so it can be faded without opening its properties. */
+    public readonly visibleUserOverlays = computed(() => this.overlays().filter(o => this.layersService.isOverlayVisible(o as EditableLayer)));
+    /** The opacity shown while a slider is dragged, before it is stored when the slider is let go. */
+    private readonly draggedOpacity = signal<Record<string, number>>({});
 
     public close() {
         this.sidebarService.hide();
-    }
-
-    public expand(groupName: string) {
-        this.store.dispatch(new ExpandGroupAction(groupName));
-    }
-
-    public collapse(groupName: string) {
-        this.store.dispatch(new CollapseGroupAction(groupName));
-    }
-
-    public getExpandState(groupName: string): boolean {
-        return this.expanded().find(l => l === groupName) != null;
     }
 
     public isBaseLayerSelected(baseLayer: EditableLayer): boolean {
@@ -121,11 +112,28 @@ export class LayersSidebarComponent {
     }
 
     public getThumbnail(layer: Immutable<EditableLayer>): string {
-        return this.layersService.getThumbnail(layer);
+        return this.layersService.getThumbnail(layer) ?? this.styleThumbnailService.get(layer);
     }
 
     public openManage(isOverlay: boolean) {
         ManageLayersDialogComponent.open(this.dialog, { isOverlay });
+    }
+
+    public openAdd(isOverlay: boolean) {
+        ManageLayersDialogComponent.open(this.dialog, { isOverlay, isAdding: true });
+    }
+
+    public dragOpacity(overlay: Immutable<EditableLayer>, opacity: number) {
+        this.draggedOpacity.update(dragged => ({ ...dragged, [overlay.key]: opacity }));
+    }
+
+    public setOpacity(overlay: Immutable<EditableLayer>, opacity: number) {
+        this.draggedOpacity.update(dragged => ({ ...dragged, [overlay.key]: undefined }));
+        this.layersService.updateOverlay(overlay, { ...overlay, opacity } as EditableLayer);
+    }
+
+    public opacityPercent(overlay: Immutable<EditableLayer>): string {
+        return `${Math.round((this.draggedOpacity()[overlay.key] ?? overlay.opacity ?? 1) * 100)}%`;
     }
 
     public editLayer(event: Event, layer: Immutable<EditableLayer>, isOverlay: boolean) {

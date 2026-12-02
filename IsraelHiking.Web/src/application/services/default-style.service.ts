@@ -67,6 +67,13 @@ export class DefaultStyleService {
         "land_orchard",
         "land_vineyard"
     ]);
+    private static readonly OPACITY_PAINT_PROPERTIES: Record<string, string> = {
+        "raster": "raster-opacity",
+        "color-relief": "color-relief-opacity",
+        "fill": "fill-opacity",
+        "line": "line-opacity",
+        "circle": "circle-opacity"
+    };
 
     public readonly style: StyleSpecification;
 
@@ -303,6 +310,24 @@ export class DefaultStyleService {
         }
     }
 
+    /**
+     * Fades a JSON style by the opacity set for the layer, as is done for a raster layer.
+     * An opacity the style sets with an expression is kept as is.
+     */
+    private applyOpacity(styleJson: StyleSpecification, opacity: number): void {
+        if (opacity == null || opacity >= 1) {
+            return;
+        }
+        for (const layer of styleJson.layers as { type: string, paint?: Record<string, unknown> }[]) {
+            const property = DefaultStyleService.OPACITY_PAINT_PROPERTIES[layer.type];
+            const current = layer.paint?.[property] ?? 1;
+            if (property == null || typeof current !== "number") {
+                continue;
+            }
+            layer.paint = { ...layer.paint, [property]: current * opacity };
+        }
+    }
+
     private getMutedLineColor(sourceLayer: string, palette: MutedPalette): string {
         switch (sourceLayer) {
             case "waterway":
@@ -355,6 +380,7 @@ export class DefaultStyleService {
                     }
                     break;
             }
+            this.applyOpacity(styleJson, layerData.opacity);
             return styleJson;
         }
     }

@@ -21,6 +21,8 @@ export class LayerTileComponent {
     /** A layer the user can not use yet, such as one that comes with a subscription, which is grayed out and marked as such. */
     public readonly locked = input(false);
     public readonly variant = input<"tile" | "row">("tile");
+    /** Draws the tile as a dashed outline with a plus, for adding a layer at the end of a group. */
+    public readonly add = input(false);
     public readonly pick = output<Event>();
 
     protected readonly isRow = computed(() => this.variant() === "row");

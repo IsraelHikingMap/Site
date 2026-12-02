@@ -17,6 +17,7 @@ import { AnalyticsDirective } from "../../../directives/analytics.directive";
 import { ScrollToDirective } from "../../../directives/scroll-to.directive";
 import { ResourcesService } from "../../../services/resources.service";
 import { LayersService } from "../../../services/layers.service";
+import { StyleThumbnailService } from "../../../services/style-thumbnail.service";
 import { RunningContextService } from "../../../services/running-context.service";
 import { ToastService } from "../../../services/toast.service";
 import type { ApplicationState, EditableLayer, LayerData } from "../../../models";
@@ -27,6 +28,8 @@ import type { ApplicationState, EditableLayer, LayerData } from "../../../models
 export type ManageLayersDialogData = {
     isOverlay: boolean;
     key?: string;
+    /** Opens the dialog with the form for a new layer already open. */
+    isAdding?: boolean;
 };
 
 /**
@@ -42,6 +45,7 @@ export class ManageLayersDialogComponent {
     public readonly resources = inject(ResourcesService);
 
     private readonly layersService = inject(LayersService);
+    private readonly styleThumbnailService = inject(StyleThumbnailService);
     private readonly toastService = inject(ToastService);
     private readonly store = inject(Store);
 
@@ -50,7 +54,7 @@ export class ManageLayersDialogComponent {
     public readonly layers = this.store.selectSignal((state: ApplicationState) =>
         this.isOverlay ? state.layersState.overlays : state.layersState.baseLayers);
     /** The key of the layer whose properties are open, null for a layer being added, or no value when none is. */
-    public readonly editing = signal<{ key: string | null }>(this.data.key ? { key: this.data.key } : null);
+    public readonly editing = signal<{ key: string | null }>(this.data.key ? { key: this.data.key } : this.data.isAdding ? { key: null } : null);
 
     public readonly copiedKey = signal<string>(null);
     public readonly isApp = inject(RunningContextService).isCapacitor;
@@ -71,7 +75,7 @@ export class ManageLayersDialogComponent {
     }
 
     public getThumbnail(layer: Immutable<EditableLayer>): string {
-        return this.layersService.getThumbnail(layer);
+        return this.layersService.getThumbnail(layer) ?? this.styleThumbnailService.get(layer);
     }
 
     public isShownInPanel(layer: Immutable<EditableLayer>): boolean {

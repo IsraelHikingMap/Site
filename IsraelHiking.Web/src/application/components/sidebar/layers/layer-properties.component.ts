@@ -61,11 +61,39 @@ export class LayerPropertiesComponent {
 
     public onAddressChanged(address: string) {
         this.isChanged = true;
+        if (this.fillFromShareLink(address)) {
+            return;
+        }
         this.layerData.update(layerData => ({
             ...layerData,
             address: decodeURI(address).replace("{zoom}", "{z}").trim()
         }));
         this.updateLayerKeyIfPossible();
+    }
+
+    /**
+     * Takes a whole link to a layer, as shared from the layers dialog, and fills the form from it, so a link someone
+     * sent can be pasted as is. The address in such a link is encoded twice.
+     */
+    private fillFromShareLink(link: string): boolean {
+        const match = link.trim().match(/\/layer\/?\?(.+)$/);
+        if (match == null) {
+            return false;
+        }
+        const params = new URLSearchParams(match[1]);
+        const address = params.get("address");
+        if (!address) {
+            return false;
+        }
+        this.layerData.update(layerData => ({
+            ...layerData,
+            key: layerData.key || params.get("key") || "",
+            address: decodeURIComponent(address),
+            minZoom: +(params.get("minzoom") ?? layerData.minZoom),
+            maxZoom: +(params.get("maxzoom") ?? layerData.maxZoom),
+            opacity: +(params.get("opacity") ?? layerData.opacity)
+        }));
+        return true;
     }
 
     public onOpacityChanged(opacity: number) {

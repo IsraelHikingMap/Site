@@ -3,7 +3,9 @@ import { inject, TestBed } from "@angular/core/testing";
 import { provideStore, Store } from "@ngxs/store";
 import type {
     BackgroundLayerSpecification,
+    ColorReliefLayerSpecification,
     FillLayerSpecification,
+    LineLayerSpecification,
     RasterDEMSourceSpecification,
     RasterLayerSpecification,
     RasterSourceSpecification,
@@ -439,6 +441,24 @@ describe("DefaultStyleService", () => {
         }), true, "online-only");
 
         expect(fileService.getStyleJsonContent).toHaveBeenCalled();
+    }));
+
+    it("should fade a json style by the layer opacity, keeping opacities set by an expression", inject([DefaultStyleService, FileService], async (service: DefaultStyleService, fileService: FileService) => {
+        (fileService.getStyleJsonContent as Mock).mockResolvedValue(JSON.stringify({
+            version: 8,
+            sources: {},
+            layers: [
+                { id: "relief", type: "color-relief", source: "dem", paint: { "color-relief-opacity": 0.6 } },
+                { id: "line", type: "line", source: "v" },
+                { id: "fill", type: "fill", source: "v", paint: { "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0, 10, 1] } }
+            ]
+        }));
+
+        const result = await service.getSourcesAndLayers(createLayer({ key: "custom", address: "https://x/style.json", opacity: 0.5 }), true, "online-only");
+
+        expect((result.layers[0] as ColorReliefLayerSpecification).paint?.["color-relief-opacity"]).toBeCloseTo(0.3);
+        expect((result.layers[1] as LineLayerSpecification).paint?.["line-opacity"]).toBe(0.5);
+        expect((result.layers[2] as FillLayerSpecification).paint?.["fill-opacity"]).toEqual(["interpolate", ["linear"], ["zoom"], 5, 0, 10, 1]);
     }));
 
     it("should recolor the background and palette fills, leaving others untouched, when the theme is dark", inject([DefaultStyleService, Store, FileService], async (service: DefaultStyleService, store: Store, fileService: FileService) => {
