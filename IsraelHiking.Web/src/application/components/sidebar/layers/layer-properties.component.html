@@ -11,11 +11,14 @@
     <input matInput type="text" dir="ltr" [ngModel]="layerData().address" (ngModelChange)="onAddressChanged($event)"
       placeholder="https://www.somemap.com/{z}/{x}/{y}.png" required="" />
   </mat-form-field>
+  @if (resources.getCurrentLanguageCodeSimplified() === "he") {
   <div class="mb-2">
     <a class="text-sm" href="https://github.com/IsraelHikingMap/Site/wiki/Custom-maps"
       target="_blank">{{resources.moreInfo}}</a>
   </div>
+  }
   <div class="flex flex-row gap-1">
+    @if (isRaster()) {
     <mat-form-field class="min-w-0 flex-1">
       <mat-label>{{resources.minZoom}}</mat-label>
       <input matInput type="number" [ngModel]="layerData().minZoom" (ngModelChange)="onMinZoomChanged($event)" required="" />
@@ -24,6 +27,7 @@
       <mat-label>{{resources.maxZoom}}</mat-label>
       <input matInput type="number" [ngModel]="layerData().maxZoom" (ngModelChange)="onMaxZoomChanged($event)" required="" />
     </mat-form-field>
+    }
     @if (isOverlay()) {
     <div class="flex min-w-0 flex-1 flex-col">
       <label class="text-center">{{resources.opacity}}</label>

@@ -99,7 +99,7 @@ export class AutomaticLayerPresentationComponent implements OnInit, OnChanges, O
         // The style goes in as two chunks that keep its order: everything up to its first non-draped layer joins
         // the draped region, the rest goes after it. A style that is all lines and fills has no second chunk,
         // one that starts with a symbol has no first.
-        const beforeDraped = this.isBaselayer() ? this.resources.endOfBaseDrapedLayers : this.resources.endOfOverlaysDrapedLayers;
+        const beforeDraped = this.getBeforeDraped();
         let reachedNonDraped = false;
         for (const layer of layers) {
             if (!this.isBaselayer() && layer.metadata && !(layer.metadata as Record<string, unknown>)["IHM:overlay"]) {
@@ -120,6 +120,15 @@ export class AutomaticLayerPresentationComponent implements OnInit, OnChanges, O
             }
             this.jsonLayersIds.push(layer.id);
         }
+    }
+
+    /**
+     * The placeholder that ends the draped region of the main map's style. A map without it, like the layer preview,
+     * gets the draped layers at the regular position, since maplibre drops a layer added before a missing one.
+     */
+    private getBeforeDraped(): string {
+        const beforeDraped = this.isBaselayer() ? this.resources.endOfBaseDrapedLayers : this.resources.endOfOverlaysDrapedLayers;
+        return this.mapComponent.mapInstance.getLayer(beforeDraped) ? beforeDraped : this.before();
     }
 
     private createLayer(layerData: EditableLayer, styleLike: StyleSpecification) {

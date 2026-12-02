@@ -17,6 +17,7 @@ import { NameInUseValidatorDirective } from "../../../directives/name-in-use-val
 import { AnalyticsDirective } from "../../../directives/analytics.directive";
 import { ResourcesService } from "../../../services/resources.service";
 import { LayersService } from "../../../services/layers.service";
+import { DefaultStyleService } from "../../../services/default-style.service";
 import type { ApplicationState, EditableLayer } from "../../../models";
 
 /**
@@ -43,11 +44,12 @@ export class LayerPropertiesComponent {
         : { ...this.layer(), opacity: this.layer().opacity || 1.0 } as EditableLayer);
 
     public readonly resources = inject(ResourcesService);
-
+    private readonly defaultStyleService = inject(DefaultStyleService);
     private readonly layersService = inject(LayersService);
     private readonly http = inject(HttpClient);
     private readonly store = inject(Store);
 
+    public readonly isRaster = computed(() => this.defaultStyleService.isRaster(this.layerData().address));
     public readonly location = this.store.selectSignal((state: ApplicationState) => state.locationState);
 
     private isChanged = false;

@@ -121,7 +121,8 @@ export class DefaultStyleService {
         return styleWithPlaceholder;
     }
 
-    private isRaster(address: string) {
+    /** A layer is drawn from raster tiles unless its address points at a style json. */
+    public isRaster(address: string) {
         return address.match(/\.json(\?.+)?$/i) == null;
     }
 
