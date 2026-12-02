@@ -65,7 +65,6 @@
     restart: always
   translation:
     image: ghcr.io/mapeak-com/translation:latest
-    platform: linux/amd64
     container_name: translation
     environment:
       - GOOGLE_API_KEY=invalid-dev-key
