@@ -1,11 +1,10 @@
 @if (imageAttribution() !== null) {
-<div class="flex flex-row" class="text-center text-sm">
+<div class="text-center text-sm">
     @if (imageAttribution().userId && allowFiltering()) {
-    <div class="w-full truncate" [dir]="resources.direction">
-        <button mat-raised-button class="mb-2" (click)="filterByUserId(imageAttribution().userId)" analyticsOn="click"
+    <div class="w-full" [dir]="resources.direction">
+        <button mat-raised-button class="mb-2 max-w-full [&>*]:min-w-0!" (click)="filterByUserId(imageAttribution().userId)" analyticsOn="click"
             analyticsCategory="Attribution" analyticsLabel="Filter by user">
-            {{resources.moreFrom}}
-            {{imageAttribution().author}}
+            <span class="block truncate">{{resources.moreFrom}} <bdi>{{imageAttribution().author}}</bdi></span>
         </button>
     </div>
     } @else {
@@ -13,7 +12,7 @@
         {{resources.imageBy}}
         <a [href]="imageAttribution().url" target="_blank" analyticsOn="click" analyticsCategory="Attribution"
             analyticsLabel="Image Link">
-            {{imageAttribution().author}}
+            <bdi>{{imageAttribution().author}}</bdi>
         </a>
     </div>
     }
