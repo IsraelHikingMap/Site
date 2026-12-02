@@ -1,7 +1,4 @@
-- A fresh, modern look
-- Download offline maps by area, in the background
-- Send routes to your Wahoo or Garmin device
-- Improved compass stability
-- Better elevation data and contours
-- Wikipedia info in other languages
+- Redesigned route finder: clearer map, difficulty colors and a highlighted selected route
+- Nicer image gallery, with full screen view
+- Share a route straight from the save dialog
 - Various bug fixes and performance improvements
