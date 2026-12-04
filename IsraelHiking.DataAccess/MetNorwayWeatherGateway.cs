@@ -30,7 +30,7 @@ public class MetNorwayWeatherGateway(IHttpClientFactory httpClientFactory) : IWe
 
     private const int NOON = 12;
 
-    private record Entry(DateTime Time, double Temperature, JsonNode NextHour, JsonNode NextBlock);
+    private record ForecastTimeStep(DateTime Time, double AirTemperature, JsonNode Next1Hours, JsonNode Next6Hours);
 
     /// <inheritdoc/>
     public async Task<WeatherForecast> GetForecast(double latitude, double longitude, TimeZoneInfo timeZone)
@@ -39,51 +39,53 @@ public class MetNorwayWeatherGateway(IHttpClientFactory httpClientFactory) : IWe
         client.DefaultRequestHeaders.UserAgent.ParseAdd(Branding.USER_AGENT);
         var address = string.Create(CultureInfo.InvariantCulture, $"{FORECAST_ADDRESS}?lat={latitude:0.####}&lon={longitude:0.####}");
         var response = JsonNode.Parse(await client.GetStringAsync(address));
-        var entries = response["properties"]["timeseries"].AsArray().Select(ToEntry).ToArray();
+        var timeSteps = response["properties"]["timeseries"].AsArray().Select(ToForecastTimeStep).ToArray();
         return new WeatherForecast
         {
             Latitude = latitude,
             Longitude = longitude,
             Source = SOURCE,
             SourceUrl = SOURCE_URL,
-            Days = ToDays(ToPeriods(entries), timeZone)
+            Days = ToDays(ToPeriods(timeSteps), timeZone)
         };
     }
 
-    private static Entry ToEntry(JsonNode node)
+    private static ForecastTimeStep ToForecastTimeStep(JsonNode node)
     {
         var data = node["data"];
-        return new Entry(node["time"].GetValue<DateTime>(),
+        return new ForecastTimeStep(node["time"].GetValue<DateTime>(),
             data["instant"]["details"]["air_temperature"].GetValue<double>(),
             data["next_1_hours"],
             data["next_6_hours"]);
     }
 
     /// <summary>
-    /// Turns the entries into periods that do not overlap. The forecast is hourly for the first couple of days and in
-    /// blocks of six hours after that, and an hourly entry summarizes the six hours that follow it as well, so the hour
-    /// is used wherever there is one.
+    /// Turns the time steps into periods that do not overlap. The forecast is hourly for the first couple of days and in
+    /// steps of six hours after that, and an hourly time step has the six hours that follow it as well, so the hour is
+    /// used wherever there is one.
     /// </summary>
-    private static WeatherForecastPeriod[] ToPeriods(Entry[] entries)
+    private static WeatherForecastPeriod[] ToPeriods(ForecastTimeStep[] timeSteps)
     {
         var periods = new List<WeatherForecastPeriod>();
         var coveredUntil = DateTime.MinValue;
-        foreach (var entry in entries.Where(e => e.NextHour != null || e.NextBlock != null))
+        foreach (var timeStep in timeSteps.Where(step => step.Next1Hours != null || step.Next6Hours != null))
         {
-            if (entry.Time < coveredUntil)
+            if (timeStep.Time < coveredUntil)
             {
                 continue;
             }
-            var hours = entry.NextHour != null ? 1 : 6;
-            var symbol = (entry.NextHour ?? entry.NextBlock)["summary"]["symbol_code"].GetValue<string>();
-            coveredUntil = entry.Time.AddHours(hours);
-            var temperatures = entries.Where(e => e.Time >= entry.Time && e.Time <= coveredUntil).Select(e => e.Temperature).ToArray();
+            var hours = timeStep.Next1Hours != null ? 1 : 6;
+            var symbol = (timeStep.Next1Hours ?? timeStep.Next6Hours)["summary"]["symbol_code"].GetValue<string>();
+            coveredUntil = timeStep.Time.AddHours(hours);
+            var temperatures = timeSteps.Where(step => step.Time >= timeStep.Time && step.Time <= coveredUntil)
+                .Select(step => step.AirTemperature)
+                .ToArray();
             periods.Add(new WeatherForecastPeriod
             {
-                Start = entry.Time,
+                Start = timeStep.Time,
                 Hours = hours,
                 Condition = ToCondition(symbol),
-                Temperature = entry.Temperature,
+                Temperature = timeStep.AirTemperature,
                 TemperatureMin = temperatures.Min(),
                 TemperatureMax = temperatures.Max()
             });
@@ -123,6 +125,8 @@ public class MetNorwayWeatherGateway(IHttpClientFactory httpClientFactory) : IWe
     /// </summary>
     private static WeatherCondition ToCondition(string symbol)
     {
+        var isLight = symbol.StartsWith("light");
+        var isHeavy = symbol.StartsWith("heavy");
         if (symbol.Contains("thunder"))
         {
             return WeatherCondition.Thunderstorm;
@@ -133,11 +137,11 @@ public class MetNorwayWeatherGateway(IHttpClientFactory httpClientFactory) : IWe
         }
         if (symbol.Contains("snow"))
         {
-            return ByIntensity(symbol, WeatherCondition.LightSnow, WeatherCondition.Snow, WeatherCondition.HeavySnow);
+            return isLight ? WeatherCondition.LightSnow : isHeavy ? WeatherCondition.HeavySnow : WeatherCondition.Snow;
         }
         if (symbol.Contains("rain"))
         {
-            return ByIntensity(symbol, WeatherCondition.LightRain, WeatherCondition.Rain, WeatherCondition.HeavyRain);
+            return isLight ? WeatherCondition.LightRain : isHeavy ? WeatherCondition.HeavyRain : WeatherCondition.Rain;
         }
         return symbol.Split('_')[0] switch
         {
@@ -146,14 +150,5 @@ public class MetNorwayWeatherGateway(IHttpClientFactory httpClientFactory) : IWe
             "fog" => WeatherCondition.Fog,
             _ => WeatherCondition.Cloudy
         };
-    }
-
-    private static WeatherCondition ByIntensity(string symbol, WeatherCondition light, WeatherCondition moderate, WeatherCondition heavy)
-    {
-        if (symbol.StartsWith("light"))
-        {
-            return light;
-        }
-        return symbol.StartsWith("heavy") ? heavy : moderate;
     }
 }
