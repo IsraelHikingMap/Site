@@ -1,7 +1,11 @@
-import { computed, inject, Service, signal } from "@angular/core";
+import { inject, Service } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+import { catchError, distinctUntilChanged, map, Observable, of, shareReplay, switchMap } from "rxjs";
 import { Store } from "@ngxs/store";
 import { getPosition } from "suncalc";
 
+import { LoggingService } from "./logging.service";
+import { Urls } from "../urls";
 import type { ApplicationState, WeatherCondition, WeatherForecast, WeatherForecastPeriod } from "../models";
 
 /** A week, being as far ahead as a trip is usually planned */
@@ -12,7 +16,8 @@ const SKY_CONDITIONS: WeatherCondition[] = ["clear", "partly-cloudy"];
 
 const HOUR_MILLISECONDS = 60 * 60 * 1000;
 
-type LocatedForecast = {
+/** A forecast with the place it is for, which tells its days from its nights */
+export type LocatedForecast = {
     forecast: WeatherForecast;
     latitude: number;
     longitude: number;
@@ -26,35 +31,46 @@ export type WeatherDay = {
 };
 
 /**
- * The weather forecast of the map center, which the weather button in the toolbar keeps and the weather panel
- * lays out. The days are those of the device rather than of the location, since that is the day the user plans in.
+ * The weather forecast of the map center, for the weather button in the toolbar and the weather panel. The days are
+ * those of the device rather than of the location, since that is the day the user plans in.
  */
 @Service()
 export class WeatherService {
-    /** The forecast with the place it is for, which tells its days from its nights */
-    private readonly located = signal<LocatedForecast>(null);
-
-    public readonly forecast = computed(() => this.located()?.forecast);
-
+    private readonly httpClient = inject(HttpClient);
+    private readonly loggingService = inject(LoggingService);
     private readonly store = inject(Store);
     private readonly units = this.store.selectSignal((state: ApplicationState) => state.configuration.units);
 
-    public readonly days = computed(() => this.groupByDay(this.forecast()?.periods ?? []).slice(0, DAYS).map(periods => ({
-        periods,
-        summary: periods.find(p => this.coversNoon(p)) ?? periods[0],
-        low: Math.min(...periods.map(p => p.temperatureMin)),
-        high: Math.max(...periods.map(p => p.temperatureMax))
-    }) as WeatherDay));
+    /**
+     * Follows the map only while something that shows the weather is on the screen, and shares one request between
+     * them. The center is rounded to about a kilometer, as the server keeps a forecast, so a small pan asks for nothing.
+     */
+    public readonly forecast$: Observable<LocatedForecast> = this.store.select((state: ApplicationState) => state.locationState).pipe(
+        map(location => ({ lat: location.latitude.toFixed(2), lon: location.longitude.toFixed(2) })),
+        distinctUntilChanged((previous, current) => previous.lat === current.lat && previous.lon === current.lon),
+        switchMap(params => this.httpClient.get<WeatherForecast>(Urls.weather, { params }).pipe(
+            map(forecast => ({ forecast, latitude: +params.lat, longitude: +params.lon })),
+            catchError((ex: Error) => {
+                this.loggingService.warning(`[Weather] Unable to get the forecast: ${ex.message}`);
+                return of(null as LocatedForecast);
+            })
+        )),
+        shareReplay({ bufferSize: 1, refCount: true })
+    );
 
-    public setForecast(forecast: WeatherForecast, latitude: number, longitude: number) {
-        this.located.set(forecast ? { forecast, latitude, longitude } : null);
+    public getDays(located: LocatedForecast): WeatherDay[] {
+        return this.groupByDay(located?.forecast.periods ?? []).slice(0, DAYS).map(periods => ({
+            periods,
+            summary: periods.find(p => this.coversNoon(p)) ?? periods[0],
+            low: Math.min(...periods.map(p => p.temperatureMin)),
+            high: Math.max(...periods.map(p => p.temperatureMax))
+        }));
     }
 
     /** Whether the sun is up in the middle of a period, at the place the forecast is for */
-    public isDaytime(period: WeatherForecastPeriod): boolean {
-        const { latitude, longitude } = this.located();
+    public isDaytime(period: WeatherForecastPeriod, located: LocatedForecast): boolean {
         const middle = new Date(new Date(period.start).getTime() + period.hours * HOUR_MILLISECONDS / 2);
-        return getPosition(middle, latitude, longitude).altitude > 0;
+        return getPosition(middle, located.latitude, located.longitude).altitude > 0;
     }
 
     public formatTemperature(celsius: number): string {
@@ -62,8 +78,8 @@ export class WeatherService {
     }
 
     /** MET Norway's icon for the weather of a period, the same icons yr.no shows, kept with the app's content */
-    public getIconUrl(period: WeatherForecastPeriod): string {
-        const time = SKY_CONDITIONS.includes(period.condition) ? (this.isDaytime(period) ? "-day" : "-night") : "";
+    public getIconUrl(period: WeatherForecastPeriod, located: LocatedForecast): string {
+        const time = SKY_CONDITIONS.includes(period.condition) ? (this.isDaytime(period, located) ? "-day" : "-night") : "";
         return `content/weather/${period.condition}${time}.svg`;
     }
 
