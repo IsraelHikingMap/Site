@@ -1,6 +1,8 @@
-﻿using System.Net;
+﻿using System;
+using System.Net;
 using IsraelHiking.Common.Configuration;
 using IsraelHiking.DataAccessInterfaces;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Net.Http;
@@ -34,22 +36,41 @@ public class RevenueCatEntitlementsResponse
 public class ReceiptValidationGateway(
     IHttpClientFactory httpClientFactory,
     IOptions<NonPublicConfigurationData> options,
+    IMemoryCache memoryCache,
     ILogger logger)
     : IReceiptValidationGateway
 {
     private const string IAPTIC_VALIDATOR_URL = "https://validator.iaptic.com/v3/customers/";
     private const string REVENUECAT_VALIDATOR_URL = "https://api.revenuecat.com/v2/projects/";
+    private static readonly TimeSpan ENTITLEMENT_CACHE_DURATION = TimeSpan.FromMinutes(10);
 
     private readonly NonPublicConfigurationData _options = options.Value;
 
+    /// <summary>
+    /// Tells whether a user has an active subscription
+    /// </summary>
+    /// <remarks>
+    /// An entitled answer is reused for a while, since a tile request can not afford a round trip to the validators.
+    /// Only that answer is reused, so that a user who has just subscribed is not refused by an answer from before the purchase.
+    /// </remarks>
     public async Task<bool> IsEntitled(string userId)
     {
+        var cacheKey = "entitlement-" + userId;
+        if (memoryCache.TryGetValue(cacheKey, out _))
+        {
+            return true;
+        }
         var results = await Task.WhenAll([
             ValidateIaptic(userId),
             ValidateRevenueCat(userId, "proj1b16c0fa", _options.RevenueCatApiKeyIHM),
             ValidateRevenueCat(userId, "proj877f8747", _options.RevenueCatApiKey)
         ]);
-        return results.Any(r => r);
+        var isEntitled = results.Any(r => r);
+        if (isEntitled)
+        {
+            memoryCache.Set(cacheKey, true, ENTITLEMENT_CACHE_DURATION);
+        }
+        return isEntitled;
     }
 
     private async Task<bool> ValidateIaptic(string userId)

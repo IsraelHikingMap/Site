@@ -1,0 +1,44 @@
+<bottom-sheet-header>
+  <div class="sticky top-0 z-10 bg-surface px-4 pt-2 pb-1" [dir]="resources.direction">
+    <div class="flex flex-row items-center gap-2">
+      <h2 class="m-0 flex-1 text-xl font-normal">{{resources.weatherForecast}}</h2>
+      <button mat-icon-button type="button" (click)="close()" [attr.aria-label]="resources.close" tabindex="-1">
+        <i class="fa icon-close"></i>
+      </button>
+    </div>
+  </div>
+</bottom-sheet-header>
+<div class="px-2 pb-2" [dir]="resources.direction">
+  <mat-accordion displayMode="flat">
+    @for (day of days(); track day.key; let first = $first) {
+    <mat-expansion-panel [expanded]="first" class="shadow-none!" (afterExpand)="showMorning(day, strip)">
+      <mat-expansion-panel-header collapsedHeight="56px" expandedHeight="56px" class="px-4!">
+        <div class="flex w-full flex-row items-center gap-3 pe-4">
+          <span class="w-14 shrink-0 whitespace-nowrap">{{day.weekday}}</span>
+          <img [src]="day.iconUrl" alt="" class="size-9 shrink-0" />
+          <div class="relative h-2 min-w-12 flex-1 overflow-hidden rounded-full bg-on-surface/10">
+            <div class="absolute inset-y-0" [style.inset-inline-start.%]="day.timeline.start"
+              [style.width.%]="day.timeline.width" [style.background]="day.timeline.colors"></div>
+          </div>
+          <span class="flex w-16 shrink-0 flex-row justify-end gap-1.5">
+            <span dir="ltr">{{day.high}}</span>
+            <span dir="ltr" class="opacity-60">{{day.low}}</span>
+          </span>
+        </div>
+      </mat-expansion-panel-header>
+      <div #strip class="flex flex-row gap-3 overflow-x-auto pb-1">
+        @for (hour of day.hours; track hour.key) {
+        <div class="flex shrink-0 flex-col items-center gap-1 text-sm">
+          <span class="whitespace-nowrap opacity-60">{{hour.time}}</span>
+          <img [src]="hour.iconUrl" alt="" class="size-8" />
+          <span dir="ltr">{{hour.temperature}}</span>
+        </div>
+        }
+      </div>
+    </mat-expansion-panel>
+    }
+  </mat-accordion>
+  @if (forecast()) {
+  <a [href]="forecast().sourceUrl" target="_blank" class="mt-2 block px-2 text-xs text-inherit opacity-60">{{forecast().source}}</a>
+  }
+</div>

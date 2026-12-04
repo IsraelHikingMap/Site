@@ -65,6 +65,11 @@
     @case ('private-routes') {
     <private-routes-sidebar></private-routes-sidebar>
     }
+    @case ('weather') {
+    @if (!isNarrowScreen()) {
+    <weather-sidebar></weather-sidebar>
+    }
+    }
     }
   </mat-sidenav>
 </mat-sidenav-container>
@@ -77,6 +82,11 @@
 @case ('layers') {
 <bottom-sheet (closed)="closeSidebar()" [dir]="resources.direction">
   <layers-sidebar></layers-sidebar>
+</bottom-sheet>
+}
+@case ('weather') {
+<bottom-sheet (closed)="closeSidebar()" [dir]="resources.direction">
+  <weather-sidebar></weather-sidebar>
 </bottom-sheet>
 }
 }

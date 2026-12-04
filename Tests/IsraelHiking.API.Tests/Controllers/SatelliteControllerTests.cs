@@ -2,7 +2,6 @@ using System.IO;
 using IsraelHiking.API.Controllers;
 using IsraelHiking.DataAccessInterfaces;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
@@ -23,7 +22,6 @@ public class SatelliteControllerTests
         _receiptValidationGateway = Substitute.For<IReceiptValidationGateway>();
         _controller = new SatelliteController(_satelliteImageryGateway,
             _receiptValidationGateway,
-            new MemoryCache(new MemoryCacheOptions()),
             Substitute.For<ILogger>());
     }
 
@@ -62,18 +60,5 @@ public class SatelliteControllerTests
 
         Assert.IsNotNull(results);
         Assert.AreEqual("image/jpeg", results.ContentType);
-    }
-
-    [TestMethod]
-    public void GetTile_TwoTilesForTheSameUser_ShouldOnlyValidateTheReceiptOnce()
-    {
-        _controller.SetupIdentity();
-        _receiptValidationGateway.IsEntitled(Arg.Any<string>()).Returns(true);
-        _satelliteImageryGateway.GetTile(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<int>()).Returns(new MemoryStream([1, 2, 3]));
-
-        _ = _controller.GetTile(10, 20, 30).Result;
-        _ = _controller.GetTile(10, 20, 31).Result;
-
-        _receiptValidationGateway.Received(1).IsEntitled(Arg.Any<string>());
     }
 }

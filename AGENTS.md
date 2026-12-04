@@ -25,6 +25,20 @@ changes. If the explanation does not fit in a few sentences, the member is usual
 This does not apply to test files, where the `describe`/`it` description is what documents the test
 and a comment is the only place left to say why an expectation is what it is.
 
+### Naming
+
+Name a type, a method or a variable the way the code next to it already names the same kind of thing,
+and look for that before inventing a name: the details a component lays out are a `...Details` built by
+a `get...` method, as in `OfflineManagementComponent` and `RouteStatisticsComponent`, and the mapping of
+a provider's response in a gateway is a `To<Type>` method, as in `ValhallaGateway`. A name the reader
+already knows tells them what the thing is before they read it, while a new word has to be learned, and
+two words for one thing leave them wondering how the two differ.
+
+Prefer the plain word for what a thing is over a clever one - a `TimelineSegment` rather than a stretch,
+a `forecast` rather than something located. For what comes from an outside API, use the API's own names,
+such as MET Norway's `ForecastTimeStep` and `next_1_hours`, so it can be looked up in the API's
+documentation.
+
 ### Signals
 
 Do not use `effect`. A value that follows other signals is a `computed`, a component that has to react

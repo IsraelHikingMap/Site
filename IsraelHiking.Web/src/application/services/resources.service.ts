@@ -252,6 +252,7 @@ export class ResourcesService {
     public centerMe: string;
     public resetData: string;
     public seeAlso: string;
+    public weatherForecast: string;
     public screenOn: string;
     public screenOff: string;
     public screenDark: string;
@@ -524,7 +525,7 @@ export class ResourcesService {
     }
 
     private async setLanguageInternal(language: Language): Promise<void> {
-        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1795293084830");
+        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796413886838");
         this.about = this.gettextCatalog.getString("About");
         this.legend = this.gettextCatalog.getString("Legend");
         this.clear = this.gettextCatalog.getString("Clear");
@@ -727,6 +728,7 @@ export class ResourcesService {
         this.centerMe = this.gettextCatalog.getString("Center Me");
         this.resetData = this.gettextCatalog.getString("Reset Data");
         this.seeAlso = this.gettextCatalog.getString("See Also");
+        this.weatherForecast = this.gettextCatalog.getString("Weather Forecast");
         this.screenOn = this.gettextCatalog.getString("Keep screen on");
         this.screenOff = this.gettextCatalog.getString("Allow turning off the screen");
         this.screenDark = this.gettextCatalog.getString("Darken the screen");
