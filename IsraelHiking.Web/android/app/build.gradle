@@ -11,7 +11,6 @@ android {
     defaultConfig {
         applicationId "com.mapeak"
         minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 921000
         versionName "9.21.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

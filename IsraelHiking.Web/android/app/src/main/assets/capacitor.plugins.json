@@ -64,10 +64,6 @@
 		"classpath": "ee.forgr.capacitor_inappbrowser.CapgoInAppBrowserPlugin"
 	},
 	{
-		"pkg": "@capgo/capacitor-inappbrowser",
-		"classpath": "ee.forgr.capacitor_inappbrowser.InAppBrowserPlugin"
-	},
-	{
 		"pkg": "@capgo/capacitor-share-target",
 		"classpath": "app.capgo.sharetarget.CapacitorShareTargetPlugin"
 	},

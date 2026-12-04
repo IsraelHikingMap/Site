@@ -1,4 +1,4 @@
-import puppeteer from "puppeteer";
+import { chromium } from "playwright";
 import http from "http";
 import legendJson from "../src/content/legend/legend.json" with { type: "json" };
 import projectPackage from "../package.json" with { type: "json" };
@@ -13,12 +13,12 @@ import type { Map } from "maplibre-gl";
  * The images are saved in the src/content/legend folder.
  * You can run a single image generation by providing the legend key as part of the cmd args.
  */
-const browser = await puppeteer.launch({headless: false});
+const browser = await chromium.launch({headless: false});
 const specificImage = argv?.[2];
 if (specificImage) {
     console.log("Running legend generation only for '" + specificImage + "' key.");
 }
-// This is used in the evaluate function in puppeteer to access the map instance, the definition here is to allow TypeScript to recognize the type.
+// This is used in the evaluate function in playwright to access the map instance, the definition here is to allow TypeScript to recognize the type.
 const map: Map = null;
 
 // MapLibre is loaded from a CDN, so keep the version in sync with the one this project depends on.
@@ -69,11 +69,8 @@ async function createImages(style: string, type: string) {
     
     try {
         for (const width of [50, 200]) {
-            const page = await browser.newPage();
-            // This needs to happen before the page is loaded so that the map loading will respect the device scale factor.
-            await page.setViewport({
-                width,
-                height,
+            const page = await browser.newPage({
+                viewport: { width, height },
                 deviceScaleFactor: 2
             });
             pageHtml = html;
@@ -90,11 +87,11 @@ async function createImages(style: string, type: string) {
                     if (width === 200 && legendItem.type === "POI") {
                         continue;
                     }
-                    await page.evaluate((lnglat, zoom) => {
+                    await page.evaluate(async ({ lnglat, zoom }) => {
                         map.setCenter(lnglat);
                         map.setZoom(zoom - 1);
-                        return map.once("idle");
-                    }, legendItem.latlng, legendItem.zoom);
+                        await map.once("idle");
+                    }, { lnglat: legendItem.latlng, zoom: legendItem.zoom });
 
                     const filename = `./src/content/legend/${type}_${legendItem.key}.png`;
                     await page.screenshot({
