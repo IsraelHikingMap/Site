@@ -16,6 +16,7 @@ export class Urls {
     public static readonly offlineAreas = Urls.offlineFiles + "/areas";
     public static readonly offlineArea = Urls.offlineFiles + "/area";
     public static readonly subscribed = Urls.files + "/subscribed";
+    public static readonly weather = Urls.apiBase + "weather";
     public static readonly search = Urls.apiBase + "search/";
     public static readonly missingParts = Urls.apiBase + "osm/";
     public static readonly uploadDataContainer = Urls.apiBase + "osm/trace/route/";

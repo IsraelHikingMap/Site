@@ -26,6 +26,7 @@ import { LayersButtonComponent } from "../layers-button.component";
 import { OsmAttributionComponent } from "../osm-attribution.component";
 import { LayersSidebarComponent } from "../sidebar/layers/layers-sidebar.component";
 import { PublicPoiSidebarComponent } from "../sidebar/publicpoi/public-poi-sidebar.component";
+import { WeatherSidebarComponent } from "../sidebar/weather/weather-sidebar.component";
 import { PrivateRoutesSidebarComponent } from "../sidebar/privateroutes/private-routes-sidebar.component";
 import { BottomSheetComponent } from "../bottom-sheet.component";
 import { MapeakTitleService } from "../../services/mapeak-title.service";
@@ -44,17 +45,17 @@ import type { ApplicationState, LocationState } from "../../models";
     templateUrl: "./main-map.component.html",
     styleUrls: ["./main-map.component.scss"],
     encapsulation: ViewEncapsulation.None,
-    imports: [NgProgressbar, NgProgressHttp, NgStyle, MapComponent, MapOverlayComponent, ScaleBarComponent, LayersComponent, PublicPoisComponent, RoutesComponent, RecordedRouteComponent, ZoomComponent, LocationComponent, DrawingComponent, RouteStatisticsComponent, CenterMeComponent, MapeakLinkComponent, LayersButtonComponent, OsmAttributionComponent, MatSidenavContainer, MatSidenav, LayersSidebarComponent, PublicPoiSidebarComponent, PrivateRoutesSidebarComponent, BottomSheetComponent]
+    imports: [NgProgressbar, NgProgressHttp, NgStyle, MapComponent, MapOverlayComponent, ScaleBarComponent, LayersComponent, PublicPoisComponent, RoutesComponent, RecordedRouteComponent, ZoomComponent, LocationComponent, DrawingComponent, RouteStatisticsComponent, CenterMeComponent, MapeakLinkComponent, LayersButtonComponent, OsmAttributionComponent, MatSidenavContainer, MatSidenav, LayersSidebarComponent, PublicPoiSidebarComponent, PrivateRoutesSidebarComponent, WeatherSidebarComponent, BottomSheetComponent]
 })
 export class MainMapComponent {
 
     public readonly sidenavVisible = signal(false);
     public readonly sidenavViewName = signal("");
-    /** A narrow screen shows a point's details and the layers in a sheet at the bottom instead of the side drawer. */
+    /** A narrow screen shows a point's details, the layers and the weather in a sheet at the bottom instead of the side drawer. */
     public readonly isNarrowScreen = toSignal(inject(BreakpointObserver).observe("(max-width: 550px)")
         .pipe(map(state => state.matches)), { initialValue: false });
     public readonly sheetViewName = computed(() =>
-        this.isNarrowScreen() && this.sidenavVisible() && ["public-poi", "layers"].includes(this.sidenavViewName())
+        this.isNarrowScreen() && this.sidenavVisible() && ["public-poi", "layers", "weather"].includes(this.sidenavViewName())
             ? this.sidenavViewName()
             : "");
     public readonly location: LocationState;

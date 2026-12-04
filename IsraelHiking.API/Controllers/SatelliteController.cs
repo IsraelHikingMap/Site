@@ -1,9 +1,7 @@
-using System;
 using System.Threading.Tasks;
 using IsraelHiking.DataAccessInterfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 
 namespace IsraelHiking.API.Controllers;
@@ -24,15 +22,8 @@ public class SatelliteController : ControllerBase
     /// </summary>
     private const int TILE_CACHE_SECONDS = 7 * 24 * 60 * 60;
 
-    /// <summary>
-    /// How long an entitlement answer is reused. A tile request can not afford a round trip to the
-    /// receipt validators, and a subscription does not change from one tile to the next.
-    /// </summary>
-    private static readonly TimeSpan ENTITLEMENT_CACHE_DURATION = TimeSpan.FromMinutes(10);
-
     private readonly ISatelliteImageryGateway _satelliteImageryGateway;
     private readonly IReceiptValidationGateway _receiptValidationGateway;
-    private readonly IMemoryCache _memoryCache;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -40,16 +31,13 @@ public class SatelliteController : ControllerBase
     /// </summary>
     /// <param name="satelliteImageryGateway"></param>
     /// <param name="receiptValidationGateway"></param>
-    /// <param name="memoryCache"></param>
     /// <param name="logger"></param>
     public SatelliteController(ISatelliteImageryGateway satelliteImageryGateway,
         IReceiptValidationGateway receiptValidationGateway,
-        IMemoryCache memoryCache,
         ILogger logger)
     {
         _satelliteImageryGateway = satelliteImageryGateway;
         _receiptValidationGateway = receiptValidationGateway;
-        _memoryCache = memoryCache;
         _logger = logger;
     }
 
@@ -66,7 +54,7 @@ public class SatelliteController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetTile(int z, int x, int y)
     {
-        if (!await IsEntitled())
+        if (!await _receiptValidationGateway.IsEntitled(User.Identity?.Name))
         {
             _logger.LogInformation($"Unable to get a satellite imagery tile for user: {User.Identity?.Name} since the user is not entitled");
             return Forbid();
@@ -78,16 +66,5 @@ public class SatelliteController : ControllerBase
         }
         Response.Headers.CacheControl = $"private, max-age={TILE_CACHE_SECONDS}";
         return File(content, "image/jpeg");
-    }
-
-    /// <inheritdoc cref="ENTITLEMENT_CACHE_DURATION"/>
-    private Task<bool> IsEntitled()
-    {
-        var userId = User.Identity?.Name;
-        return _memoryCache.GetOrCreateAsync("satellite-entitlement-" + userId, entry =>
-        {
-            entry.AbsoluteExpirationRelativeToNow = ENTITLEMENT_CACHE_DURATION;
-            return _receiptValidationGateway.IsEntitled(userId);
-        });
     }
 }

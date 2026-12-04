@@ -1,4 +1,11 @@
-<div matAutocompleteOrigin #searchOrigin="matAutocompleteOrigin" class="box-border flex h-12 w-full items-center rounded-full bg-surface text-on-surface shadow-md">
+<div matAutocompleteOrigin #searchOrigin="matAutocompleteOrigin"
+  class="box-border flex h-12 w-full items-center rounded-full bg-surface text-on-surface shadow-md transition-[width] duration-200 ease-out max-md:overflow-hidden"
+  [class.max-md:w-12]="isCollapsed()">
+@if (isCollapsed()) {
+<button mat-icon-button class="mx-1 shrink-0 md:hidden!" (click)="expand()" [attr.aria-label]="resources.search">
+  <i class="fa icon-search"></i>
+</button>
+}
 <mat-form-field class="search-input-container w-full" subscriptSizing="dynamic">
   <i matPrefix class="fa icon-search ms-3 me-3 opacity-60"></i>
   @if (!isPoisSearch()) {
@@ -8,8 +15,8 @@
   @else {
   <input type="text" matInput #searchFromInput class="control-container-item" [formControl]="searchFrom"
     [matAutocomplete]="autoFrom" [matAutocompleteConnectedTo]="searchOrigin" [placeholder]="placeholder()" [dir]="resources.getDirection(searchTerm())"
-    (focus)="selectSearchTermOnFocus()">
-  <mat-autocomplete positionY="below" autoActiveFirstOption="true" #autoFrom="matAutocomplete" class="mt-2"
+    (focus)="isExpanded.set(true); selectSearchTermOnFocus()" (blur)="collapseWhenDone()">
+  <mat-autocomplete positionY="below" autoActiveFirstOption="true" #autoFrom="matAutocomplete" class="mt-2" (closed)="collapseWhenDone()"
     [displayWith]="displayResults">
     @for (result of searchResults(); track result.id) {
     <mat-option [value]="result" [ngClass]="[resources.getTextAlignment(result.title), 'search-result-option']"
