@@ -1,9 +1,10 @@
-import { Component, HostListener, ViewEncapsulation, ElementRef, inject, viewChild, viewChildren, signal, computed, DOCUMENT } from "@angular/core";
+import { Component, HostListener, ViewEncapsulation, ElementRef, inject, input, viewChild, viewChildren, signal, computed, DOCUMENT } from "@angular/core";
 import { Router } from "@angular/router";
 import { NgClass } from "@angular/common";
 import { Dir } from "@angular/cdk/bidi";
 import { MatFormField, MatPrefix } from "@angular/material/form-field";
 import { MatInput } from "@angular/material/input";
+import { MatIconButton } from "@angular/material/button";
 import { MatOption } from "@angular/material/core";
 import { MatAutocompleteTrigger, MatAutocomplete, MatAutocompleteOrigin } from "@angular/material/autocomplete";
 import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
@@ -24,9 +25,19 @@ import type { ApplicationState, SearchResultsPointOfInterest } from "../models";
     templateUrl: "./search.component.html",
     styleUrls: ["./search.component.scss"],
     encapsulation: ViewEncapsulation.None,
-    imports: [NgClass, Dir, MatFormField, MatPrefix, MatInput, FormsModule, MatAutocompleteTrigger, MatAutocomplete, MatAutocompleteOrigin, ReactiveFormsModule, MatOption]
+    imports: [NgClass, Dir, MatFormField, MatPrefix, MatInput, FormsModule, MatAutocompleteTrigger, MatAutocomplete, MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatIconButton]
 })
 export class SearchComponent {
+
+    /**
+     * Shrinks the place search to an icon on a narrow screen, which leaves room next to it in the toolbar. Tapping
+     * the icon focuses the input right away, so reaching the keyboard takes no more taps than the full search did.
+     */
+    public readonly isCollapsible = input(false);
+
+    public readonly isExpanded = signal(false);
+
+    public readonly isCollapsed = computed(() => this.isCollapsible() && this.isPoisSearch() && !this.isExpanded());
 
     public readonly searchResults = signal<SearchResultsPointOfInterest[]>([]);
     public readonly searchTerm = signal("");
@@ -104,6 +115,18 @@ export class SearchComponent {
      */
     public focusOnSearchInput() {
         setTimeout(() => this.searchFromInput()?.nativeElement.focus(), 100);
+    }
+
+    /** Focuses the input while still handling the tap, which a mobile browser requires before it shows the keyboard */
+    public expand() {
+        this.searchFromInput()?.nativeElement.focus();
+    }
+
+    /** Collapses back to the icon once the user is done searching - the input is left and its results are closed */
+    public collapseWhenDone() {
+        if (this.searchFromInput()?.nativeElement !== this.document.activeElement && !this.matAutocompleteTriggers()[0]?.panelOpen) {
+            this.isExpanded.set(false);
+        }
     }
 
     public selectSearchTermOnFocus() {

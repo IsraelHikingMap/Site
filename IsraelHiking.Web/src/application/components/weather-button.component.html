@@ -1,0 +1,11 @@
+@if (today()) {
+<button mat-button (click)="toggleForecast()" [attr.aria-label]="resources.weatherForecast" analyticsOn="click"
+  analyticsCategory="Weather" analyticsLabel="Toggle weather forecast"
+  class="h-10! rounded-full! bg-surface/40! px-3! text-current! backdrop-blur-sm">
+  <span class="flex flex-row items-center gap-1.5">
+    <img [src]="today().iconUrl" alt="" class="size-7" />
+    <span class="text-base" dir="ltr">{{today().high}}</span>
+    <span class="text-base opacity-60" dir="ltr">{{today().low}}</span>
+  </span>
+</button>
+}
