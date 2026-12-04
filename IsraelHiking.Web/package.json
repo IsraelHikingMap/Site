@@ -108,6 +108,7 @@
     "eslint": "^10.16.0",
     "jsts": "^2.12.1",
     "openapi-typescript": "^7.13.0",
+    "patch-package": "^8.0.1",
     "pbf": "^5.2.1",
     "playwright": "^1.65.2",
     "postcss": "^8.5.34",
@@ -127,6 +128,7 @@
   "private": true,
   "scripts": {
     "ng": "ng",
+    "postinstall": "patch-package",
     "build": "ng build --configuration development",
     "build:watch": "ng build --configuration development --watch",
     "build:prod": "npm run generate-user-data-types && ng build --configuration production",

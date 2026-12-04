@@ -53,6 +53,7 @@
 		FEF30A95B95149E3AD1195CC /* CarSearchController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC3FCEBD643A4F66BD75FCF9 /* CarSearchController.swift */; };
 		3A39830707354898A8167654 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F8D2CD4C91C497E8783D12A /* App.swift */; };
 		7D709928387F4791A6DEE19E /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3A70F5192AB472080CE3419 /* CapacitorView.swift */; };
+		2C061647D8C94600B803B27A /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68A60357739D463FBEEA673A /* MainViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -125,6 +126,7 @@
 		F15F05A52935486900827848 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		1F8D2CD4C91C497E8783D12A /* App.swift */ = {isa = PBXFileReference; name = "App.swift"; path = "App.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
 		D3A70F5192AB472080CE3419 /* CapacitorView.swift */ = {isa = PBXFileReference; name = "CapacitorView.swift"; path = "CapacitorView.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
+		68A60357739D463FBEEA673A /* MainViewController.swift */ = {isa = PBXFileReference; name = "MainViewController.swift"; path = "MainViewController.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -237,6 +239,7 @@
 				50B271D01FEDC1A000F3C39B /* public */,
 				1F8D2CD4C91C497E8783D12A /* App.swift */,
 				D3A70F5192AB472080CE3419 /* CapacitorView.swift */,
+				68A60357739D463FBEEA673A /* MainViewController.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -400,6 +403,7 @@
 				0DFA11000000000000000065 /* ValhallaProfiles.swift in Sources */,
 				3A39830707354898A8167654 /* App.swift in Sources */,
 				7D709928387F4791A6DEE19E /* CapacitorView.swift in Sources */,
+				2C061647D8C94600B803B27A /* MainViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

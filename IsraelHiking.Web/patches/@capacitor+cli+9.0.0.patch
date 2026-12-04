@@ -1,0 +1,26 @@
+diff --git a/node_modules/@capacitor/cli/dist/ios/update.js b/node_modules/@capacitor/cli/dist/ios/update.js
+index eec8d9a..6463075 100644
+--- a/node_modules/@capacitor/cli/dist/ios/update.js
++++ b/node_modules/@capacitor/cli/dist/ios/update.js
+@@ -55,6 +55,7 @@ async function updatePluginFiles(config, plugins, deployment) {
+         const iosPlatformVersion = await (0, common_1.getCapacitorPackageVersion)(config, config.ios.name);
+         const majorCapVersion = (0, semver_1.major)(iosPlatformVersion);
+         const capacitorPackagePath = await (0, capacitor_package_1.resolveCapacitorPackagePath)(config);
++        const packageOptions = config.app.extConfig.experimental?.ios?.spm?.packageOptions ?? {};
+         await Promise.all(validSPMPackages.map(async (plugin) => {
+             const packageSwiftPath = (0, path_1.join)(plugin.rootPath, 'Package.swift');
+             const content = await (0, fs_extra_1.readFile)(packageSwiftPath, { encoding: 'utf-8' });
+@@ -64,7 +65,12 @@ async function updatePluginFiles(config, plugins, deployment) {
+             }
+             // The plugin has to resolve to the same package identity as the app, or SPM ends up with
+             // two packages that both vend a Capacitor product.
+-            let rewritten = (0, capacitor_package_1.rewriteCapacitorDependency)(content, capacitorPackagePath, plugin.rootPath);
++            // With `symlink: true` the app package reaches the plugin through a symlink, and SwiftPM
++            // resolves the plugin's relative paths from the symlink's location without following it.
++            const fromDir = packageOptions[plugin.id]?.symlink
++                ? (0, path_1.join)(config.ios.nativeProjectDirAbs, 'CapApp-SPM', 'symlinks', plugin.name)
++                : plugin.rootPath;
++            let rewritten = (0, capacitor_package_1.rewriteCapacitorDependency)(content, capacitorPackagePath, fromDir);
+             rewritten = (0, capacitor_package_1.patchPackageSwiftDeploymentTarget)(rewritten, config.ios.minVersion).content;
+             if (rewritten !== content) {
+                 await (0, fs_extra_1.writeFile)(packageSwiftPath, rewritten);

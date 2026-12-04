@@ -1,0 +1,24 @@
+diff --git a/node_modules/appsflyer-capacitor-plugin/android/build.gradle b/node_modules/appsflyer-capacitor-plugin/android/build.gradle
+index bde19a1..71ea4a7 100644
+--- a/node_modules/appsflyer-capacitor-plugin/android/build.gradle
++++ b/node_modules/appsflyer-capacitor-plugin/android/build.gradle
+@@ -153,7 +153,9 @@ buildscript {
+ }
+ 
+ apply plugin: 'com.android.library'
+-apply plugin: 'kotlin-android'
++if (project.extensions.findByName('kotlin') == null) {
++    apply plugin: 'kotlin-android'
++}
+ 
+ android {
+     namespace = "capacitor.plugin.appsflyer.sdk"
+@@ -170,7 +172,7 @@ android {
+     buildTypes {
+         release {
+             minifyEnabled = false
+-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
++            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+         }
+     }
+     lint {
