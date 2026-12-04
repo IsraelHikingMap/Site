@@ -1,6 +1,8 @@
+using System;
 using IsraelHiking.API.Controllers;
 using IsraelHiking.Common.Api;
 using IsraelHiking.DataAccessInterfaces;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
@@ -23,21 +25,31 @@ public class WeatherControllerTests
     [TestMethod]
     public void GetForecast_ShouldGetTheForecastOfTheRoundedLocation()
     {
-        _weatherGateway.GetForecast(32.12, 35.13).Returns(new WeatherForecast { Periods = [new WeatherForecastPeriod { Hours = 6 }] });
+        _weatherGateway.GetForecast(32.12, 35.13, Arg.Is<TimeZoneInfo>(zone => zone.Id == "Asia/Jerusalem"))
+            .Returns(new WeatherForecast { Days = [new WeatherForecastDay()] });
 
-        var results = _controller.GetForecast(32.1234, 35.1299).Result;
+        var results = _controller.GetForecast(32.1234, 35.1299, "Asia/Jerusalem").Result.Value;
 
-        Assert.HasCount(1, results.Periods);
+        Assert.HasCount(1, results.Days);
+    }
+
+    [TestMethod]
+    public void GetForecast_UnknownTimeZone_ShouldGetBadRequest()
+    {
+        var results = _controller.GetForecast(32.1, 35.1, "Middle/Earth").Result.Result as BadRequestObjectResult;
+
+        Assert.IsNotNull(results);
     }
 
     [TestMethod]
     public void GetForecast_TwoNearbyLocations_ShouldOnlyGetTheForecastOnce()
     {
-        _weatherGateway.GetForecast(Arg.Any<double>(), Arg.Any<double>()).Returns(new WeatherForecast { Periods = [new WeatherForecastPeriod()] });
+        _weatherGateway.GetForecast(Arg.Any<double>(), Arg.Any<double>(), Arg.Any<TimeZoneInfo>())
+            .Returns(new WeatherForecast { Days = [] });
 
-        _ = _controller.GetForecast(32.121, 35.131).Result;
-        _ = _controller.GetForecast(32.122, 35.132).Result;
+        _ = _controller.GetForecast(32.121, 35.131, "Asia/Jerusalem").Result;
+        _ = _controller.GetForecast(32.122, 35.132, "Asia/Jerusalem").Result;
 
-        _weatherGateway.Received(1).GetForecast(Arg.Any<double>(), Arg.Any<double>());
+        _weatherGateway.Received(1).GetForecast(Arg.Any<double>(), Arg.Any<double>(), Arg.Any<TimeZoneInfo>());
     }
 }

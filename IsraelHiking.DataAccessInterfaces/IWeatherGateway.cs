@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using IsraelHiking.Common.Api;
 
@@ -17,6 +18,7 @@ public interface IWeatherGateway
     /// </summary>
     /// <param name="latitude">The location's latitude</param>
     /// <param name="longitude">The location's longitude</param>
+    /// <param name="timeZone">The time zone whose midnights divide the forecast into days</param>
     /// <returns>The forecast, crediting the provider it comes from</returns>
-    Task<WeatherForecast> GetForecast(double latitude, double longitude);
+    Task<WeatherForecast> GetForecast(double latitude, double longitude, TimeZoneInfo timeZone);
 }

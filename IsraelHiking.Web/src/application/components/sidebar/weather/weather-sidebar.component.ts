@@ -7,8 +7,8 @@ import { Store } from "@ngxs/store";
 import { BottomSheetHeaderComponent } from "../../bottom-sheet-header.component";
 import { ResourcesService } from "../../../services/resources.service";
 import { SidebarService } from "../../../services/sidebar.service";
-import { WeatherService, type LocatedForecast, type WeatherDay } from "../../../services/weather.service";
-import type { ApplicationState, WeatherForecastPeriod } from "../../../models";
+import { WeatherService, type LocatedForecast } from "../../../services/weather.service";
+import type { ApplicationState, WeatherForecastDay, WeatherForecastPeriod } from "../../../models";
 
 /** The hour a coming day opens at, since a hike rarely starts before it */
 const MORNING_HOUR = 8;
@@ -54,7 +54,7 @@ export type WeatherDayView = {
 /**
  * The forecast of the coming week at the map center, a row per day that opens to the day hour by hour, the way the
  * common weather apps lay it out. The bar of a day is its timeline from midnight to midnight, colored by the weather
- * expected at each hour.
+ * expected at each hour. A day's own icon is always the daytime one, as in those apps.
  */
 @Component({
     selector: "weather-sidebar",
@@ -76,7 +76,7 @@ export class WeatherSidebarComponent {
 
     public readonly days = computed(() => {
         const located = this.located();
-        return this.weatherService.getDays(located).map((day, index) => this.toView(day, index, located, this.language().code));
+        return (located?.forecast.days ?? []).map((day, index) => this.toView(day, index, located, this.language().code));
     });
 
     public close() {
@@ -88,19 +88,19 @@ export class WeatherSidebarComponent {
         strip.children[day.morningIndex]?.scrollIntoView({ block: "nearest", inline: "start" });
     }
 
-    private toView(day: WeatherDay, index: number, located: LocatedForecast, language: string): WeatherDayView {
+    private toView(day: WeatherForecastDay, index: number, located: LocatedForecast, language: string): WeatherDayView {
         const time = new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit" });
         return {
-            key: day.periods[0].start,
-            weekday: new Intl.DateTimeFormat(language, { weekday: "short" }).format(new Date(day.periods[0].start)),
-            iconUrl: this.weatherService.getIconUrl(day.summary, located),
-            low: this.weatherService.formatTemperature(day.low),
-            high: this.weatherService.formatTemperature(day.high),
+            key: day.date,
+            weekday: new Intl.DateTimeFormat(language, { weekday: "short" }).format(new Date(`${day.date}T12:00`)),
+            iconUrl: this.weatherService.getIconUrl(day.condition),
+            low: this.weatherService.formatTemperature(day.temperatureMin),
+            high: this.weatherService.formatTemperature(day.temperatureMax),
             timeline: this.toTimeline(this.toStretches(day, located)),
             hours: day.periods.map(period => ({
                 key: period.start,
                 time: time.format(new Date(period.start)),
-                iconUrl: this.weatherService.getIconUrl(period, located),
+                iconUrl: this.weatherService.getIconUrl(period.condition, this.weatherService.isDaytime(period, located)),
                 temperature: this.weatherService.formatTemperature(period.temperature)
             })),
             morningIndex: index > 0 && day.periods.length >= MIN_HOURLY_PERIODS
@@ -113,10 +113,10 @@ export class WeatherSidebarComponent {
      * The stretches of the same weather in a day, in hours since its midnight. All the periods are looked at, as a
      * period of several hours that starts in the evening covers the first hours of the next day as well.
      */
-    private toStretches(day: WeatherDay, located: LocatedForecast): WeatherStretch[] {
-        const midnight = new Date(day.periods[0].start).setHours(0, 0, 0, 0);
+    private toStretches(day: WeatherForecastDay, located: LocatedForecast): WeatherStretch[] {
+        const midnight = new Date(`${day.date}T00:00`).getTime();
         const stretches: WeatherStretch[] = [];
-        for (const period of located.forecast.periods) {
+        for (const period of located.forecast.days.flatMap(forecastDay => forecastDay.periods)) {
             const periodStart = (new Date(period.start).getTime() - midnight) / HOUR_MILLISECONDS;
             const start = Math.max(periodStart, 0);
             const end = Math.min(periodStart + period.hours, 24);

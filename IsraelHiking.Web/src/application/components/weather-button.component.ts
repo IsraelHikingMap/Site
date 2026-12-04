@@ -8,7 +8,8 @@ import { SidebarService } from "../services/sidebar.service";
 import { WeatherService } from "../services/weather.service";
 
 /**
- * Today's weather at the center of the map, which opens the forecast of the coming days
+ * The weather at the center of the map - the weather now with today's high and low - which opens the forecast of the
+ * coming days
  */
 @Component({
     selector: "weather-button",
@@ -25,12 +26,16 @@ export class WeatherButtonComponent {
 
     public readonly today = computed(() => {
         const located = this.located();
-        const day = this.weatherService.getDays(located)[0];
-        return day ? {
-            iconUrl: this.weatherService.getIconUrl(day.summary, located),
-            high: this.weatherService.formatTemperature(day.high),
-            low: this.weatherService.formatTemperature(day.low)
-        } : null;
+        const day = located?.forecast.days[0];
+        if (!day) {
+            return null;
+        }
+        const now = day.periods[0];
+        return {
+            iconUrl: this.weatherService.getIconUrl(now.condition, this.weatherService.isDaytime(now, located)),
+            high: this.weatherService.formatTemperature(day.temperatureMax),
+            low: this.weatherService.formatTemperature(day.temperatureMin)
+        };
     });
 
     public toggleForecast() {

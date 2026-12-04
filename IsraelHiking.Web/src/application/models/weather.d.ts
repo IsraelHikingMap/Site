@@ -11,9 +11,18 @@ export type WeatherForecastPeriod = {
     temperatureMax: number;
 };
 
+/** The weather expected over a day of the time zone the forecast was asked for, such as "2026-12-05" */
+export type WeatherForecastDay = {
+    date: string;
+    condition: WeatherCondition;
+    temperatureMin: number;
+    temperatureMax: number;
+    periods: WeatherForecastPeriod[];
+};
+
 /** The weather forecast of a location, and the provider it comes from, which has to be credited */
 export type WeatherForecast = {
     source: string;
     sourceUrl: string;
-    periods: WeatherForecastPeriod[];
+    days: WeatherForecastDay[];
 };

@@ -1,3 +1,4 @@
+using System;
 using System.Net.Http;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
@@ -21,8 +22,8 @@ public class MetNorwayWeatherGatewayTests
     [Ignore]
     public void GetForecast_ShouldGetTheForecast()
     {
-        var forecast = _gateway.GetForecast(32.7, 35.12).Result;
+        var forecast = _gateway.GetForecast(32.7, 35.12, TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem")).Result;
 
-        Assert.IsNotEmpty(forecast.Periods);
+        Assert.HasCount(7, forecast.Days);
     }
 }

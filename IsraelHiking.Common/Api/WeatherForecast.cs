@@ -20,7 +20,7 @@ public class WeatherForecast
     public string SourceUrl { get; set; }
 
     /// <summary>
-    /// Consecutive periods that do not overlap, hourly at first and longer later on
+    /// The coming days, today first
     /// </summary>
-    public WeatherForecastPeriod[] Periods { get; set; }
+    public WeatherForecastDay[] Days { get; set; }
 }

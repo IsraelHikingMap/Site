@@ -23,17 +23,24 @@ public class MetNorwayWeatherGateway(IHttpClientFactory httpClientFactory) : IWe
     private const string SOURCE = "MET Norway";
     private const string SOURCE_URL = "https://www.met.no/en";
 
+    /// <summary>
+    /// A week, being as far ahead as a trip is usually planned
+    /// </summary>
+    private const int DAYS = 7;
+
+    private const int NOON = 12;
+
     private record Entry(DateTime Time, double Temperature, JsonNode NextHour, JsonNode NextBlock);
 
     /// <inheritdoc/>
-    public async Task<WeatherForecast> GetForecast(double latitude, double longitude)
+    public async Task<WeatherForecast> GetForecast(double latitude, double longitude, TimeZoneInfo timeZone)
     {
         var client = httpClientFactory.CreateClient();
         client.DefaultRequestHeaders.UserAgent.ParseAdd(Branding.USER_AGENT);
         var address = string.Create(CultureInfo.InvariantCulture, $"{FORECAST_ADDRESS}?lat={latitude:0.####}&lon={longitude:0.####}");
         var response = JsonNode.Parse(await client.GetStringAsync(address));
         var entries = response["properties"]["timeseries"].AsArray().Select(ToEntry).ToArray();
-        return new WeatherForecast { Source = SOURCE, SourceUrl = SOURCE_URL, Periods = ToPeriods(entries) };
+        return new WeatherForecast { Source = SOURCE, SourceUrl = SOURCE_URL, Days = ToDays(ToPeriods(entries), timeZone) };
     }
 
     private static Entry ToEntry(JsonNode node)
@@ -75,6 +82,31 @@ public class MetNorwayWeatherGateway(IHttpClientFactory httpClientFactory) : IWe
             });
         }
         return periods.ToArray();
+    }
+
+    /// <summary>
+    /// Groups the periods by the day they start on. MET Norway has no daily forecast, so a day takes the weather of the
+    /// period around its noon, or of its first period once noon has passed.
+    /// </summary>
+    private static WeatherForecastDay[] ToDays(WeatherForecastPeriod[] periods, TimeZoneInfo timeZone)
+    {
+        return periods.GroupBy(period => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(period.Start, timeZone)))
+            .Take(DAYS)
+            .Select(day => new WeatherForecastDay
+            {
+                Date = day.Key,
+                Condition = (day.FirstOrDefault(period => CoversNoon(period, timeZone)) ?? day.First()).Condition,
+                TemperatureMin = day.Min(period => period.TemperatureMin),
+                TemperatureMax = day.Max(period => period.TemperatureMax),
+                Periods = day.ToArray()
+            })
+            .ToArray();
+    }
+
+    private static bool CoversNoon(WeatherForecastPeriod period, TimeZoneInfo timeZone)
+    {
+        var startHour = TimeZoneInfo.ConvertTimeFromUtc(period.Start, timeZone).Hour;
+        return startHour <= NOON && NOON < startHour + period.Hours;
     }
 
     /// <summary>

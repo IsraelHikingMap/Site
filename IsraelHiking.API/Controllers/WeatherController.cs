@@ -26,19 +26,24 @@ public class WeatherController(IWeatherGateway weatherGateway, IMemoryCache memo
     /// <summary>
     /// Get the weather forecast
     /// </summary>
-    /// <remarks>Returns the forecast of the coming days at a location.</remarks>
+    /// <remarks>Returns the forecast of the coming days at a location, divided into the days of the given time zone.</remarks>
     /// <param name="lat">The location's latitude</param>
     /// <param name="lon">The location's longitude</param>
+    /// <param name="timeZone">The IANA time zone of the client, such as "Asia/Jerusalem"</param>
     /// <returns>The forecast, crediting the provider it comes from</returns>
     [HttpGet]
-    public Task<WeatherForecast> GetForecast(double lat, double lon)
+    public async Task<ActionResult<WeatherForecast>> GetForecast(double lat, double lon, string timeZone)
     {
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZone ?? string.Empty, out var zone))
+        {
+            return BadRequest($"Unknown time zone: {timeZone}");
+        }
         var latitude = Math.Round(lat, 2);
         var longitude = Math.Round(lon, 2);
-        return memoryCache.GetOrCreateAsync($"weather-{latitude}-{longitude}", entry =>
+        return await memoryCache.GetOrCreateAsync($"weather-{latitude}-{longitude}-{zone.Id}", entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = FORECAST_CACHE_DURATION;
-            return weatherGateway.GetForecast(latitude, longitude);
+            return weatherGateway.GetForecast(latitude, longitude, zone);
         });
     }
 }
