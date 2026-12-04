@@ -22,17 +22,17 @@ export class WeatherButtonComponent {
     private readonly sidebarService = inject(SidebarService);
     private readonly weatherService = inject(WeatherService);
 
-    private readonly located = toSignal(this.weatherService.forecast$);
+    private readonly forecast = toSignal(this.weatherService.forecast$);
 
     public readonly today = computed(() => {
-        const located = this.located();
-        const day = located?.forecast.days[0];
+        const forecast = this.forecast();
+        const day = forecast?.days[0];
         if (!day) {
             return null;
         }
         const now = day.periods[0];
         return {
-            iconUrl: this.weatherService.getIconUrl(now.condition, this.weatherService.isDaytime(now, located)),
+            iconUrl: this.weatherService.getIconUrl(now.condition, this.weatherService.isDaytime(now, forecast)),
             high: this.weatherService.formatTemperature(day.temperatureMax),
             low: this.weatherService.formatTemperature(day.temperatureMin)
         };

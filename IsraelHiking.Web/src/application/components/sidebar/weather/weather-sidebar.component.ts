@@ -7,8 +7,8 @@ import { Store } from "@ngxs/store";
 import { BottomSheetHeaderComponent } from "../../bottom-sheet-header.component";
 import { ResourcesService } from "../../../services/resources.service";
 import { SidebarService } from "../../../services/sidebar.service";
-import { WeatherService, type LocatedForecast } from "../../../services/weather.service";
-import type { ApplicationState, WeatherForecastDay, WeatherForecastPeriod } from "../../../models";
+import { WeatherService } from "../../../services/weather.service";
+import type { ApplicationState, WeatherForecast, WeatherForecastDay, WeatherForecastPeriod } from "../../../models";
 
 /** The hour a coming day opens at, since a hike rarely starts before it */
 const MORNING_HOUR = 8;
@@ -21,33 +21,33 @@ const FADE_HOURS = 1;
 
 const HOUR_MILLISECONDS = 60 * 60 * 1000;
 
-type WeatherStretch = {
+type TimelineSegment = {
     start: number;
     end: number;
     color: string;
 };
 
-export type WeatherHourView = {
+export type WeatherHourDetails = {
     key: string;
     time: string;
     iconUrl: string;
     temperature: string;
 };
 
-export type WeatherTimelineView = {
+export type WeatherTimeline = {
     start: number;
     width: number;
     colors: string;
 };
 
-export type WeatherDayView = {
+export type WeatherDayDetails = {
     key: string;
     weekday: string;
     iconUrl: string;
     low: string;
     high: string;
-    timeline: WeatherTimelineView;
-    hours: WeatherHourView[];
+    timeline: WeatherTimeline;
+    hours: WeatherHourDetails[];
     morningIndex: number;
 };
 
@@ -70,13 +70,11 @@ export class WeatherSidebarComponent {
 
     private readonly language = this.store.selectSignal((state: ApplicationState) => state.configuration.language);
 
-    private readonly located = toSignal(this.weatherService.forecast$);
-
-    public readonly forecast = computed(() => this.located()?.forecast);
+    public readonly forecast = toSignal(this.weatherService.forecast$);
 
     public readonly days = computed(() => {
-        const located = this.located();
-        return (located?.forecast.days ?? []).map((day, index) => this.toView(day, index, located, this.language().code));
+        const forecast = this.forecast();
+        return (forecast?.days ?? []).map((day, index) => this.getDayDetails(day, index, forecast, this.language().code));
     });
 
     public close() {
@@ -84,11 +82,11 @@ export class WeatherSidebarComponent {
     }
 
     /** Scrolls the hours of a coming day to its morning, which today does not need as it starts at the current hour */
-    public showMorning(day: WeatherDayView, strip: HTMLElement) {
+    public showMorning(day: WeatherDayDetails, strip: HTMLElement) {
         strip.children[day.morningIndex]?.scrollIntoView({ block: "nearest", inline: "start" });
     }
 
-    private toView(day: WeatherForecastDay, index: number, located: LocatedForecast, language: string): WeatherDayView {
+    private getDayDetails(day: WeatherForecastDay, index: number, forecast: WeatherForecast, language: string): WeatherDayDetails {
         const time = new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit" });
         return {
             key: day.date,
@@ -96,11 +94,11 @@ export class WeatherSidebarComponent {
             iconUrl: this.weatherService.getIconUrl(day.condition),
             low: this.weatherService.formatTemperature(day.temperatureMin),
             high: this.weatherService.formatTemperature(day.temperatureMax),
-            timeline: this.toTimeline(this.toStretches(day, located)),
+            timeline: this.getTimeline(this.getSegments(day.date, forecast)),
             hours: day.periods.map(period => ({
                 key: period.start,
                 time: time.format(new Date(period.start)),
-                iconUrl: this.weatherService.getIconUrl(period.condition, this.weatherService.isDaytime(period, located)),
+                iconUrl: this.weatherService.getIconUrl(period.condition, this.weatherService.isDaytime(period, forecast)),
                 temperature: this.weatherService.formatTemperature(period.temperature)
             })),
             morningIndex: index > 0 && day.periods.length >= MIN_HOURLY_PERIODS
@@ -110,38 +108,38 @@ export class WeatherSidebarComponent {
     }
 
     /**
-     * The stretches of the same weather in a day, in hours since its midnight. All the periods are looked at, as a
-     * period of several hours that starts in the evening covers the first hours of the next day as well.
+     * The segments of the same weather in a day, such as "2026-12-05", in hours since its midnight. All the periods are
+     * looked at, as a period of several hours that starts in the evening covers the first hours of the next day as well.
      */
-    private toStretches(day: WeatherForecastDay, located: LocatedForecast): WeatherStretch[] {
-        const midnight = new Date(`${day.date}T00:00`).getTime();
-        const stretches: WeatherStretch[] = [];
-        for (const period of located.forecast.days.flatMap(forecastDay => forecastDay.periods)) {
+    private getSegments(date: string, forecast: WeatherForecast): TimelineSegment[] {
+        const midnight = new Date(`${date}T00:00`).getTime();
+        const segments: TimelineSegment[] = [];
+        for (const period of forecast.days.flatMap(forecastDay => forecastDay.periods)) {
             const periodStart = (new Date(period.start).getTime() - midnight) / HOUR_MILLISECONDS;
             const start = Math.max(periodStart, 0);
             const end = Math.min(periodStart + period.hours, 24);
             if (end <= start) {
                 continue;
             }
-            const color = this.toColor(period, located);
-            const last = stretches[stretches.length - 1];
+            const color = this.getColor(period, forecast);
+            const last = segments[segments.length - 1];
             if (last?.color === color && last.end === start) {
                 last.end = end;
             } else {
-                stretches.push({ start, end, color });
+                segments.push({ start, end, color });
             }
         }
-        return stretches;
+        return segments;
     }
 
-    /** Draws each stretch in its color, fading into the next one rather than changing at once */
-    private toTimeline(stretches: WeatherStretch[]): WeatherTimelineView {
-        const start = stretches[0].start;
-        const end = stretches[stretches.length - 1].end;
+    /** Draws each segment in its color, fading into the next one rather than changing at once */
+    private getTimeline(segments: TimelineSegment[]): WeatherTimeline {
+        const start = segments[0].start;
+        const end = segments[segments.length - 1].end;
         const toPercent = (hour: number) => (hour - start) / (end - start) * 100;
-        const stops = stretches.flatMap(stretch => {
-            const fade = Math.min(FADE_HOURS, (stretch.end - stretch.start) / 2);
-            return [`${stretch.color} ${toPercent(stretch.start + fade)}%`, `${stretch.color} ${toPercent(stretch.end - fade)}%`];
+        const stops = segments.flatMap(segment => {
+            const fade = Math.min(FADE_HOURS, (segment.end - segment.start) / 2);
+            return [`${segment.color} ${toPercent(segment.start + fade)}%`, `${segment.color} ${toPercent(segment.end - fade)}%`];
         });
         const direction = this.resources.direction === "rtl" ? "left" : "right";
         return {
@@ -155,11 +153,11 @@ export class WeatherSidebarComponent {
      * The color of a condition on the timeline, taken from the weather icons - the yellow of the sun, paler when it is
      * partly cloudy, the grey of the clouds and the blues of the rain and the snow. A night without rain is dark.
      */
-    private toColor(period: WeatherForecastPeriod, located: LocatedForecast): string {
+    private getColor(period: WeatherForecastPeriod, forecast: WeatherForecast): string {
         switch (period.condition) {
             case "clear":
             case "partly-cloudy":
-                if (!this.weatherService.isDaytime(period, located)) {
+                if (!this.weatherService.isDaytime(period, forecast)) {
                     return "#3c4650";
                 }
                 return period.condition === "clear" ? "#ffce47" : "#ffe08a";

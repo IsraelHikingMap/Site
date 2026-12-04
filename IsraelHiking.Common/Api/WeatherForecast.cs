@@ -10,6 +10,16 @@ namespace IsraelHiking.Common.Api;
 public class WeatherForecast
 {
     /// <summary>
+    /// The latitude of the location the forecast is for
+    /// </summary>
+    public double Latitude { get; set; }
+
+    /// <summary>
+    /// The longitude of the location the forecast is for
+    /// </summary>
+    public double Longitude { get; set; }
+
+    /// <summary>
     /// The name of the provider the forecast comes from
     /// </summary>
     public string Source { get; set; }

@@ -40,7 +40,14 @@ public class MetNorwayWeatherGateway(IHttpClientFactory httpClientFactory) : IWe
         var address = string.Create(CultureInfo.InvariantCulture, $"{FORECAST_ADDRESS}?lat={latitude:0.####}&lon={longitude:0.####}");
         var response = JsonNode.Parse(await client.GetStringAsync(address));
         var entries = response["properties"]["timeseries"].AsArray().Select(ToEntry).ToArray();
-        return new WeatherForecast { Source = SOURCE, SourceUrl = SOURCE_URL, Days = ToDays(ToPeriods(entries), timeZone) };
+        return new WeatherForecast
+        {
+            Latitude = latitude,
+            Longitude = longitude,
+            Source = SOURCE,
+            SourceUrl = SOURCE_URL,
+            Days = ToDays(ToPeriods(entries), timeZone)
+        };
     }
 
     private static Entry ToEntry(JsonNode node)

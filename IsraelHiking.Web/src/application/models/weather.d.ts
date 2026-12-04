@@ -22,6 +22,8 @@ export type WeatherForecastDay = {
 
 /** The weather forecast of a location, and the provider it comes from, which has to be credited */
 export type WeatherForecast = {
+    latitude: number;
+    longitude: number;
     source: string;
     sourceUrl: string;
     days: WeatherForecastDay[];
