@@ -43,8 +43,8 @@ export class SearchComponent {
     public readonly useMapCenter = input(false, { transform: booleanAttribute });
 
     /**
-     * A search in a toolbar is kept small to leave the map in view, and grows while in use - wider on a wide screen
-     * and over the whole of a narrow one, where its results would not fit below it.
+     * A search in a toolbar is kept small to leave the map in view, and grows while in use - wider on a wide screen,
+     * and over the whole of a narrow one once it has results, which would not fit below it.
      */
     public readonly isExpandable = input(false, { transform: booleanAttribute });
     public readonly showRecentResults = input(false, { transform: booleanAttribute });
@@ -57,6 +57,11 @@ export class SearchComponent {
     public readonly isExpanded = signal(false);
 
     public readonly isFullScreen = computed(() => this.isExpandable() && this.isExpanded());
+
+    /** Whether the results have anything to show, the recent and the nearby places or what was found for the term */
+    public readonly hasResults = computed(() => this.isShowingSuggestions()
+        ? this.recentResults().length > 0 || this.nearbyResults().length > 0
+        : this.searchResults().length > 0);
 
     public readonly searchResults = signal<SearchResultsPointOfInterest[]>([]);
 
@@ -74,10 +79,10 @@ export class SearchComponent {
     public readonly nearbyResults = signal<SearchResultsPointOfInterest[]>([]);
 
     /**
-     * The nearby places of the latest focus, so that the images of an earlier one which arrive late are ignored,
+     * Counts the focuses, so that the nearby places and images of an earlier one which arrive late are ignored,
      * see {@link showNearbyResultsOnceTheirImagesLoad}.
      */
-    private nearbyCandidates: SearchResultsPointOfInterest[] = [];
+    private nearbyFocusCount = 0;
 
     private selectedSearchResults: SearchResultsPointOfInterest = null;
     public readonly searchFrom = new FormControl<string | SearchResultsPointOfInterest>("");
@@ -247,15 +252,15 @@ export class SearchComponent {
      * place whose image fails is left out. They are appended as they arrive, which keeps the places already shown
      * where they are.
      */
-    public showNearbyResultsOnceTheirImagesLoad() {
-        const candidates = this.showNearbyResults() ? this.searchResultsProvider.getNearbyResults() : [];
-        this.nearbyCandidates = candidates;
+    public async showNearbyResultsOnceTheirImagesLoad() {
+        const focus = ++this.nearbyFocusCount;
         this.nearbyResults.set([]);
+        const candidates = this.showNearbyResults() ? await this.searchResultsProvider.getNearbyResults() : [];
         for (const candidate of candidates) {
             const image = new Image();
             image.fetchPriority = "low";
             image.onload = () => {
-                if (this.nearbyCandidates === candidates) {
+                if (this.nearbyFocusCount === focus) {
                     this.nearbyResults.update(results => [...results, candidate]);
                 }
             };

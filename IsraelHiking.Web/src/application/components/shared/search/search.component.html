@@ -1,4 +1,4 @@
-@if (isFullScreen()) {
+@if (isFullScreen() && hasResults()) {
 <div class="pointer-events-auto fixed inset-0 -z-10 bg-surface md:hidden"></div>
 }
 <div matAutocompleteOrigin #searchOrigin="matAutocompleteOrigin"
@@ -11,7 +11,7 @@
   </button>
   }
   <i matPrefix class="fa icon-search ms-3 me-3 opacity-60" [class.max-md:hidden!]="isFullScreen()"></i>
-  <input type="text" matInput #searchFromInput class="control-container-item" [formControl]="searchFrom"
+  <input type="text" matInput #searchFromInput class="control-container-item" enterkeyhint="search" [formControl]="searchFrom"
     [matAutocomplete]="autoFrom" [matAutocompleteConnectedTo]="searchOrigin" [placeholder]="placeholder()" [dir]="resources.getDirection(searchTerm())"
     (focus)="isExpanded.set(true); selectSearchTermOnFocus(); showNearbyResultsOnceTheirImagesLoad()" (blur)="collapseWhenDone()">
   <mat-autocomplete positionY="below" [autoActiveFirstOption]="!isShowingSuggestions()" #autoFrom="matAutocomplete"

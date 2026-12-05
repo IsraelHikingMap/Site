@@ -96,15 +96,16 @@ export class SearchResultsProvider {
     }
 
     /**
-     * The places closest to the map center that the map holds with an image that can be shown small, for
-     * the search to suggest before anything is typed. They are read from the tiles the map already loaded, so they
-     * cost no request and are there offline as well.
+     * The places closest to the map center with an image that can be shown small, for the search to suggest before
+     * anything is typed. They are read from the points tiles around the center, mostly the ones the map already loaded,
+     * so they rarely cost a request and are there offline as well.
      */
-    public getNearbyResults(): SearchResultsPointOfInterest[] {
+    public async getNearbyResults(): Promise<SearchResultsPointOfInterest[]> {
         const language = this.resources.getCurrentLanguageCodeSimplified();
         const location = this.store.selectSnapshot((state: ApplicationState) => state.locationState);
         const center = { lat: location.latitude, lng: location.longitude };
-        return this.poiService.getPoisFromTiles([this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer], ["has", "image"])
+        const pois = await this.poiService.getPoisWithImageAround(center, location.zoom);
+        return pois
             .filter(poi => GeoJSONUtils.getTitle(poi, language) && this.resources.canResizeImage(poi.properties.image))
             .map(poi => ({ poi, distance: SpatialHelper.getDistanceInMeters(center, poi.properties.poiGeolocation) }))
             .sort((a, b) => a.distance - b.distance)

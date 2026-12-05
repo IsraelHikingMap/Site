@@ -41,7 +41,7 @@ describe("SearchResultsProvider", () => {
                 SearchResultsProvider,
                 CoordinatesService,
                 { provide: RunningContextService, useValue: { isOnline: true } },
-                { provide: PoiService, useValue: { getPoisFromTiles: (): GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] => [] } },
+                { provide: PoiService, useValue: { getPoisWithImageAround: async (): Promise<GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]> => [] } },
                 {
                     provide: ResourcesService, useValue: {
                         globalPointsLayer: "global-points-layer",
@@ -214,11 +214,11 @@ describe("SearchResultsProvider", () => {
     );
 
     it("Should suggest the closest places to the map center that have an image that can be shown small",
-        inject([SearchResultsProvider, PoiService, Store], (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
+        inject([SearchResultsProvider, PoiService, Store], async (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
             store.reset({
                 locationState: { latitude: 32, longitude: 35, zoom: 12 }
             });
-            vi.spyOn(poiService, "getPoisFromTiles").mockReturnValue([
+            const getPoisWithImageAround = vi.spyOn(poiService, "getPoisWithImageAround").mockResolvedValue([
                 createTilePoi("Farthest", 32.07, RESIZABLE_IMAGE),
                 createTilePoi("Fifth", 32.05, RESIZABLE_IMAGE),
                 createTilePoi("First", 32.001, RESIZABLE_IMAGE),
@@ -229,21 +229,22 @@ describe("SearchResultsProvider", () => {
                 createTilePoi("Fourth", 32.04, RESIZABLE_IMAGE)
             ]);
 
-            const results = provider.getNearbyResults();
+            const results = await provider.getNearbyResults();
 
+            expect(getPoisWithImageAround).toHaveBeenCalledWith({ lat: 32, lng: 35 }, 12);
             // The heavy image can not be shrunk and the untitled place has nothing to show, though both are the closest
             expect(results.map(r => r.title)).toEqual(["First", "Second", "Third", "Fourth", "Fifth"]);
         })
     );
 
     it("Should make a nearby place a search result that opens the place the map holds",
-        inject([SearchResultsProvider, PoiService, Store], (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
+        inject([SearchResultsProvider, PoiService, Store], async (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
             store.reset({
                 locationState: { latitude: 32, longitude: 35, zoom: 12 }
             });
-            vi.spyOn(poiService, "getPoisFromTiles").mockReturnValue([createTilePoi("Spring", 32.001, RESIZABLE_IMAGE)]);
+            vi.spyOn(poiService, "getPoisWithImageAround").mockResolvedValue([createTilePoi("Spring", 32.001, RESIZABLE_IMAGE)]);
 
-            const result = provider.getNearbyResults()[0];
+            const [result] = await provider.getNearbyResults();
 
             expect(result.source).toBe("OSM");
             expect(result.id).toBe("node_Spring");

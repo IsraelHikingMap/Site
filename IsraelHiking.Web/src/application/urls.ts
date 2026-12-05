@@ -3,6 +3,8 @@
 export class Urls {
     public static readonly baseAddress = environment.baseAddress;
     public static readonly baseTilesAddress = environment.baseTilesAddress;
+    /** Read through the slice protocol, which falls back to the offline files */
+    public static readonly globalPointsTiles = Urls.baseTilesAddress.replace("https://", "slice://") + "/vector/data/global_points/{z}/{x}/{y}.mvt";
     public static readonly apiBase = environment.baseApiAddress;
     public static readonly emptyAuthHtml = Urls.baseAddress + "/empty-for-oauth.html";
     public static readonly deviceAuthHtml = Urls.baseAddress + "/device-oauth.html";
