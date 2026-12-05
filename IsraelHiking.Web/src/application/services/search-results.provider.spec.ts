@@ -15,6 +15,23 @@ import type { SearchResultsPointOfInterest } from "../models";
 
 const RESIZABLE_IMAGE = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Spring.jpg";
 
+
+function createTilePoi(title: string, lat: number, image: string): GeoJSON.Feature<GeoJSON.Point, PoiProperties> {
+    return {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [35, lat] },
+        properties: {
+            "name:en": title,
+            identifier: "node_" + title,
+            poiSource: "OSM",
+            poiIcon: "icon-tint",
+            poiIconColor: "blue",
+            poiGeolocation: { lat, lng: 35 },
+            image
+        } as PoiProperties
+    };
+}
+
 describe("SearchResultsProvider", () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
@@ -193,7 +210,8 @@ describe("SearchResultsProvider", () => {
                 expect(results2.length).toBe(0);
                 expect(results1).toBeNull();
             }
-        )));
+        ))
+    );
 
     it("Should suggest the closest places to the map center that have an image that can be shown small",
         inject([SearchResultsProvider, PoiService, Store], (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
@@ -215,7 +233,8 @@ describe("SearchResultsProvider", () => {
 
             // The heavy image can not be shrunk and the untitled place has nothing to show, though both are the closest
             expect(results.map(r => r.title)).toEqual(["First", "Second", "Third", "Fourth", "Fifth"]);
-        }));
+        })
+    );
 
     it("Should make a nearby place a search result that opens the place the map holds",
         inject([SearchResultsProvider, PoiService, Store], (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
@@ -231,21 +250,6 @@ describe("SearchResultsProvider", () => {
             expect(result.displayName).toBe("Spring");
             expect(result.image).toBe(RESIZABLE_IMAGE);
             expect(result.location).toEqual({ lat: 32.001, lng: 35 });
-        }));
+        })
+    );
 });
-
-function createTilePoi(title: string, lat: number, image: string): GeoJSON.Feature<GeoJSON.Point, PoiProperties> {
-    return {
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [35, lat] },
-        properties: {
-            "name:en": title,
-            identifier: "node_" + title,
-            poiSource: "OSM",
-            poiIcon: "icon-tint",
-            poiIconColor: "blue",
-            poiGeolocation: { lat, lng: 35 },
-            image
-        } as PoiProperties
-    };
-}
