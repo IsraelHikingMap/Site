@@ -7,7 +7,7 @@ import { Router } from "@angular/router";
 import { MatDialogTitle, MatDialogClose, MatDialogContent, MAT_DIALOG_DATA } from "@angular/material/dialog";
 
 import { AnalyticsDirective } from "../../directives/analytics.directive";
-import { DeviceProviderLogoComponent } from "../device-provider-logo.component";
+import { DeviceProviderLogoComponent } from "../shared/device-provider-logo.component";
 import { FileService, FormatViewModel } from "../../services/file.service";
 import { ResourcesService } from "../../services/resources.service";
 import { ToastService } from "../../services/toast.service";

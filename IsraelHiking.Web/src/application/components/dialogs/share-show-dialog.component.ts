@@ -4,7 +4,7 @@ import { MatIconButton } from "@angular/material/button";
 import { Dir } from "@angular/cdk/bidi";
 import type { Immutable } from "immer";
 
-import { ShareItemComponent } from "../share-item.component";
+import { ShareItemComponent } from "./share-item.component";
 import { ResourcesService } from "../../services/resources.service";
 import type { ShareUrl } from "../../models";
 

@@ -6,7 +6,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Store } from "@ngxs/store";
 import { remove } from "lodash-es";
 
-import { ILegendItem, LegendItemComponent } from "../legend-item.component";
+import { ILegendItem, LegendItemComponent } from "./legend-item.component";
 import { ScrollToDirective } from "../../directives/scroll-to.directive";
 import { ResourcesService } from "../../services/resources.service";
 import { HIKING_MAP, MTB_MAP } from "../../reducers/initial-state";

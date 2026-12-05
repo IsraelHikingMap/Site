@@ -256,7 +256,6 @@ export const initialState =
             shareUrl: null,
             fileUrl: null,
             baseLayer: null,
-            searchTerm: "",
             publicRoutesFilter: {
                 categories: ["Bicycle", "Hiking", "4x4"],
                 difficulty: ["Easy", "Moderate", "Hard", "Very Hard", "Unknown"],

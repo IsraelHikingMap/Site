@@ -2,7 +2,7 @@ import { inject, Injector, Service } from "@angular/core";
 import { Overlay, OverlayRef } from "@angular/cdk/overlay";
 import { ComponentPortal } from "@angular/cdk/portal";
 
-import { PhotoSwpieComponent, PHOTO_SWIPE_DATA } from "../components/photoswipe.component";
+import { PhotoSwpieComponent, PHOTO_SWIPE_DATA } from "../components/shared/photoswipe.component";
 import { ResourcesService } from "./resources.service";
 
 @Service()

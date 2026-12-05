@@ -1,0 +1,205 @@
+<mat-toolbar [dir]="resources.direction" class="app-toolbar group pointer-events-none fixed z-50 gap-2 bg-transparent! [--toolbar-side-gap:10px]!">
+    <div class="flex min-w-0 flex-grow items-center">
+        <search #search screen="explore" class="pointer-events-auto block w-full md:transition-[max-width] md:duration-200"
+            [class.md:max-w-sm]="!search.isExpanded()" [class.md:max-w-lg]="search.isExpanded()"></search>
+    </div>
+    <main-menu class="max-md:group-has-[.search-expanded]:hidden pointer-events-auto flex shrink-0 items-center gap-1 rounded-full bg-surface p-1 shadow-md"></main-menu>
+</mat-toolbar>
+<div class="flex flex-row relative h-dvh relative" [dir]="resources.direction">
+    <div class="hidden max-md:block fixed bottom-safe left-1/2 -translate-x-1/2 z-20">
+        <mat-button-toggle-group [(ngModel)]="showMap">
+            <mat-button-toggle [value]="false" analyticsOn="click" analyticsCategory="Public routes"
+                analyticsLabel="Open list view">
+                <i class="fa icon-list"></i>
+                {{resources.list}}
+            </mat-button-toggle>
+            <mat-button-toggle [value]="true" analyticsOn="click" analyticsCategory="Public routes"
+                analyticsLabel="Open map view">
+                <i class="fa icon-map-o"></i>
+                {{resources.map}}
+            </mat-button-toggle>
+        </mat-button-toggle-group>
+    </div>
+    <div class="min-w-0 flex-1" [ngClass]="{'max-md:hidden': !showMap(), 'max-md:w-full': showMap()}">
+        <div class="pointer-events-none absolute w-full top-0 magrin-top-with-toolbar z-10 hidden max-md:block">
+            <public-routes-filter></public-routes-filter>
+        </div>
+        <mgl-map [mapStyle]="mapStyle" [attributionControl]="false" [cursorStyle]="cursorStyle()" (mapLoad)="mapLoaded($event)">
+            <layers [allowOffline]="false" [muted]="true"></layers>
+            <map-overlay>
+                <div class="absolute inset-0 magrin-top-with-toolbar pb-safe px-safe" [dir]="resources.direction">
+                    <div class="relative size-full">
+                        <div class="absolute flex flex-col gap-2.5 pointer-events-none *:pointer-events-auto top-2.5 end-2.5 items-end">
+                            <zoom class="max-md:hidden"></zoom>
+                        </div>
+                        <div class="absolute flex flex-col gap-2.5 pointer-events-none *:pointer-events-auto top-2.5 start-2.5 items-start">
+                            <div class="max-md:mt-[56px]">
+                                <osm-attribution></osm-attribution>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </map-overlay>
+            <mgl-vector-source [id]="routesSrouceId" [tiles]="poisVectorTileAddress" [maxzoom]="14"
+                [minzoom]="minZoom"></mgl-vector-source>
+            <mgl-layer [id]="resources.globalPointsLayer" [source]="routesSrouceId" type="circle"
+                sourceLayer="global_points" [paint]="{'circle-color': 'transparent'}"
+                [before]="resources.endOfBaseLayer"></mgl-layer>
+            <mgl-layer [id]="resources.globalPointsExternalLayer" [source]="routesSrouceId" type="circle"
+                sourceLayer="external" [paint]="{'circle-color': 'transparent'}"
+                [before]="resources.endOfBaseLayer"></mgl-layer>
+            <mgl-layer id="public-routes-lines-bicycle" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
+                [filter]="bicycleLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
+                'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
+                'line-opacity': 0.9,
+                'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1, 13, 4]
+            }"></mgl-layer>
+            <mgl-layer id="public-routes-lines-hiking" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
+                [filter]="hikingLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
+                'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
+                'line-opacity': 0.9,
+                'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1, 13, 4],
+                'line-dasharray': [2, 1.5]
+            }"></mgl-layer>
+            <mgl-layer id="public-routes-lines-4x4-left" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
+                [filter]="fourByFourLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
+                'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
+                'line-opacity': 0.9,
+                'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.75, 13, 2.5],
+                'line-offset': ['interpolate', ['linear'], ['zoom'], 8, -0.75, 13, -2.5],
+                'line-dasharray': [3, 2]
+            }"></mgl-layer>
+            <mgl-layer id="public-routes-lines-4x4-right" [source]="routesSrouceId" type="line" [sourceLayer]="routesSourceLayer"
+                [filter]="fourByFourLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
+                'line-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8'],
+                'line-opacity': 0.9,
+                'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.75, 13, 2.5],
+                'line-offset': ['interpolate', ['linear'], ['zoom'], 8, 0.75, 13, 2.5],
+                'line-dasharray': [3, 2]
+            }"></mgl-layer>
+            <mgl-layer id="public-routes-lines-direction" [source]="routesSrouceId" type="symbol"
+                [sourceLayer]="routesSourceLayer" [filter]="routeLinesFilter()" [minzoom]="10"
+                [before]="resources.endOfRoutesDrapedLayers" [layout]="{
+                'symbol-placement': 'line',
+                'symbol-spacing': 120,
+                'icon-image': 'arrow',
+                'icon-size': 0.5,
+                'icon-allow-overlap': true,
+                'icon-ignore-placement': true
+            }" [paint]="{
+                'icon-color': ['match', ['get', 'poiDifficulty'], 'Easy', '#2E9E44', 'Moderate', '#E09A00', 'Hard', '#D32F2F', 'Very Hard', '#212121', '#3F6FD8']
+            }"></mgl-layer>
+            <mgl-layer [id]="routeLinesLayer" [source]="routesSrouceId" type="line"
+                [sourceLayer]="routesSourceLayer" [filter]="routeLinesFilter()" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
+                'line-color': 'transparent',
+                'line-width': 16
+            }" (layerClick)="onRouteLineClick($event)" (layerMouseEnter)="cursorStyle.set('pointer')"
+                (layerMouseLeave)="cursorStyle.set('')"></mgl-layer>
+            <mgl-geojson-source #routesClusterSource [id]="routesClusterSourceId" [data]="poiGeoJsonData()"
+                [cluster]="true" [clusterMaxZoom]="11" [clusterRadius]="100"></mgl-geojson-source>
+            <mgl-markers-for-clusters [source]="routesClusterSourceId">
+                <ng-template mglPoint let-feature>
+                    <span class="fa-stack fa-lg cursor-pointer marker-icon" (click)="onStartPointClick(feature, $event)"
+                        (mouseenter)="hover(feature)" (mouseleave)="hover(null)" analyticsOn="click"
+                        analyticsCategory="Public routes" analyticsLabel="Select route on map">
+                        <span class="has-extra-data" [style.background]="feature.properties.poiIconColor"></span>
+                        <i class="fa icon-map-marker-rect fa-stack-2x"
+                            style="color: white; text-shadow: 3px 3px 3px #000;"></i>
+                        <i class="fa {{feature.properties.poiIcon}} fa-stack-1x stack-icon-top stack-icon-large"
+                            [style.color]="feature.properties.poiIconColor"></i>
+                    </span>
+                </ng-template>
+                <ng-template mglClusterPoint let-feature>
+                    <div class="marker-cluster" (click)="zoomToCluster(feature, routesClusterSource)"
+                        analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Zoom into routes cluster">
+                        {{ feature.properties?.point_count }}
+                    </div>
+                </ng-template>
+            </mgl-markers-for-clusters>
+            @if (searchedPlace()) {
+            <mgl-marker [lngLat]="searchedPlace().location" className="pointer-events-none">
+                <span class="flex size-9 items-center justify-center rounded-full border-2 border-outline-variant bg-white shadow-md">
+                    <i class="fa fa-lg {{searchedPlace().icon}}" [style.color]="searchedPlace().iconColor"></i>
+                </span>
+            </mgl-marker>
+            }
+            @if (selectedRoutePoint() && isAtTrailHead()) {
+            <mgl-marker [lngLat]="selectedRoutePoint().geometry.coordinates" className="z-10">
+                <span class="fa-stack fa-lg cursor-pointer -translate-y-[70%] scale-150 origin-[50%_91%]"
+                    (click)="onStartPointClick(selectedRoutePoint(), $event)">
+                    <span class="has-extra-data" [style.background]="selectedRoutePoint().properties.poiIconColor"></span>
+                    <i class="fa icon-map-marker-rect fa-stack-2x" style="color: white; text-shadow: 3px 3px 3px #000;"></i>
+                    <i class="fa {{selectedRoutePoint().properties.poiIcon}} fa-stack-1x stack-icon-top stack-icon-large"
+                        [style.color]="selectedRoutePoint().properties.poiIconColor"></i>
+                </span>
+            </mgl-marker>
+            }
+            <routes-path [routesGeoJson]="selectedRouteGeoJson()"></routes-path>
+            @if (selectedRouteId()) {
+            <mgl-geojson-source id="selected-route-ant-path" [data]="selectedRouteGeoJson()"></mgl-geojson-source>
+            <mgl-layer id="selected-route-ant-path" type="line" source="selected-route-ant-path"
+                [filter]="['==', '$type', 'LineString']" [before]="resources.endOfRoutesDrapedLayers" [paint]="{
+                'line-color': 'white',
+                'line-width': 3,
+                'line-dasharray': antPathDashes()
+            }"></mgl-layer>
+            }
+            @if (hoverFeature()) {
+            <mgl-popup [lngLat]="hoverFeature().geometry.coordinates" [closeButton]="false" [offset]="[0, -30]"
+                class="text-right">
+                <div [dir]="resources.getDirection(getTitle(hoverFeature()))">{{getTitle(hoverFeature())}}</div>
+            </mgl-popup>
+            }
+        </mgl-map>
+        @if (selectedRoutePoint()) {
+        <bottom-sheet class="md:hidden [--sheet-max-height:45vh]" [minimizable]="true" (closed)="clearSelectedRoute()">
+            <public-poi-view [feature]="selectedRouteDetails()" (closed)="clearSelectedRoute()">
+                <action-button icon="icon-plus" [label]="resources.addToRoutes" [primary]="true"
+                    (pressed)="convertToRoute(selectedRoutePoint())" analyticsOn="click" analyticsCategory="Public routes"
+                    analyticsLabel="Add to routes"></action-button>
+                <action-button icon="icon-external-link-square" [label]="resources.openInPlanAndExplore"
+                    (pressed)="navigateToPoi(selectedRoutePoint())" analyticsOn="click" analyticsCategory="Public routes"
+                    analyticsLabel="Open OSM route in plan and explore"></action-button>
+                @if (isFromOsm(selectedRoutePoint())) {
+                <action-button icon="icon-pencil" [label]="resources.edit" (pressed)="navigateToEditPoi(selectedRoutePoint())"
+                    analyticsOn="click" analyticsCategory="Public routes" analyticsLabel="Edit OSM route"></action-button>
+                }
+            </public-poi-view>
+        </bottom-sheet>
+        }
+    </div>
+    <div [ngClass]="{'max-md:hidden': showMap(), 'max-md:w-full': !showMap()}"
+        class="overflow-y-auto z-10 w-1/3 shrink-0 magrin-top-with-toolbar pb-safe-w-button md:min-w-[400px] md:max-w-[480px]">
+        <div class="sticky top-0 z-10 bg-surface">
+            <public-routes-filter></public-routes-filter>
+        </div>
+        @if (selectedRoutePoint()) {
+        <public-route-card [route]="selectedRoutePoint()" [selected]="true"
+            (moveTo)="moveToFeature(selectedRoutePoint())" (convertToRoute)="convertToRoute(selectedRoutePoint())"></public-route-card>
+        }
+        @if (hasTooManyRoutes()) {
+        <div class="flex flex-row m-10">
+            {{resources.tooManyRoutesFoundZoomInOrChangeTheFilters}} ({{listedRoutes().length}})
+        </div>
+        } @else {
+        @for (route of routesWithoutSelected(); track route.properties.poiId) {
+        <public-route-card [route]="route"
+            (moveTo)="moveToFeature(route)" (convertToRoute)="convertToRoute(route)" (mouseenter)="hover(route)"
+            (mouseleave)="hover(null)"></public-route-card>
+        }
+        @empty {
+        @if (!selectedRoutePoint()) {
+        <div class="flex flex-row m-10">
+            @if (isZoomedOut()) {
+            {{resources.zoomInToSeeRoutes}}
+            } @else if (isFiltered()) {
+            {{resources.noRoutesFoundChangeTheFilters}}
+            } @else {
+            {{resources.noRoutesFoundInThisArea}}
+            }
+        </div>
+        }
+        }
+        }
+    </div>
+</div>

@@ -1,5 +1,5 @@
 import { RenderMode, ServerRoute } from "@angular/ssr";
-import { AVAILABLE_LANGUAGES } from "../application/reducers/initial-state";
+import { AVAILABLE_LANGUAGES } from "./reducers/initial-state";
 
 export const serverRoutes: ServerRoute[] = [
     {
