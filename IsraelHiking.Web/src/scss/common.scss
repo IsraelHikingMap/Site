@@ -383,8 +383,9 @@ mat-form-field:has(mat-label) {
 }
 
 /* The header each screen lays out at its top. The side gap is a variable so the floating header over the map can
-   line its pills up with the map controls. */
-.app-toolbar {
+   line its pills up with the map controls. The toolbar's class is part of the selector to win over the padding
+   Material gives it. */
+.mat-toolbar.app-toolbar {
     --toolbar-side-gap: 16px;
     top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
     padding-left: calc(var(--toolbar-side-gap) + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));

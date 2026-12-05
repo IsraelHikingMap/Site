@@ -12,6 +12,7 @@ import { ResourcesService } from "../../services/resources.service";
 @Component({
     selector: "list-search",
     templateUrl: "./list-search.component.html",
+    styleUrls: ["./list-search.component.scss"],
     imports: [Dir, MatFormField, MatPrefix, MatInput]
 })
 export class ListSearchComponent {

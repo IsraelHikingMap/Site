@@ -1,6 +1,6 @@
 <mat-toolbar [dir]="resources.direction" class="app-toolbar pointer-events-none fixed z-50 gap-2 bg-transparent! [--toolbar-side-gap:10px]!">
     <div class="flex min-w-0 flex-grow items-center">
-        <list-search class="pointer-events-auto block w-full md:max-w-sm" [placeholder]="resources.searchTracesPlaceHolder" (searchTermChange)="onSearchTermChange($event)"></list-search>
+        <list-search class="pointer-events-auto" [placeholder]="resources.searchTracesPlaceHolder" (searchTermChange)="onSearchTermChange($event)"></list-search>
     </div>
     <main-menu class="pointer-events-auto flex shrink-0 items-center gap-1 rounded-full bg-surface p-1 shadow-md"></main-menu>
 </mat-toolbar>
