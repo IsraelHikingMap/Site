@@ -1,6 +1,6 @@
 import { Component, computed, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { MatButton } from "@angular/material/button";
+import { MatIconButton } from "@angular/material/button";
 
 import { AnalyticsDirective } from "../directives/analytics.directive";
 import { ResourcesService } from "../services/resources.service";
@@ -14,7 +14,7 @@ import { WeatherService } from "../services/weather.service";
 @Component({
     selector: "weather-button",
     templateUrl: "./weather-button.component.html",
-    imports: [MatButton, AnalyticsDirective]
+    imports: [MatIconButton, AnalyticsDirective]
 })
 export class WeatherButtonComponent {
     public readonly resources = inject(ResourcesService);
