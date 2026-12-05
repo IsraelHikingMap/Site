@@ -1,13 +1,21 @@
+@if (isExpandedInToolbar()) {
+<div class="pointer-events-auto fixed inset-0 -z-10 bg-surface md:hidden"></div>
+}
 <div matAutocompleteOrigin #searchOrigin="matAutocompleteOrigin"
   class="box-border flex h-12 w-full items-center rounded-full bg-surface text-on-surface shadow-md transition-[width] duration-200 ease-out max-md:overflow-hidden"
-  [class.max-md:w-12]="isCollapsed()">
+  [class.max-md:w-12]="isCollapsed()" [class.search-expanded]="isExpandedInToolbar()">
 @if (isCollapsed()) {
 <button mat-icon-button class="mx-1 shrink-0 md:hidden!" (click)="expand()" [attr.aria-label]="resources.search">
   <i class="fa icon-search"></i>
 </button>
 }
 <mat-form-field class="search-input-container w-full" subscriptSizing="dynamic">
-  <i matPrefix class="fa icon-search ms-3 me-3 opacity-60"></i>
+  @if (isExpandedInToolbar()) {
+  <button matPrefix mat-icon-button class="ms-1 md:hidden!" (click)="collapse($event)" [attr.aria-label]="resources.back">
+    <i class="fa" [ngClass]="resources.direction === 'rtl' ? 'icon-arrow-right' : 'icon-arrow-left'"></i>
+  </button>
+  }
+  <i matPrefix class="fa icon-search ms-3 me-3 opacity-60" [class.max-md:hidden!]="isExpandedInToolbar()"></i>
   @if (!isPoisSearch()) {
   <input type="text" matInput #searchInput class="control-container-item" [placeholder]="placeholder()"
     [dir]="resources.getDirection(searchInput.value)" (input)="updateSearchTerm($event.target.value)">
@@ -15,22 +23,89 @@
   @else {
   <input type="text" matInput #searchFromInput class="control-container-item" [formControl]="searchFrom"
     [matAutocomplete]="autoFrom" [matAutocompleteConnectedTo]="searchOrigin" [placeholder]="placeholder()" [dir]="resources.getDirection(searchTerm())"
-    (focus)="isExpanded.set(true); selectSearchTermOnFocus()" (blur)="collapseWhenDone()">
-  <mat-autocomplete positionY="below" autoActiveFirstOption="true" #autoFrom="matAutocomplete" class="mt-2" (closed)="collapseWhenDone()"
-    [displayWith]="displayResults">
+    (focus)="isExpanded.set(true); selectSearchTermOnFocus(); showNearbyResultsOnceTheirImagesLoad()" (blur)="collapseWhenDone()">
+  <mat-autocomplete positionY="below" [autoActiveFirstOption]="!isShowingSuggestions()" #autoFrom="matAutocomplete" class="search-results-panel mt-2"
+    (opened)="fitResultsToSearch()" (closed)="collapseWhenDone()" [displayWith]="displayResults">
+    @if (isShowingSuggestions()) {
+    @if (recentResults().length > 0) {
+    <mat-optgroup [label]="resources.recentSearchResults">
+      @for (result of recentResults(); track result.source + result.id) {
+      @let lines = getTitleAndSubtitle(result);
+      <mat-option [value]="result" [ngClass]="[resources.getTextAlignment(result.title), 'search-result-option']" [dir]="resources.getDirection(result.title)">
+        <div class="flex items-center gap-3">
+          <i class="fa icon-clock-o w-10 shrink-0 text-center text-lg opacity-60"></i>
+          <span class="flex min-w-0 flex-col">
+            <span>{{lines.title}}</span>
+            @if (lines.subtitle) {
+            <span class="text-sm opacity-70">{{lines.subtitle}}</span>
+            }
+          </span>
+        </div>
+      </mat-option>
+      }
+    </mat-optgroup>
+    }
+    @if (nearbyResults().length > 0) {
+    <mat-optgroup [label]="resources.nearbySearchResults">
+      <!-- A group projects only options, so the row the cards scroll in is projected as one -->
+      <div ngProjectAs="mat-option" class="flex gap-2 overflow-x-auto px-3 pb-2">
+        @for (result of nearbyResults(); track result.source + result.id) {
+        @let distance = getDistanceFromMapCenter(result);
+        <mat-option [value]="result" class="nearby-search-result w-30 flex-none items-start! rounded-xl p-1!" [dir]="resources.getDirection(result.title)">
+          <img [src]="getCardThumbnailUrl(result)" alt="" class="block size-28 rounded-lg object-cover" />
+          <span class="mt-1 line-clamp-2 text-sm leading-snug">{{result.title}}</span>
+          @if (distance !== null) {
+          <span class="text-xs opacity-70">{{distance | distance}}</span>
+          }
+        </mat-option>
+        }
+      </div>
+    </mat-optgroup>
+    }
+    }
+    @else {
     @for (result of searchResults(); track result.id) {
-    <mat-option [value]="result" [ngClass]="[resources.getTextAlignment(result.title), 'search-result-option']"
-      [dir]="resources.getDirection(result.title)">
-      @if (result.hasExtraData) {
-      <span class="has-extra-data" [style.background]="getIconColor(result)"></span>
-      }
-      @if (result.icon) {
-      <i class="fa" [ngClass]="result.icon" [style.color]="getIconColor(result)"></i>
-      }
-      <span>{{result.displayName}}</span>
+    @let thumbnailUrl = getRowThumbnailUrl(result);
+    @let lines = getTitleAndSubtitle(result);
+    @let distance = getDistanceFromMapCenter(result);
+    <mat-option [value]="result" [ngClass]="[resources.getTextAlignment(result.title), 'search-result-option']" [dir]="resources.getDirection(result.title)">
+      <div class="flex items-center gap-3 py-1">
+        <span class="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg">
+          @if (result.hasExtraData) {
+          <span class="has-extra-data" [style.background]="getIconColor(result)"></span>
+          }
+          <i class="fa text-xl" [ngClass]="result.icon" [style.color]="getIconColor(result)"></i>
+          @if (thumbnailUrl && (areFullTermResults() || loadedThumbnails().has(thumbnailUrl))) {
+          <img [src]="thumbnailUrl" alt="" loading="lazy" decoding="async" fetchpriority="low"
+            class="absolute inset-0 size-full object-cover transition-opacity duration-200"
+            [class.opacity-0]="!loadedThumbnails().has(thumbnailUrl)" (load)="onThumbnailLoad(thumbnailUrl)" />
+          }
+        </span>
+        <span class="flex min-w-0 flex-col">
+          <span>{{lines.title}}</span>
+          @if (lines.subtitle || distance !== null) {
+          <span class="text-sm opacity-70">
+            @if (distance !== null) {
+            <span class="whitespace-nowrap">{{distance | distance}}</span>
+            }
+            @if (lines.subtitle && distance !== null) {
+            <span> · </span>
+            }
+            {{lines.subtitle}}
+          </span>
+          }
+        </span>
+      </div>
     </mat-option>
+    }
     }
   </mat-autocomplete>
   }
+  @if (isPoisSearch() && typedText()) {
+  <button matSuffix mat-icon-button class="me-1" (mousedown)="$event.preventDefault()" (click)="clear()" [attr.aria-label]="resources.clear">
+    <i class="fa icon-close"></i>
+  </button>
+  }
 </mat-form-field>
 </div>
+

@@ -7,19 +7,28 @@ import { Store } from "@ngxs/store";
 import { CoordinatesService } from "./coordinates.service";
 import { RouteStrings, getIdFromLatLng } from "./hash.service";
 import { ResourcesService } from "./resources.service";
+import { PoiService } from "./poi.service";
+import { GeoJSONUtils } from "./geojson-utils";
+import { SpatialHelper } from "./spatial.helper";
 import { Urls } from "../urls";
+import type { PoiProperties } from "./osm-tags.service";
 import type { ApplicationState, SearchResultsPointOfInterest } from "../models";
 
 const PREFIX_RANK = 0;
 const FULL_RANK = 1;
+const NEARBY_RESULTS_COUNT = 5;
 
 @Service()
 export class SearchResultsProvider {
+
+    /** A shorter term matches too much of the world to be worth a request */
+    public static readonly MIN_SEARCH_TERM_LENGTH = 3;
 
     private readonly httpClient = inject(HttpClient);
     private readonly coordinatesService = inject(CoordinatesService);
     private readonly resources = inject(ResourcesService);
     private readonly store = inject(Store);
+    private readonly poiService = inject(PoiService);
 
     /**
      * The term of the most recently started search, and the rank of the best results already
@@ -38,7 +47,7 @@ export class SearchResultsProvider {
             this.latestTerm = searchWithoutBadCharacters;
             this.latestReturnedRank = PREFIX_RANK - 1;
         }
-        if (searchWithoutBadCharacters.length <= 2) {
+        if (searchWithoutBadCharacters.length < SearchResultsProvider.MIN_SEARCH_TERM_LENGTH) {
             return [];
         }
 
@@ -54,7 +63,8 @@ export class SearchResultsProvider {
                 iconColor: "black",
                 location: latlng,
                 description: "",
-                hasExtraData: false
+                hasExtraData: false,
+                image: null
             }];
         }
         let params = new HttpParams()
@@ -83,5 +93,38 @@ export class SearchResultsProvider {
         return results;
 
         // HM TODO: think if there's a way to have offline search results
+    }
+
+    /**
+     * The places closest to the map center that the map holds with an image that can be shown small, for
+     * the search to suggest before anything is typed. They are read from the tiles the map already loaded, so they
+     * cost no request and are there offline as well.
+     */
+    public getNearbyResults(): SearchResultsPointOfInterest[] {
+        const language = this.resources.getCurrentLanguageCodeSimplified();
+        const location = this.store.selectSnapshot((state: ApplicationState) => state.locationState);
+        const center = { lat: location.latitude, lng: location.longitude };
+        return this.poiService.getPoisFromTiles([this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer], ["has", "image"])
+            .filter(poi => GeoJSONUtils.getTitle(poi, language) && this.resources.canResizeImage(poi.properties.image))
+            .map(poi => ({ poi, distance: SpatialHelper.getDistanceInMeters(center, poi.properties.poiGeolocation) }))
+            .sort((a, b) => a.distance - b.distance)
+            .slice(0, NEARBY_RESULTS_COUNT)
+            .map(({ poi }) => this.toSearchResultsPointOfInterest(poi, language));
+    }
+
+    private toSearchResultsPointOfInterest(poi: GeoJSON.Feature<GeoJSON.Point, PoiProperties>, language: string): SearchResultsPointOfInterest {
+        const title = GeoJSONUtils.getTitle(poi, language);
+        return {
+            id: poi.properties.identifier,
+            source: poi.properties.poiSource,
+            title,
+            displayName: title,
+            icon: poi.properties.poiIcon,
+            iconColor: poi.properties.poiIconColor,
+            location: poi.properties.poiGeolocation,
+            description: GeoJSONUtils.getDescription(poi, language) ?? "",
+            hasExtraData: true,
+            image: poi.properties.image
+        };
     }
 }

@@ -1,4 +1,4 @@
-<mat-toolbar #toolbar [dir]="resources.direction" class="toolbar fixed z-50 gap-2" [class]="toolbarClass()">
+<mat-toolbar #toolbar [dir]="resources.direction" class="toolbar group fixed z-50 gap-2" [class]="toolbarClass()">
     <div class="flex min-w-0 flex-grow items-center">
         @if (isIFrame()) {
         <div class="pointer-events-auto flex items-center gap-2 rounded-full bg-surface pe-4 shadow-md">
@@ -6,8 +6,8 @@
             <span>MAPEAK</span>
         </div>
         } @else if (isSearchShown()) {
-        <search #search [isCollapsible]="true" class="pointer-events-auto block min-w-0 md:w-full md:max-w-sm"
-            [class.w-full]="!search.isCollapsed()"></search>
+        <search #search [isCollapsible]="true" class="pointer-events-auto block min-w-0 md:w-full md:transition-[max-width] md:duration-200"
+            [class.w-full]="!search.isCollapsed()" [class.md:max-w-sm]="!search.isExpanded()" [class.md:max-w-lg]="search.isExpanded()"></search>
         @if (isWeatherShown()) {
         <weather-button class="pointer-events-auto ms-2 shrink-0" [class.max-md:hidden]="!search.isCollapsed()"></weather-button>
         }
@@ -19,7 +19,7 @@
         </a>
         }
     </div>
-    <div class="flex shrink-0 items-center"
+    <div class="flex shrink-0 items-center max-md:group-has-[.search-expanded]:hidden"
         [class]="isFloating() ? 'pointer-events-auto rounded-full bg-surface p-1 shadow-md' : ''">
         <main-menu class="flex items-center gap-1"></main-menu>
     </div>
