@@ -164,6 +164,7 @@ class CarBackendService(context: Context) {
                         .addPathSegment("routing")
                         .addQueryParameter("type", routingType)
                         .addQueryParameter("language", language)
+                        // HM TODO: remove this parameter in 15.12.2026, the server ignores it once deployed
                         .addQueryParameter("instructionsFormat", "v2")
                         .build()
         val body =

@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 namespace IsraelHiking.Common.Api;
 
 /// <summary>
-/// Normalized, engine- and platform-agnostic turn-by-turn maneuver kind used by the V2 instructions
-/// model (see <see cref="RouteInstruction"/>). Serialized as a kebab-case string on the wire so that
+/// Normalized, engine- and platform-agnostic turn-by-turn maneuver kind of a
+/// <see cref="RouteInstruction"/>. Serialized as a kebab-case string on the wire so that
 /// clients which receive an unknown (newly added) kind can degrade gracefully rather than fail to
 /// parse. Each platform maps these to its own representation (Android <c>Maneuver.TYPE_*</c>, iOS
 /// CarPlay <c>CPManeuver</c> symbol images, ...).

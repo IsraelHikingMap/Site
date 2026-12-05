@@ -95,10 +95,6 @@ public class ConfigurationData
     /// </summary>
     public string OfflineAreasFilePath { get; set; }
     /// <summary>
-    /// GraphHopper server address
-    /// </summary>
-    public string GraphhopperServerAddress { get; set; }
-    /// <summary>
     /// Elasticsearch server address
     /// </summary>
     public string ElasticsearchServerAddress { get; set; }
@@ -164,7 +160,6 @@ public class ConfigurationData
         ClosestHighwayForGates = 0.0003; // around 30m
         ClosestNodeForGates = 0.0001; // around 10m
         ClosestNodeWithGate = 30;
-        GraphhopperServerAddress = "http://localhost:8989/";
         ValhallaServerAddress = "http://localhost:8002/";
         ValhallaProfilesFilePath = "./valhalla-profiles.json";
         OfflineAreasFilePath = "./offline-areas.json";
