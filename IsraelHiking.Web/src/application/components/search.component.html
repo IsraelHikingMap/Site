@@ -11,11 +11,6 @@
   </button>
   }
   <i matPrefix class="fa icon-search ms-3 me-3 opacity-60" [class.max-md:hidden!]="isExpandedInToolbar()"></i>
-  @if (!isPoisSearch()) {
-  <input type="text" matInput #searchInput class="control-container-item" [placeholder]="placeholder()"
-    [dir]="resources.getDirection(searchInput.value)" (input)="updateSearchTerm($event.target.value)">
-  }
-  @else {
   <input type="text" matInput #searchFromInput class="control-container-item" [formControl]="searchFrom"
     [matAutocomplete]="autoFrom" [matAutocompleteConnectedTo]="searchOrigin" [placeholder]="placeholder()" [dir]="resources.getDirection(searchTerm())"
     (focus)="isExpanded.set(true); selectSearchTermOnFocus(); showNearbyResultsOnceTheirImagesLoad()" (blur)="collapseWhenDone()">
@@ -95,8 +90,7 @@
     }
     }
   </mat-autocomplete>
-  }
-  @if (isPoisSearch() && typedText()) {
+  @if (typedText()) {
   <button matSuffix mat-icon-button class="me-1" (mousedown)="$event.preventDefault()" (click)="clear()" [attr.aria-label]="resources.clear">
     <i class="fa icon-close"></i>
   </button>

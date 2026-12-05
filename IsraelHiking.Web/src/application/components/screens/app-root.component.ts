@@ -5,6 +5,7 @@ import { Store } from "@ngxs/store";
 
 import { MainMenuComponent } from "../main-menu.component";
 import { SearchComponent } from "../search.component";
+import { ListSearchComponent } from "../list-search.component";
 import { ResourcesService } from "../../services/resources.service";
 import { RunningContextService } from "../../services/running-context.service";
 import { RouteStrings } from "../../services/hash.service";
@@ -14,7 +15,7 @@ import type { ApplicationState } from "../../models";
     selector: "app-root",
     templateUrl: "./app-root.component.html",
     styleUrls: ["./app-root.component.scss"],
-    imports: [MatToolbar, RouterLink, RouterOutlet, MainMenuComponent, SearchComponent]
+    imports: [MatToolbar, RouterLink, RouterOutlet, MainMenuComponent, SearchComponent, ListSearchComponent]
 })
 export class AppRootComponent {
     public readonly isScrolled = signal(false);
@@ -44,6 +45,18 @@ export class AppRootComponent {
             ![RouteStrings.ROUTE_SETTINGS, "/attribution", "/privacy-policy"].some(r => path.startsWith(r)) &&
             !path.endsWith("/faq");
     });
+
+    /** The shared routes and the traces screens search the list they show rather than places */
+    public readonly isListSearchShown = computed(() =>
+        this.currentUrl() === RouteStrings.ROUTE_SHARES || this.currentUrl() === RouteStrings.ROUTE_TRACES);
+
+    public readonly isExploreShown = computed(() => (this.currentUrl() ?? "").startsWith(RouteStrings.ROUTE_PUBLIC_ROUTES));
+
+    public getListSearchPlaceholder(): string {
+        return this.currentUrl() === RouteStrings.ROUTE_SHARES
+            ? this.resources.searchSavedRoutesPlaceHolder
+            : this.resources.searchTracesPlaceHolder;
+    }
 
     /**
      * Over a map the toolbar has no background of its own: the search and the menu float on it as pills,

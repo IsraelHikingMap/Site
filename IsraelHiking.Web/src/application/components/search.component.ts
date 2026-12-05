@@ -20,7 +20,7 @@ import { SearchResultsProvider } from "../services/search-results.provider";
 import { SpatialHelper } from "../services/spatial.helper";
 import { isTypingInTextField, isCtrlOrMeta, SHORTCUT_ANALYTICS_CATEGORY } from "../services/keyboard-shortcuts";
 import { AnalyticsService } from "../services/analytics.service";
-import { SetPublicRoutesSearchResultAction, SetSearchTermAction } from "../reducers/in-memory.reducer";
+import { SetPublicRoutesSearchResultAction } from "../reducers/in-memory.reducer";
 import { AddRecentSearchResultAction } from "../reducers/user.reducer";
 import type { ApplicationState, SearchResultsPointOfInterest } from "../models";
 
@@ -40,13 +40,17 @@ export class SearchComponent {
     /** About twice the size a nearby card shows it at, and one of the sizes Wikimedia keeps ready */
     private static readonly CARD_THUMBNAIL_SIZE = 250;
 
-    /** The search of the toolbar, which takes over the top of a narrow screen while in use, unlike the one of the landing page */
-    public readonly isInToolbar = input(false);
+    /**
+     * Plan offers the places nearby before anything is typed and opens the picked one. Explore leaves the places
+     * nearby to its list of routes and moves that list to the picked place. The landing page has no map to search
+     * around, and is the only one not in the toolbar.
+     */
+    public readonly screen = input.required<"plan" | "explore" | "landing">();
 
     public readonly isExpanded = signal(false);
 
     /** The toolbar search while in use, which on a narrow screen covers the map and the menu */
-    public readonly isExpandedInToolbar = computed(() => this.isInToolbar() && this.isExpanded());
+    public readonly isExpandedInToolbar = computed(() => this.screen() !== "landing" && this.isExpanded());
 
     public readonly searchResults = signal<SearchResultsPointOfInterest[]>([]);
 
@@ -97,14 +101,7 @@ export class SearchComponent {
     private readonly analyticsService = inject(AnalyticsService);
     private readonly destroyRef = inject(DestroyRef);
 
-    private readonly currentUrl = this.store.selectSignal((s: ApplicationState) => s.inMemoryState.currentUrl);
-
     public readonly recentResults = this.store.selectSignal((s: ApplicationState) => s.userState.recentSearchResults);
-
-    public readonly isPoisSearch = computed(() => {
-        const currentUrl = this.currentUrl();
-        return currentUrl !== RouteStrings.ROUTE_SHARES && currentUrl !== RouteStrings.ROUTE_TRACES;
-    });
 
     constructor() {
         this.configureInputFormControl(this.searchFrom);
@@ -268,7 +265,7 @@ export class SearchComponent {
      * where they are.
      */
     public showNearbyResultsOnceTheirImagesLoad() {
-        const candidates = this.shouldUseMapCenter() ? this.searchResultsProvider.getNearbyResults() : [];
+        const candidates = this.screen() === "plan" ? this.searchResultsProvider.getNearbyResults() : [];
         this.nearbyCandidates = candidates;
         this.nearbyResults.set([]);
         for (const candidate of candidates) {
@@ -317,7 +314,7 @@ export class SearchComponent {
     }
 
     public moveToResults(searchResults: SearchResultsPointOfInterest) {
-        if (this.router.url.startsWith(RouteStrings.ROUTE_PUBLIC_ROUTES)) {
+        if (this.screen() === "explore") {
             this.store.dispatch(new SetPublicRoutesSearchResultAction(searchResults));
             return;
         }
@@ -395,29 +392,10 @@ export class SearchComponent {
      * Use map center only when the map is visible
      */
     private shouldUseMapCenter(): boolean {
-        const currentUrl = this.store.selectSnapshot((s: ApplicationState) => s.inMemoryState.currentUrl);
-        return currentUrl !== RouteStrings.ROUTE_ROOT &&
-            currentUrl !== RouteStrings.ROUTE_LANDING &&
-            currentUrl !== RouteStrings.ROUTE_ABOUT;
-    }
-
-    public updateSearchTerm(searchTerm: string) {
-        this.store.dispatch(new SetSearchTermAction(searchTerm));
+        return this.screen() !== "landing";
     }
 
     public placeholder() {
-        const currentUrl = this.currentUrl();
-        if (currentUrl === RouteStrings.ROUTE_ROOT ||
-            currentUrl === RouteStrings.ROUTE_LANDING ||
-            currentUrl === RouteStrings.ROUTE_ABOUT) {
-            return this.resources.searchLandingPlaceHolder;
-        }
-        if (currentUrl === RouteStrings.ROUTE_SHARES) {
-            return this.resources.searchSavedRoutesPlaceHolder;
-        }
-        if (currentUrl === RouteStrings.ROUTE_TRACES) {
-            return this.resources.searchTracesPlaceHolder;
-        }
-        return this.resources.searchPlaceHolder;
+        return this.screen() === "landing" ? this.resources.searchLandingPlaceHolder : this.resources.searchPlaceHolder;
     }
 }
