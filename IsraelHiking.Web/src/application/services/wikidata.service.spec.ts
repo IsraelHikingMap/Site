@@ -330,6 +330,76 @@ describe("WikidataService", () => {
         expect(feature.properties["poiExternalDescription:de"]).toBe("german description");
     }));
 
+    it("should not enrich feature from a cebuano article", inject([WikidataService, HttpTestingController], async (serive: WikidataService, backend: HttpTestingController) => {
+        const wikidataId = "Q123";
+        const feature: GeoJSON.Feature = {
+            type: "Feature",
+            geometry: {
+                type: "Point",
+                coordinates: [1, 2]
+            },
+            properties: {
+                wikidata: wikidataId
+            }
+        };
+        const promise = serive.enritchFeatureFromWikimedia(feature, "he");
+
+        backend.expectOne(r => r.url === `https://www.wikidata.org/w/rest.php/wikibase/v1/entities/items/${wikidataId}`).flush({
+            sitelinks: {
+                cebwiki: {
+                    title: "ceb-test"
+                }
+            },
+            statements: {}
+        });
+
+        await promise;
+        backend.expectNone(r => r.url.startsWith("https://ceb.wikipedia.org"));
+        expect(feature.properties["poiExternalDescription:ceb"]).toBeUndefined();
+        expect(feature.properties.website).toBeUndefined();
+    }));
+
+    it("should prefer an article in another language over a cebuano one", inject([WikidataService, HttpTestingController], async (serive: WikidataService, backend: HttpTestingController) => {
+        const wikidataId = "Q123";
+        const title = "de-test";
+        const feature: GeoJSON.Feature = {
+            type: "Feature",
+            geometry: {
+                type: "Point",
+                coordinates: [1, 2]
+            },
+            properties: {
+                wikidata: wikidataId
+            }
+        };
+        const promise = serive.enritchFeatureFromWikimedia(feature, "he");
+
+        backend.expectOne(r => r.url === `https://www.wikidata.org/w/rest.php/wikibase/v1/entities/items/${wikidataId}`).flush({
+            sitelinks: {
+                cebwiki: {
+                    title: "ceb-test"
+                },
+                dewiki: {
+                    title
+                }
+            },
+            statements: {}
+        });
+        (await vi.waitFor(() => backend.expectOne(r => r.url.startsWith(`https://de.wikipedia.org/w/api.php?format=json&action=query&prop=extracts|pageimages&piprop=original&exintro=&redirects=1&explaintext=&titles=${title}`)))).flush({
+            query: {
+                pages: {
+                    "1": {
+                        extract: "german description"
+                    }
+                }
+            }
+        });
+
+        await promise;
+        expect(feature.properties["poiExternalDescription:de"]).toBe("german description");
+        expect(feature.properties["poiExternalDescription:ceb"]).toBeUndefined();
+    }));
+
     const IMAGE_URL = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/IHM_Image.jpeg";
 
     const flushPage = (mockBackend: HttpTestingController, page: unknown, wikiPrefix = Urls.wikimediaCommons) =>

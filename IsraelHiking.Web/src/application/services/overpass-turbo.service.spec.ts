@@ -243,6 +243,31 @@ describe("OverpassTurboService", () => {
         expect(results).toBeUndefined();
     }));
 
+    it("Should get a boundary as its area when its label node has tags of its own", inject([OverpassTurboService, HttpTestingController], async (service: OverpassTurboService, mockBackend: HttpTestingController) => {
+        const response = {
+            elements: [
+                { type: "node", id: 1, lat: 32, lon: 35 },
+                { type: "node", id: 2, lat: 32, lon: 35.01 },
+                { type: "node", id: 3, lat: 32.01, lon: 35.01 },
+                { type: "node", id: 4, lat: 32.01, lon: 35 },
+                { type: "node", id: 10, lat: 32.005, lon: 35.005, tags: { place: "village", name: "Village" } },
+                { type: "way", id: 20, nodes: [1, 2, 3, 4, 1] },
+                {
+                    type: "relation",
+                    id: 30,
+                    members: [{ type: "way", ref: 20, role: "outer" }, { type: "node", ref: 10, role: "label" }],
+                    tags: { type: "boundary", boundary: "place", place: "village", name: "Village" }
+                }
+            ]
+        };
+        const promise = service.getFeature("relation", "30");
+        mockBackend.expectOne(r => r.url === Urls.osmApi + "relation/30/full.json").flush(response);
+
+        const result = await promise;
+
+        expect(result.geometry.type).toBe("Polygon");
+    }));
+
     it("Should handle super relations", inject([OverpassTurboService, HttpTestingController], async (service: OverpassTurboService, mockBackend: HttpTestingController) => {
         const response1 = {
             elements: [{

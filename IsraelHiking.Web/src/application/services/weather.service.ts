@@ -10,8 +10,6 @@ import type { ApplicationState, WeatherCondition, WeatherForecast, WeatherForeca
 /** The conditions drawn with the sun by day and with the moon by night */
 const SKY_CONDITIONS: WeatherCondition[] = ["clear", "partly-cloudy"];
 
-const HOUR_MILLISECONDS = 60 * 60 * 1000;
-
 /**
  * The weather forecast of the map center, for the weather button in the toolbar and the weather panel. It is divided
  * into the days of the device's time zone, since that is the day the user plans in.
@@ -39,10 +37,9 @@ export class WeatherService {
         shareReplay({ bufferSize: 1, refCount: true })
     );
 
-    /** Whether the sun is up in the middle of a period, at the place the forecast is for */
+    /** Whether the sun is up when a period starts, the hour it is listed under, at the place the forecast is for */
     public isDaytime(period: WeatherForecastPeriod, forecast: WeatherForecast): boolean {
-        const middle = new Date(new Date(period.start).getTime() + period.hours * HOUR_MILLISECONDS / 2);
-        return getPosition(middle, forecast.latitude, forecast.longitude).altitude > 0;
+        return getPosition(new Date(period.start), forecast.latitude, forecast.longitude).altitude > 0;
     }
 
     public formatTemperature(celsius: number): string {
