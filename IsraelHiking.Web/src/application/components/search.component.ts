@@ -11,6 +11,7 @@ import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { debounceTime, filter, tap, distinctUntilChanged, share } from "rxjs/operators";
 import { Store } from "@ngxs/store";
 
+import { HighlightedTextComponent } from "./highlighted-text.component";
 import { DistancePipe } from "../pipes/distance.pipe";
 import { ResourcesService } from "../services/resources.service";
 import { RouteStrings } from "../services/hash.service";
@@ -29,7 +30,7 @@ import type { ApplicationState, SearchResultsPointOfInterest } from "../models";
     styleUrls: ["./search.component.scss"],
     encapsulation: ViewEncapsulation.None,
     imports: [NgClass, Dir, MatFormField, MatPrefix, MatSuffix, MatInput, FormsModule, MatAutocompleteTrigger, MatAutocomplete,
-        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, DistancePipe]
+        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, DistancePipe, HighlightedTextComponent]
 })
 export class SearchComponent {
 
@@ -39,18 +40,13 @@ export class SearchComponent {
     /** About twice the size a nearby card shows it at, and one of the sizes Wikimedia keeps ready */
     private static readonly CARD_THUMBNAIL_SIZE = 250;
 
-    /**
-     * Shrinks the place search to an icon on a narrow screen, which leaves room next to it in the toolbar. Tapping
-     * the icon focuses the input right away, so reaching the keyboard takes no more taps than the full search did.
-     */
-    public readonly isCollapsible = input(false);
+    /** The search of the toolbar, which takes over the top of a narrow screen while in use, unlike the one of the landing page */
+    public readonly isInToolbar = input(false);
 
     public readonly isExpanded = signal(false);
 
-    public readonly isCollapsed = computed(() => this.isCollapsible() && this.isPoisSearch() && !this.isExpanded());
-
     /** The toolbar search while in use, which on a narrow screen covers the map and the menu */
-    public readonly isExpandedInToolbar = computed(() => this.isCollapsible() && this.isExpanded());
+    public readonly isExpandedInToolbar = computed(() => this.isInToolbar() && this.isExpanded());
 
     public readonly searchResults = signal<SearchResultsPointOfInterest[]>([]);
 
@@ -187,11 +183,6 @@ export class SearchComponent {
         setTimeout(() => this.searchFromInput()?.nativeElement.focus(), 100);
     }
 
-    /** Focuses the input while still handling the tap, which a mobile browser requires before it shows the keyboard */
-    public expand() {
-        this.searchFromInput()?.nativeElement.focus();
-    }
-
     /**
      * Leaves the search the way the back button of a screen would, closing its results and the keyboard. The click
      * is kept from the form field, which would focus the input again.
@@ -212,7 +203,7 @@ export class SearchComponent {
         this.matAutocompleteTriggers()[0]?.openPanel();
     }
 
-    /** Collapses back to the icon once the user is done searching - the input is left and its results are closed */
+    /** Gives the map and the menu back once the user is done searching - the input is left and its results are closed */
     public collapseWhenDone() {
         if (this.searchFromInput()?.nativeElement !== this.document.activeElement && !this.matAutocompleteTriggers()[0]?.panelOpen) {
             this.isExpanded.set(false);

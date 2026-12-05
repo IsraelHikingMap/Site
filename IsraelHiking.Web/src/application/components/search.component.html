@@ -2,13 +2,8 @@
 <div class="pointer-events-auto fixed inset-0 -z-10 bg-surface md:hidden"></div>
 }
 <div matAutocompleteOrigin #searchOrigin="matAutocompleteOrigin"
-  class="box-border flex h-12 w-full items-center rounded-full bg-surface text-on-surface shadow-md transition-[width] duration-200 ease-out max-md:overflow-hidden"
-  [class.max-md:w-12]="isCollapsed()" [class.search-expanded]="isExpandedInToolbar()">
-@if (isCollapsed()) {
-<button mat-icon-button class="mx-1 shrink-0 md:hidden!" (click)="expand()" [attr.aria-label]="resources.search">
-  <i class="fa icon-search"></i>
-</button>
-}
+  class="box-border flex h-12 w-full items-center rounded-full bg-surface text-on-surface shadow-md"
+  [class.search-expanded]="isExpandedInToolbar()">
 <mat-form-field class="search-input-container w-full" subscriptSizing="dynamic">
   @if (isExpandedInToolbar()) {
   <button matPrefix mat-icon-button class="ms-1 md:hidden!" (click)="collapse($event)" [attr.aria-label]="resources.back">
@@ -82,7 +77,7 @@
           }
         </span>
         <span class="flex min-w-0 flex-col">
-          <span>{{lines.title}}</span>
+          <highlighted-text [text]="lines.title" [searchTerm]="searchTerm()"></highlighted-text>
           @if (lines.subtitle || distance !== null) {
           <span class="text-sm opacity-70">
             @if (distance !== null) {

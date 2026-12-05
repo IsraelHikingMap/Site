@@ -6,8 +6,8 @@
             <span>MAPEAK</span>
         </div>
         } @else if (isSearchShown()) {
-        <search #search [isCollapsible]="true" class="pointer-events-auto block min-w-0 md:w-full md:transition-[max-width] md:duration-200"
-            [class.w-full]="!search.isCollapsed()" [class.md:max-w-sm]="!search.isExpanded()" [class.md:max-w-lg]="search.isExpanded()"></search>
+        <search #search [isInToolbar]="true" class="pointer-events-auto block w-full md:transition-[max-width] md:duration-200"
+            [class.md:max-w-sm]="!search.isExpanded()" [class.md:max-w-lg]="search.isExpanded()"></search>
         } @else {
         <a routerLink="/" class="flex items-center gap-2 overflow-hidden text-current no-underline">
             <img src="/content/logo-mark.png" alt="Mapeak" width="40" height="40"
