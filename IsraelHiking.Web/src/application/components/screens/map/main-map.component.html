@@ -7,9 +7,8 @@
             <span>MAPEAK</span>
         </div>
         } @else {
-        <search #search isOverMap isFullScreenOnMobile showRecentResults showNearbyResults [placeholder]="resources.searchPlaceHolder"
-            (resultSelected)="openSearchResult($event)" class="pointer-events-auto block w-full md:transition-[max-width] md:duration-200"
-            [class.md:max-w-sm]="!search.isExpanded()" [class.md:max-w-lg]="search.isExpanded()"></search>
+        <search useMapCenter isExpandable showRecentResults showNearbyResults [placeholder]="resources.searchPlaceHolder"
+            (resultSelected)="openSearchResult($event)" class="pointer-events-auto block w-full"></search>
         }
     </div>
     <main-menu class="max-md:group-has-[.search-expanded]:hidden pointer-events-auto flex shrink-0 items-center gap-1 rounded-full bg-surface p-1 shadow-md"></main-menu>

@@ -15,7 +15,7 @@
     [matAutocomplete]="autoFrom" [matAutocompleteConnectedTo]="searchOrigin" [placeholder]="placeholder()" [dir]="resources.getDirection(searchTerm())"
     (focus)="isExpanded.set(true); selectSearchTermOnFocus(); showNearbyResultsOnceTheirImagesLoad()" (blur)="collapseWhenDone()">
   <mat-autocomplete positionY="below" [autoActiveFirstOption]="!isShowingSuggestions()" #autoFrom="matAutocomplete"
-    [class]="isFullScreenOnMobile() ? 'search-results-panel search-results-full-screen mt-2' : 'search-results-panel mt-2'"
+    [class]="isExpandable() ?'search-results-panel search-results-full-screen mt-2' : 'search-results-panel mt-2'"
     (opened)="fitResultsToSearch()" (closed)="collapseWhenDone()" [displayWith]="displayResults">
     @if (isShowingSuggestions()) {
     @if (recentResults().length > 0) {

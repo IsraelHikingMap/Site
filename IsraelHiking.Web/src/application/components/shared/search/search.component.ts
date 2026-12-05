@@ -27,18 +27,26 @@ import type { ApplicationState, SearchResultsPointOfInterest } from "../../../mo
     styleUrls: ["./search.component.scss"],
     encapsulation: ViewEncapsulation.None,
     imports: [NgClass, Dir, MatFormField, MatPrefix, MatSuffix, MatInput, FormsModule, MatAutocompleteTrigger, MatAutocomplete,
-        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, SearchResultsRowComponent, SearchResultsCardComponent]
+        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, SearchResultsRowComponent, SearchResultsCardComponent],
+    host: {
+        "class": "md:transition-[max-width] md:duration-200",
+        "[class.md:max-w-sm]": "isExpandable() && !isExpanded()",
+        "[class.md:max-w-lg]": "isExpandable() && isExpanded()"
+    }
 })
 export class SearchComponent {
 
     /** About twice the size a nearby card shows it at, and one of the sizes Wikimedia keeps ready */
     private static readonly NEARBY_IMAGE_SIZE = 250;
 
-    /** A search over a map looks for places around the map center and shows how far each one is */
-    public readonly isOverMap = input(false, { transform: booleanAttribute });
+    /** Ranks the places around the map center first and shows how far each one is from it */
+    public readonly useMapCenter = input(false, { transform: booleanAttribute });
 
-    /** While in use, the search covers the screen on a narrow one rather than dropping its results down */
-    public readonly isFullScreenOnMobile = input(false, { transform: booleanAttribute });
+    /**
+     * A search in a toolbar is kept small to leave the map in view, and grows while in use - wider on a wide screen
+     * and over the whole of a narrow one, where its results would not fit below it.
+     */
+    public readonly isExpandable = input(false, { transform: booleanAttribute });
     public readonly showRecentResults = input(false, { transform: booleanAttribute });
     public readonly showNearbyResults = input(false, { transform: booleanAttribute });
     public readonly placeholder = input.required<string>();
@@ -48,7 +56,7 @@ export class SearchComponent {
 
     public readonly isExpanded = signal(false);
 
-    public readonly isFullScreen = computed(() => this.isFullScreenOnMobile() && this.isExpanded());
+    public readonly isFullScreen = computed(() => this.isExpandable() && this.isExpanded());
 
     public readonly searchResults = signal<SearchResultsPointOfInterest[]>([]);
 
@@ -214,7 +222,7 @@ export class SearchComponent {
 
     public async search(isPrefix: boolean) {
         try {
-            const results = await this.searchResultsProvider.getResults(this.searchTerm(), isPrefix, this.isOverMap());
+            const results = await this.searchResultsProvider.getResults(this.searchTerm(), isPrefix, this.useMapCenter());
             if (results == null) {
                 // A stale response, a newer search superseded it - keep the currently displayed results
                 return;
@@ -259,9 +267,9 @@ export class SearchComponent {
         return this.resources.getResizedImageUrl(result.image, SearchComponent.NEARBY_IMAGE_SIZE);
     }
 
-    /** How far a result is from the map center the search is biased to, or null when there is no map */
+    /** How far a result is from the map center the search is biased to, or null when the search does not use it */
     public getDistanceFromMapCenter(result: SearchResultsPointOfInterest): number | null {
-        if (!this.isOverMap() || result.location == null) {
+        if (!this.useMapCenter() || result.location == null) {
             return null;
         }
         const location = this.store.selectSnapshot((s: ApplicationState) => s.locationState);
