@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -59,32 +58,13 @@ public class ValhallaGatewayTests
 
     [TestMethod]
     [Ignore]
-    public void GetMapMatch_Legacy_ShouldGetGraphHopperCompatibleInstructions()
+    public void GetMapMatch_ShouldGetNormalizedInstructions()
     {
         var results = gateway.GetMapMatch(new MapMatchGatewayRequest
         {
             Points = GetTraceAlongARealRoute(gateway),
             Language = "he",
-            Profile = ProfileType.Car4WheelDrive,
-            Format = InstructionsFormat.Legacy
-        }).Result;
-        Assert.IsNotNull(results);
-        Assert.IsTrue(results.Geometry.Coordinates.Length > 2);
-        var instructions = results.Attributes["instructions"] as IList;
-        Assert.IsNotNull(instructions);
-        Assert.IsTrue(instructions.Count > 0);
-    }
-
-    [TestMethod]
-    [Ignore]
-    public void GetMapMatch_V2_ShouldGetNormalizedInstructions()
-    {
-        var results = gateway.GetMapMatch(new MapMatchGatewayRequest
-        {
-            Points = GetTraceAlongARealRoute(gateway),
-            Language = "he",
-            Profile = ProfileType.Car4WheelDrive,
-            Format = InstructionsFormat.V2
+            Profile = ProfileType.Car4WheelDrive
         }).Result;
         Assert.IsNotNull(results);
         var instructions = results.Attributes["instructions"] as List<RouteInstruction>;

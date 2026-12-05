@@ -27,7 +27,6 @@
 	},
 	"packageClassList": [
 		"KeepAwakePlugin",
-		"ScreenBrightnessPlugin",
 		"FirebaseAnalyticsPlugin",
 		"AppPlugin",
 		"CAPCameraPlugin",
@@ -38,6 +37,7 @@
 		"AppUpdatePlugin",
 		"MailComposerPlugin",
 		"BackgroundGeolocation",
+		"CapgoBrightnessPlugin",
 		"CapgoCompassPlugin",
 		"CapacitorDownloaderLifecycle",
 		"CapacitorDownloaderPlugin",

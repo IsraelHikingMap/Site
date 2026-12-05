@@ -180,31 +180,6 @@ class ValhallaDirectionsOptions
     public string Units { get; set; }
 }
 
-/// <summary>
-/// GraphHopper-compatible instruction, kept so already-shipped clients (Android Auto / CarPlay) that
-/// read the GraphHopper shape keep working after the routing engine was switched to Valhalla.
-/// </summary>
-class GraphHopperCompatibleInstruction
-{
-    [JsonPropertyName("text")]
-    public string Text { get; set; }
-
-    [JsonPropertyName("distance")]
-    public double Distance { get; set; } // In meters
-
-    [JsonPropertyName("sign")]
-    public int Sign { get; set; }
-
-    [JsonPropertyName("interval")]
-    public int[] Interval { get; set; }
-
-    [JsonPropertyName("exit_number")]
-    public int? ExitNumber { get; set; }
-
-    [JsonPropertyName("turn_angle")]
-    public double? TurnAngle { get; set; }
-}
-
 public class ValhallaGateway(IHttpClientFactory httpClientFactory,
     IOptions<ConfigurationData> options,
     ILogger logger) : IRoutingGateway, IInitializable
@@ -312,7 +287,7 @@ public class ValhallaGateway(IHttpClientFactory httpClientFactory,
             }
             var leg = result.Trip.Legs[0];
             var coordinates = DecodePolyline6(leg.Shape).Select(p => new Coordinate(p.Lng, p.Lat)).ToArray();
-            var instructions = BuildInstructions(leg.Maneuvers ?? [], request.Format);
+            var instructions = (leg.Maneuvers ?? []).Select(ToRouteInstruction).ToList();
             var table = new AttributesTable { { "instructions", instructions } };
             return new Feature(new LineString(coordinates), table);
         }
@@ -361,28 +336,6 @@ public class ValhallaGateway(IHttpClientFactory httpClientFactory,
             : null;
     }
 
-    private static object BuildInstructions(List<ValhallaManeuver> maneuvers, InstructionsFormat format)
-    {
-        return format == InstructionsFormat.V2
-            ? maneuvers.Select(ToRouteInstruction).ToList()
-            : maneuvers.Select(ToGraphHopperCompatibleInstruction).ToList();
-    }
-
-    // HM TODO: remove this 1.10.2026
-    private static GraphHopperCompatibleInstruction ToGraphHopperCompatibleInstruction(ValhallaManeuver maneuver)
-    {
-        return new GraphHopperCompatibleInstruction
-        {
-            Text = maneuver.Instruction,
-            Distance = maneuver.Length * 1000, // km -> m
-            Sign = ToGraphHopperSign(maneuver.Type),
-            Interval = [maneuver.BeginShapeIndex, maneuver.EndShapeIndex],
-            ExitNumber = GetRoundaboutExitNumber(maneuver)
-            // TurnAngle is intentionally left null: Valhalla does not expose it, and the client only
-            // uses it for roundabout circulation direction, where null is the correct default here.
-        };
-    }
-
     private static RouteInstruction ToRouteInstruction(ValhallaManeuver maneuver)
     {
         return new RouteInstruction
@@ -410,37 +363,11 @@ public class ValhallaGateway(IHttpClientFactory httpClientFactory,
             : null;
     }
 
-    // GraphHopper instruction signs (see com.graphhopper.util.Instruction) - the legacy client contract.
-    private const int SignUTurnLeft = -8, SignKeepLeft = -7, SignTurnSharpLeft = -3, SignTurnLeft = -2,
-        SignTurnSlightLeft = -1, SignContinue = 0, SignTurnSlightRight = 1, SignTurnRight = 2,
-        SignTurnSharpRight = 3, SignFinish = 4, SignRoundabout = 6, SignKeepRight = 7, SignUTurnRight = 8;
-
     // Valhalla maneuver type 26 is "roundabout enter" (see valhalla proto DirectionsLeg.Maneuver.Type).
     private const int ValhallaRoundaboutEnter = 26;
 
     /// <summary>
-    /// Maps a Valhalla maneuver type to the closest GraphHopper sign. Types with no dedicated turn
-    /// (start/continue/becomes/straight ramps/roundabout-exit/unknown) collapse to "continue".
-    /// </summary>
-    private static int ToGraphHopperSign(int valhallaType) => valhallaType switch
-    {
-        4 or 5 or 6 => SignFinish,                          // destination
-        9 or 18 or 20 or 37 => SignTurnSlightRight,         // slight / ramp / exit / merge right
-        10 => SignTurnRight,
-        11 => SignTurnSharpRight,
-        12 => SignUTurnRight,
-        13 => SignUTurnLeft,
-        14 => SignTurnSharpLeft,
-        15 => SignTurnLeft,
-        16 or 19 or 21 or 38 => SignTurnSlightLeft,         // slight / ramp / exit / merge left
-        23 => SignKeepRight,                                // stay right
-        24 => SignKeepLeft,                                 // stay left
-        ValhallaRoundaboutEnter => SignRoundabout,
-        _ => SignContinue
-    };
-
-    /// <summary>
-    /// Maps a Valhalla maneuver type to a normalized, engine-agnostic maneuver kind for the V2 model.
+    /// Maps a Valhalla maneuver type to a normalized, engine-agnostic maneuver kind.
     /// </summary>
     private static ManeuverType ToManeuverType(int valhallaType) => valhallaType switch
     {

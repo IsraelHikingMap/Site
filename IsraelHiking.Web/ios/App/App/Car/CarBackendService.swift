@@ -98,6 +98,7 @@ final class CarBackendService {
         components.queryItems = [
             URLQueryItem(name: "type", value: routingType),
             URLQueryItem(name: "language", value: language),
+            // HM TODO: remove this parameter in 15.12.2026, the server ignores it once deployed
             URLQueryItem(name: "instructionsFormat", value: "v2")
         ]
         let body = pointsToMatch.map { ["lat": $0.latitude, "lng": $0.longitude] }

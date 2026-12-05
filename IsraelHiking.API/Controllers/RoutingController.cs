@@ -64,12 +64,11 @@ public class RoutingController(IRoutingGateway routingGateway) : ControllerBase
     /// <param name="points">The points of the track to match</param>
     /// <param name="type">The type of routing: "Hike", "Bike", "4WD", "None"</param>
     /// <param name="language">The language to use for the routing instructions</param>
-    /// <param name="instructionsFormat">The turn-by-turn instructions format: "v2" for the normalized model, otherwise the legacy GraphHopper-compatible shape</param>
     /// <returns>The matched route</returns>
     //POST /api/routing/?type=hike&language=he
     [HttpPost()]
     [ProducesResponseType(typeof(FeatureCollection), 200)]
-    public async Task<IActionResult> PostMapMatch([FromBody] List<LatLng> points, [FromQuery] string type, [FromQuery] string language, [FromQuery] string instructionsFormat = null)
+    public async Task<IActionResult> PostMapMatch([FromBody] List<LatLng> points, [FromQuery] string type, [FromQuery] string language)
     {
         var profile = ConvertProfile(type);
         if (points == null || points.Count < 2)
@@ -82,8 +81,6 @@ public class RoutingController(IRoutingGateway routingGateway) : ControllerBase
             Points = [.. points.Select(p => p.ToCoordinate())],
             Profile = profile,
             Language = language,
-            // HM TODO: remove this parameter in 1.10.2026
-            Format = instructionsFormat?.ToLowerInvariant() == "v2" ? InstructionsFormat.V2 : InstructionsFormat.Legacy,
         });
         feature.Attributes.AddOrUpdate("Name", $"Map match profile type: {profile}");
         feature.Attributes.AddOrUpdate("Creator", "Mapeak");
