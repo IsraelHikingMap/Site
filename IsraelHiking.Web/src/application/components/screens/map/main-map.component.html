@@ -1,0 +1,108 @@
+<ng-progress ngProgressHttp [ngStyle]="{'z-index':1500}"></ng-progress>
+<mat-toolbar [dir]="resources.direction" class="app-toolbar pointer-events-none fixed z-50 gap-2 bg-transparent! [--toolbar-side-gap:10px]!">
+    <div class="flex min-w-0 flex-grow items-center">
+        @if (isIFrame()) {
+        <div class="pointer-events-auto flex items-center gap-2 rounded-full bg-surface pe-4 shadow-md">
+            <img src="/content/logo-mark.png" alt="" width="48" height="48" class="h-10 w-10 shrink-0" />
+            <span>MAPEAK</span>
+        </div>
+        } @else {
+        <search class="pointer-events-auto block w-full md:max-w-sm"></search>
+        }
+    </div>
+    <main-menu class="pointer-events-auto flex shrink-0 items-center gap-1 rounded-full bg-surface p-1 shadow-md"></main-menu>
+</mat-toolbar>
+<div class="flex flex-row w-full h-dvh">
+  <mgl-map [zoom]="location.zoom" [center]="[location.longitude, location.latitude]" [mapStyle]="initialStyle"
+    (mapLoad)="mapLoaded($event)" (pitchEvt)="pitchChanged()" [doubleClickZoom]="false" [attributionControl]="false">
+    <layers [allowOffline]="true"></layers>
+    @if (!isIFrame()) {
+    <public-pois></public-pois>
+    }
+    <routes></routes>
+    @if (!isIFrame()) {
+    <recorded-route></recorded-route>
+    }
+    <map-overlay>
+      <div class="absolute inset-0 magrin-top-with-toolbar pb-safe px-safe" [dir]="resources.direction">
+        <div class="relative size-full">
+          <div class="absolute flex flex-col gap-2.5 pointer-events-none *:pointer-events-auto top-2.5 start-2.5 items-start">
+            @if (!isIFrame()) {
+            <drawing></drawing>
+            }
+          </div>
+          <div class="absolute flex flex-col gap-2.5 pointer-events-none *:pointer-events-auto top-2.5 end-2.5 items-end">
+            <zoom class="max-md:hidden"></zoom>
+            @if (isMobile() || !isIFrame()) {
+            <location></location>
+            }
+            @if (!isIFrame()) {
+            <layers-button></layers-button>
+            }
+          </div>
+          <div class="absolute flex flex-col gap-2.5 pointer-events-none *:pointer-events-auto bottom-2.5 start-2.5 items-start">
+            <center-me class="empty:hidden"></center-me>
+            <osm-attribution></osm-attribution>
+            @if (isNarrowScreen() && stats.isChartShown()) {
+            <scale-bar class="self-end"></scale-bar>
+            }
+            <route-statistics #stats class="empty:hidden"></route-statistics>
+          </div>
+          <div class="absolute flex flex-col gap-2.5 pointer-events-none *:pointer-events-auto bottom-2.5 end-2.5 items-end">
+            @if (!stats.isChartShown() || (!isNarrowScreen() && !stats.isExpanded())) {
+            @if (!isApp()) {
+            <mapeak-link></mapeak-link>
+            }
+            <scale-bar></scale-bar>
+            @if (!isIFrame()) {
+            <weather-button></weather-button>
+            }
+            }
+          </div>
+        </div>
+      </div>
+    </map-overlay>
+  </mgl-map>
+</div>
+<mat-sidenav-container class="main-map-sidenav-overlay" [dir]="resources.direction" [hasBackdrop]="false"
+  [autosize]="false">
+  <mat-sidenav [opened]="sidenavVisible() && !sheetViewName()" position="end" class="magrin-top-with-toolbar pb-safe px-safe" autoFocus="dialog">
+    @switch (sidenavViewName()) {
+    @case ('layers') {
+    @if (!isNarrowScreen()) {
+    <layers-sidebar></layers-sidebar>
+    }
+    }
+    @case ('public-poi') {
+    @if (!isNarrowScreen()) {
+    <public-poi-sidebar></public-poi-sidebar>
+    }
+    }
+    @case ('private-routes') {
+    <private-routes-sidebar></private-routes-sidebar>
+    }
+    @case ('weather') {
+    @if (!isNarrowScreen()) {
+    <weather-sidebar></weather-sidebar>
+    }
+    }
+    }
+  </mat-sidenav>
+</mat-sidenav-container>
+@switch (sheetViewName()) {
+@case ('public-poi') {
+<bottom-sheet [minimizable]="true" (closed)="closeSidebar()" [dir]="resources.direction">
+  <public-poi-sidebar></public-poi-sidebar>
+</bottom-sheet>
+}
+@case ('layers') {
+<bottom-sheet (closed)="closeSidebar()" [dir]="resources.direction">
+  <layers-sidebar></layers-sidebar>
+</bottom-sheet>
+}
+@case ('weather') {
+<bottom-sheet (closed)="closeSidebar()" [dir]="resources.direction">
+  <weather-sidebar></weather-sidebar>
+</bottom-sheet>
+}
+}

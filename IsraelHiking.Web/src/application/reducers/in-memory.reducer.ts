@@ -29,11 +29,6 @@ export class SetFileUrlAndBaseLayerAction {
     constructor(public readonly fileUrl: string, public readonly baseLayer: string) { }
 }
 
-export class SetSearchTermAction {
-    public static readonly type = "[In Memory] SetSearchTermAction";
-    constructor(public readonly searchTerm: string) { }
-}
-
 export class SetUrlAction {
     public static readonly type = "[In Memory] SetUrlAction";
     constructor(public readonly url: string) { }
@@ -103,14 +98,6 @@ export class InMemoryReducer {
         ctx.setState(produce(ctx.getState(), lastState => {
             lastState.fileUrl = action.fileUrl;
             lastState.baseLayer = action.baseLayer;
-            return lastState;
-        }));
-    }
-
-    @Action(SetSearchTermAction)
-    public setSearchTerm(ctx: StateContext<InMemoryState>, action: SetSearchTermAction) {
-        ctx.setState(produce(ctx.getState(), lastState => {
-            lastState.searchTerm = action.searchTerm;
             return lastState;
         }));
     }

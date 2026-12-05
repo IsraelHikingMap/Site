@@ -185,6 +185,23 @@ mat-form-field:has(mat-label) {
     @include mat.form-field-overrides((outlined-container-shape: 20px));
 }
 
+/* The field of a search is the pill itself, at the 48px height of the toolbar. The corner is half that height
+   rather than a "full" radius, since the outlined field also sizes its side padding from this value. The outline
+   only shows on focus, so at rest the pill matches the borderless menu pill next to it. */
+.search-input-container {
+    @include mat.form-field-density(-2);
+    @include mat.form-field-overrides((
+        outlined-container-shape: 24px,
+        outlined-outline-color: transparent,
+        outlined-hover-outline-color: transparent
+    ));
+
+    .mat-mdc-form-field-infix {
+        width: auto;
+        min-width: 0;
+    }
+}
+
 /* A toggled round button is filled with the brand tone, the way Material marks a selected icon button -
    an outline drawn around a circle reads as a focus ring. The surface is mixed in so a button floating
    over the map stays opaque. */
@@ -365,8 +382,24 @@ mat-form-field:has(mat-label) {
     padding-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
 }
 
+/* The header each screen lays out at its top. The side gap is a variable so the floating header over the map can
+   line its pills up with the map controls. */
+.app-toolbar {
+    --toolbar-side-gap: 16px;
+    top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    padding-left: calc(var(--toolbar-side-gap) + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+    padding-right: calc(var(--toolbar-side-gap) + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
+}
+
+/* The heights are the ones mat-toolbar takes on, so what sits below the header does not need to measure it. */
 .magrin-top-with-toolbar {
-    margin-top: calc(var(--app-toolbar-height, 56px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0)));
+    margin-top: calc(var(--mat-toolbar-standard-height, 64px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0)));
+}
+
+@media (max-width: 599px) {
+    .magrin-top-with-toolbar {
+        margin-top: calc(var(--mat-toolbar-mobile-height, 56px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0)));
+    }
 }
 
 mgl-map {

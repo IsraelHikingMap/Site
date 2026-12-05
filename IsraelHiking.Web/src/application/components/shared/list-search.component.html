@@ -1,0 +1,7 @@
+<div class="box-border flex h-12 w-full items-center rounded-full bg-surface text-on-surface shadow-md">
+<mat-form-field class="search-input-container w-full" subscriptSizing="dynamic">
+  <i matPrefix class="fa icon-search ms-3 me-3 opacity-60"></i>
+  <input type="text" matInput #searchInput class="control-container-item" [placeholder]="placeholder()"
+    [dir]="resources.getDirection(searchInput.value)" (input)="searchTermChange.emit(searchInput.value.trim())">
+</mat-form-field>
+</div>

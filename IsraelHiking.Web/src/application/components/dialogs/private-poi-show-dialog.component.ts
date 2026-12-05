@@ -8,7 +8,7 @@ import { MatDialog, MatDialogRef, MAT_DIALOG_DATA, MatDialogTitle, MatDialogClos
 import { Store } from "@ngxs/store";
 import type { Immutable } from "immer";
 
-import { CoordinatesComponent } from "../coordinates.component";
+import { CoordinatesComponent } from "../shared/coordinates.component";
 import { AddSimplePoiDialogComponent } from "./add-simple-poi-dialog.component";
 import { PrivatePoiEditDialogComponent } from "./private-poi-edit-dialog.component";
 import { AnalyticsDirective } from "../../directives/analytics.directive";

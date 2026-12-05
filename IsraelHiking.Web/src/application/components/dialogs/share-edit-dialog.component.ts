@@ -15,9 +15,9 @@ import { Store } from "@ngxs/store";
 import { Immutable } from "immer";
 import type { Map, StyleSpecification } from "maplibre-gl";
 
-import { LayersComponent } from "../map/layers.component";
+import { LayersComponent } from "../shared/map/layers.component";
 import { ShareShowDialogComponent } from "./share-show-dialog.component";
-import { RoutesPathComponent } from "../map/routes-path.component";
+import { RoutesPathComponent } from "../shared/map/routes-path.component";
 import { DistancePipe } from "../../pipes/distance.pipe";
 import { AnalyticsDirective } from "../../directives/analytics.directive";
 import { ResourcesService } from "../../services/resources.service";

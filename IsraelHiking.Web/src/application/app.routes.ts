@@ -15,57 +15,57 @@ export const routes: Route[] = [
     { path: "", redirectTo: environment.isCapacitor ? "/map" : "/about", pathMatch: "full", title: "Mapeak" },
     {
         path: "about",
-        loadComponent: () => import("./components/screens/landing.component").then(m => m.LandingComponent),
+        loadComponent: () => import("./components/screens/about/landing.component").then(m => m.LandingComponent),
         title: "Mapeak"
     },
     {
         path: "attribution",
-        loadComponent: () => import("./components/screens/attribution.component").then(m => m.AttributionComponent),
+        loadComponent: () => import("./components/screens/attribution/attribution.component").then(m => m.AttributionComponent),
         title: "Mapeak - Attribution"
     },
     {
         path: ":lang/faq",
-        loadComponent: () => import("./components/screens/faq.component").then(m => m.FaqComponent),
+        loadComponent: () => import("./components/screens/faq/faq.component").then(m => m.FaqComponent),
         title: "Mapeak - FAQ"
     },
     {
         path: "offline-management",
-        loadComponent: () => import("./components/screens/offline-management.component").then(m => m.OfflineManagementComponent),
+        loadComponent: () => import("./components/screens/offline-management/offline-management.component").then(m => m.OfflineManagementComponent),
         title: "Mapeak - Offline Management",
         resolve: { map: initializeMapResolver }
     },
     {
         path: "public-routes",
-        loadComponent: () => import("./components/screens/public-routes.component").then(m => m.PublicRoutesComponent),
+        loadComponent: () => import("./components/screens/public-routes/public-routes.component").then(m => m.PublicRoutesComponent),
         title: "Mapeak - Public Routes",
         resolve: { map: initializeMapResolver },
         children: [{ path: ":source/:id", children: [] }]
     },
     {
         path: "privacy-policy",
-        loadComponent: () => import("./components/screens/privacy-policy.component").then(m => m.PrivacyPolicyComponent),
+        loadComponent: () => import("./components/screens/privacy-policy/privacy-policy.component").then(m => m.PrivacyPolicyComponent),
         title: "Mapeak - Privacy Policy"
     },
     {
         path: "settings",
-        loadComponent: () => import("./components/screens/settings.component").then(m => m.SettingsComponent),
+        loadComponent: () => import("./components/screens/settings/settings.component").then(m => m.SettingsComponent),
         title: "Mapeak - Settings"
     },
     {
         path: "shares",
-        loadComponent: () => import("./components/screens/shares.component").then(m => m.SharesComponent),
+        loadComponent: () => import("./components/screens/shares/shares.component").then(m => m.SharesComponent),
         title: "Mapeak - Saved Routes",
         resolve: { map: initializeMapResolver }
     },
     {
         path: "traces",
-        loadComponent: () => import("./components/screens/traces.component").then(m => m.TracesComponent),
+        loadComponent: () => import("./components/screens/traces/traces.component").then(m => m.TracesComponent),
         title: "Mapeak - Traces",
         resolve: { map: initializeMapResolver }
     },
     {
         path: "**",
-        loadComponent: () => import("./components/map/main-map.component").then(m => m.MainMapComponent),
+        loadComponent: () => import("./components/screens/map/main-map.component").then(m => m.MainMapComponent),
         title: "Mapeak",
         resolve: { map: initializeMapResolver }
     }

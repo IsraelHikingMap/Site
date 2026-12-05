@@ -12,7 +12,7 @@ import { Share } from "@capacitor/share";
 import { Store } from "@ngxs/store";
 import type { Immutable } from "immer";
 
-import { CoordinatesComponent } from "../coordinates.component";
+import { CoordinatesComponent } from "../shared/coordinates.component";
 import { AddSimplePoiDialogComponent } from "./add-simple-poi-dialog.component";
 import { ImageCaptureDirective } from "../../directives/image-capture.directive";
 import { AnalyticsDirective } from "../../directives/analytics.directive";
