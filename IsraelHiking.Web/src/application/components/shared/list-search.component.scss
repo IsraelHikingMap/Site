@@ -1,0 +1,10 @@
+/* On a wide screen the search floats in the header above the list it filters, which takes a third of the screen
+   and at least 400px, and lines up with the edges of that list. */
+:host {
+    display: block;
+    width: 100%;
+
+    @media (width >= 48rem) {
+        width: calc(max(100vw / 3, 400px) - 2 * var(--toolbar-side-gap));
+    }
+}
