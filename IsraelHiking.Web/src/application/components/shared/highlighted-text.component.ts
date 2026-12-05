@@ -11,8 +11,7 @@ type TextPart = {
  */
 @Component({
     selector: "highlighted-text",
-    templateUrl: "./highlighted-text.component.html",
-    styleUrls: ["./highlighted-text.component.scss"]
+    templateUrl: "./highlighted-text.component.html"
 })
 export class HighlightedTextComponent {
     public readonly text = input<string>("");
