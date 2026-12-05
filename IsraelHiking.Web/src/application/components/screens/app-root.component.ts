@@ -5,7 +5,6 @@ import { Store } from "@ngxs/store";
 
 import { MainMenuComponent } from "../main-menu.component";
 import { SearchComponent } from "../search.component";
-import { WeatherButtonComponent } from "../weather-button.component";
 import { ResourcesService } from "../../services/resources.service";
 import { RunningContextService } from "../../services/running-context.service";
 import { RouteStrings } from "../../services/hash.service";
@@ -15,7 +14,7 @@ import type { ApplicationState } from "../../models";
     selector: "app-root",
     templateUrl: "./app-root.component.html",
     styleUrls: ["./app-root.component.scss"],
-    imports: [MatToolbar, RouterLink, RouterOutlet, MainMenuComponent, SearchComponent, WeatherButtonComponent]
+    imports: [MatToolbar, RouterLink, RouterOutlet, MainMenuComponent, SearchComponent]
 })
 export class AppRootComponent {
     public readonly isScrolled = signal(false);
@@ -44,14 +43,6 @@ export class AppRootComponent {
         return !this.isHome() &&
             ![RouteStrings.ROUTE_SETTINGS, "/attribution", "/privacy-policy"].some(r => path.startsWith(r)) &&
             !path.endsWith("/faq");
-    });
-
-    /** The weather forecast is of the map center, which only the plan and explore screen is about */
-    public readonly isWeatherShown = computed(() => {
-        const path = (this.currentUrl() ?? "").split("?")[0];
-        return this.isSearchShown() &&
-            ![RouteStrings.ROUTE_PUBLIC_ROUTES, RouteStrings.ROUTE_SHARES, RouteStrings.ROUTE_TRACES, RouteStrings.ROUTE_OFFLINE_MANAGEMENT]
-                .some(r => path.startsWith(r));
     });
 
     /**

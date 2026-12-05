@@ -94,7 +94,7 @@ export class WeatherSidebarComponent {
             iconUrl: this.weatherService.getIconUrl(day.condition),
             low: this.weatherService.formatTemperature(day.temperatureMin),
             high: this.weatherService.formatTemperature(day.temperatureMax),
-            timeline: this.getTimeline(this.getSegments(day.date, forecast)),
+            timeline: this.getTimeline(this.getSegments(day, forecast)),
             hours: day.periods.map(period => ({
                 key: period.start,
                 time: time.format(new Date(period.start)),
@@ -108,19 +108,17 @@ export class WeatherSidebarComponent {
     }
 
     /**
-     * The segments of the same weather in a day, such as "2026-12-05", in hours since its midnight. All the periods are
-     * looked at, as a period of several hours that starts in the evening covers the first hours of the next day as well.
+     * The segments of the same weather in a day, in hours since its midnight, drawn from the day's own periods - the
+     * ones listed under it. A period of several hours stands for the hours around it, so the first one also covers the
+     * hours before it when they are fewer than its own, which keeps a day of six hour periods full from midnight.
      */
-    private getSegments(date: string, forecast: WeatherForecast): TimelineSegment[] {
-        const midnight = new Date(`${date}T00:00`).getTime();
+    private getSegments(day: WeatherForecastDay, forecast: WeatherForecast): TimelineSegment[] {
+        const midnight = new Date(`${day.date}T00:00`).getTime();
         const segments: TimelineSegment[] = [];
-        for (const period of forecast.days.flatMap(forecastDay => forecastDay.periods)) {
+        for (const period of day.periods) {
             const periodStart = (new Date(period.start).getTime() - midnight) / HOUR_MILLISECONDS;
-            const start = Math.max(periodStart, 0);
+            const start = segments.length === 0 && periodStart < period.hours ? 0 : periodStart;
             const end = Math.min(periodStart + period.hours, 24);
-            if (end <= start) {
-                continue;
-            }
             const color = this.getColor(period, forecast);
             const last = segments[segments.length - 1];
             if (last?.color === color && last.end === start) {
@@ -150,26 +148,27 @@ export class WeatherSidebarComponent {
     }
 
     /**
-     * The color of a condition on the timeline, taken from the weather icons - the yellow of the sun, paler when it is
-     * partly cloudy, the grey of the clouds and the blues of the rain and the snow. A night without rain is dark.
+     * The color of a condition on the timeline, a softened shade of the weather icons - the yellow of the sun, paler when
+     * it is partly cloudy, the grey of the clouds and the blues of the rain and the snow. A night without rain is a
+     * muted slate, dark enough to tell from the clouds.
      */
     private getColor(period: WeatherForecastPeriod, forecast: WeatherForecast): string {
         switch (period.condition) {
             case "clear":
             case "partly-cloudy":
                 if (!this.weatherService.isDaytime(period, forecast)) {
-                    return "#3c4650";
+                    return "#7b8794";
                 }
-                return period.condition === "clear" ? "#ffce47" : "#ffe08a";
+                return period.condition === "clear" ? "#ffd666" : "#ffe9a8";
             case "cloudy":
             case "fog":
-                return "#b2b2b2";
+                return "#c9c9c9";
             case "light-snow":
             case "snow":
             case "heavy-snow":
-                return "#47c0e3";
+                return "#93d4ee";
             default:
-                return "#0062bf";
+                return "#6fa3dc";
         }
     }
 }
