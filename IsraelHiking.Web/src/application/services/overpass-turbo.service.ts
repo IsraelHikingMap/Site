@@ -44,7 +44,7 @@ export class OverpassTurboService {
         if (type === "relation") {
             await this.handleNestedRelations(id, content, new Set<string>());
         }
-        return await this.processFeature(content);
+        return await this.processFeature(content, `${type}/${id}`);
     }
 
     /**
@@ -88,7 +88,11 @@ export class OverpassTurboService {
         return osmtogeojson(content, { completeFeature: true, excludeWay: false }) as GeoJSON.FeatureCollection;
     }
 
-    private async processFeature(content: Record<string, unknown>): Promise<GeoJSON.Feature> {
+    /**
+     * The response has a feature of each member with tags of its own as well, such as the label node of a boundary,
+     * so the feature of the element that was asked for is the one returned, and the first one only when it is not there.
+     */
+    private async processFeature(content: Record<string, unknown>, featureId?: string): Promise<GeoJSON.Feature> {
         const geojson = await this.toGeoJson(content);
         if (geojson.features.length === 1 && geojson.features[0].geometry.type !== "MultiLineString") {
             return geojson.features[0];
@@ -97,22 +101,23 @@ export class OverpassTurboService {
             geojson.features[0].geometry = SpatialHelper.mergeLines(geojson.features[0].geometry.coordinates.map(l => ({ type: "LineString", coordinates: l })));
             return geojson.features[0];
         }
+        const feature = geojson.features.find(f => f.id === featureId) ?? geojson.features[0];
         let hasPolygon = false;
         const allLines = geojson.features.reduce((acc, f) => {
             if (f.geometry.type === "MultiLineString") {
                 acc.push(...f.geometry.coordinates);
             } else if (f.geometry.type === "LineString") {
                 acc.push(f.geometry.coordinates);
-            } else if (f.geometry.type === "Polygon") {
+            } else if (f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon") {
                 hasPolygon = true;
             }
             return acc;
         }, [] as GeoJSON.Position[][]);
         if (allLines.length === 0 || hasPolygon) {
-            return geojson.features[0];
+            return feature;
         }
-        geojson.features[0].geometry = SpatialHelper.mergeLines(allLines.map(l => ({ type: "LineString", coordinates: l })));
-        return geojson.features[0];
+        feature.geometry = SpatialHelper.mergeLines(allLines.map(l => ({ type: "LineString", coordinates: l })));
+        return feature;
     }
 
     public async getLongWay(id: string, name: string, isWaterway: boolean, isMtbRoute: boolean): Promise<GeoJSON.Feature> {
