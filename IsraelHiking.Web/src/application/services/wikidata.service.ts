@@ -66,12 +66,13 @@ export class WikidataService implements ImageAttributionProvider {
 
     /**
      * Picks the language of the Wikipedia article to read the point from - the requested language, then
-     * English, then any language the item has an article in.
+     * English, then any language the item has an article in. Cebuano articles are skipped since they are
+     * mostly bot generated, with little information and often mistakes.
      */
     private getArticleLanguage(wikidata: WikiDataPage, language: string): string {
         const articleLanguages = Object.keys(wikidata.sitelinks)
             .map(key => key.match(/^([a-z]{2,3})wiki$/)?.[1])
-            .filter(articleLanguage => articleLanguage != null);
+            .filter(articleLanguage => articleLanguage != null && articleLanguage !== "ceb");
         return [language, "en"].find(preferred => articleLanguages.includes(preferred)) ?? articleLanguages[0] ?? language;
     }
 
