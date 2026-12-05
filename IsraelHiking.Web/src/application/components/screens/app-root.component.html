@@ -8,9 +8,6 @@
         } @else if (isSearchShown()) {
         <search #search [isCollapsible]="true" class="pointer-events-auto block min-w-0 md:w-full md:max-w-sm"
             [class.w-full]="!search.isCollapsed()"></search>
-        @if (isWeatherShown()) {
-        <weather-button class="pointer-events-auto ms-2 shrink-0" [class.max-md:hidden]="!search.isCollapsed()"></weather-button>
-        }
         } @else {
         <a routerLink="/" class="flex items-center gap-2 overflow-hidden text-current no-underline">
             <img src="/content/logo-mark.png" alt="Mapeak" width="40" height="40"
