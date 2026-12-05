@@ -20,4 +20,6 @@ public class SearchResultsPointOfInterest
     public LatLng Location { get; set; }
     [JsonPropertyName("hasExtraData")]
     public bool HasExtraData { get; set; }
+    [JsonPropertyName("image")]
+    public string Image { get; set; }
 }

@@ -1,12 +1,15 @@
-<mat-toolbar #toolbar [dir]="resources.direction" class="toolbar fixed z-50 gap-2" [class]="toolbarClass()">
+<mat-toolbar #toolbar [dir]="resources.direction" class="toolbar group fixed z-50 gap-2" [class]="toolbarClass()">
     <div class="flex min-w-0 flex-grow items-center">
         @if (isIFrame()) {
         <div class="pointer-events-auto flex items-center gap-2 rounded-full bg-surface pe-4 shadow-md">
             <img src="/content/logo-mark.png" alt="" width="48" height="48" class="h-10 w-10 shrink-0" />
             <span>MAPEAK</span>
         </div>
+        } @else if (isListSearchShown()) {
+        <list-search class="pointer-events-auto block w-full md:max-w-sm" [placeholder]="getListSearchPlaceholder()"></list-search>
         } @else if (isSearchShown()) {
-        <search class="pointer-events-auto block w-full md:max-w-sm"></search>
+        <search #search [screen]="isExploreShown() ? 'explore' : 'plan'" class="pointer-events-auto block w-full md:transition-[max-width] md:duration-200"
+            [class.md:max-w-sm]="!search.isExpanded()" [class.md:max-w-lg]="search.isExpanded()"></search>
         } @else {
         <a routerLink="/" class="flex items-center gap-2 overflow-hidden text-current no-underline">
             <img src="/content/logo-mark.png" alt="Mapeak" width="40" height="40"
@@ -15,7 +18,7 @@
         </a>
         }
     </div>
-    <div class="flex shrink-0 items-center"
+    <div class="flex shrink-0 items-center max-md:group-has-[.search-expanded]:hidden"
         [class]="isFloating() ? 'pointer-events-auto rounded-full bg-surface p-1 shadow-md' : ''">
         <main-menu class="flex items-center gap-1"></main-menu>
     </div>

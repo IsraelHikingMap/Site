@@ -1,4 +1,4 @@
-import type { ActivityType, UserInfo } from "..";
+import type { ActivityType, SearchResultsPointOfInterest, UserInfo } from "..";
 
 export type DeviceProviderId = "wahoo" | "garmin";
 
@@ -20,4 +20,6 @@ export type UserState = {
     connectedDeviceProviders: Partial<Record<DeviceProviderId, DeviceProviderConnection>>;
     /** The providers the user chose not to see in the menus that send a route */
     hiddenDeviceProviders: DeviceProviderId[];
+    /** The search results the user picked last, latest first, offered again before anything is typed */
+    recentSearchResults: SearchResultsPointOfInterest[];
 };

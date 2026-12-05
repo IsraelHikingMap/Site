@@ -10,6 +10,7 @@ export type SearchResultsPointOfInterest = {
     source: string;
     id: string;
     hasExtraData: boolean;
+    image: string;
 };
 
 export type UpdateablePublicPointData = {

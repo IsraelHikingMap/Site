@@ -3,7 +3,9 @@ import { Injectable } from "@angular/core";
 import { produce } from "immer";
 
 import { initialState } from "./initial-state";
-import type { ActivityType, DeviceProviderId, DeviceProviderConnection, UserInfo, UserState } from "../models";
+import type { ActivityType, DeviceProviderId, DeviceProviderConnection, SearchResultsPointOfInterest, UserInfo, UserState } from "../models";
+
+const MAX_RECENT_SEARCH_RESULTS = 5;
 
 export class SetUserInfoAction {
     public static readonly type = "[User] SetUserInfoAction";
@@ -38,6 +40,11 @@ export class SetAgreeToTermsAction {
 export class SetActivityTypeAction {
     public static readonly type = "[User] SetActivityTypeAction";
     constructor(public readonly activityType: ActivityType) { }
+}
+
+export class AddRecentSearchResultAction {
+    public static readonly type = "[User] AddRecentSearchResultAction";
+    constructor(public readonly searchResult: SearchResultsPointOfInterest) { }
 }
 
 @State<UserState>({
@@ -93,6 +100,17 @@ export class UserInfoReducer {
         ctx.setState(produce(ctx.getState(), lastState => {
             lastState.connectedDeviceProviders ??= {};
             delete lastState.connectedDeviceProviders[action.providerId];
+            return lastState;
+        }));
+    }
+
+    /** Moves a result that was picked before to the top rather than listing it twice */
+    @Action(AddRecentSearchResultAction)
+    public addRecentSearchResult(ctx: StateContext<UserState>, action: AddRecentSearchResultAction) {
+        ctx.setState(produce(ctx.getState(), lastState => {
+            const others = (lastState.recentSearchResults ?? [])
+                .filter(r => r.source !== action.searchResult.source || r.id !== action.searchResult.id);
+            lastState.recentSearchResults = [action.searchResult, ...others].slice(0, MAX_RECENT_SEARCH_RESULTS);
             return lastState;
         }));
     }
