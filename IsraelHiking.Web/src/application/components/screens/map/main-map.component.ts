@@ -5,6 +5,7 @@ import { MatSidenavContainer, MatSidenav } from "@angular/material/sidenav";
 import { MapComponent } from "@maplibre/ngx-maplibre-gl";
 import { NgProgressbar } from "ngx-progressbar";
 import { NgProgressHttp } from "ngx-progressbar/http";
+import { Router } from "@angular/router";
 import { Store } from "@ngxs/store";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { map } from "rxjs";
@@ -15,7 +16,7 @@ import { RoutesComponent } from "./routes.component";
 import { MapOverlayComponent } from "../../shared/map/map-overlay.component";
 import { ScaleBarComponent } from "./scale-bar.component";
 import { RecordedRouteComponent } from "./recorded-route.component";
-import { SearchComponent } from "../../shared/search.component";
+import { SearchComponent } from "../../shared/search/search.component";
 import { MainMenuComponent } from "../../shared/main-menu.component";
 import { ZoomComponent } from "../../shared/zoom.component";
 import { LocationComponent } from "./location.component";
@@ -42,7 +43,8 @@ import { isTypingInTextField, isMapPopupOpen, SHORTCUT_ANALYTICS_CATEGORY } from
 import { AnalyticsService } from "../../../services/analytics.service";
 import { MatDialog } from "@angular/material/dialog";
 import { MatToolbar } from "@angular/material/toolbar";
-import type { ApplicationState, LocationState } from "../../../models";
+import { RouteStrings } from "../../../services/hash.service";
+import type { ApplicationState, LocationState, SearchResultsPointOfInterest } from "../../../models";
 
 @Component({
     selector: "main-map",
@@ -73,6 +75,7 @@ export class MainMapComponent {
     private readonly defaultStyleService = inject(DefaultStyleService);
     private readonly sidebarService = inject(SidebarService);
     private readonly store = inject(Store);
+    private readonly router = inject(Router);
     private readonly destroyRef = inject(DestroyRef);
     private readonly analyticsService = inject(AnalyticsService);
     private readonly matDialog = inject(MatDialog);
@@ -135,6 +138,10 @@ export class MainMapComponent {
 
     public isMobile() {
         return this.runningContextService.isMobile;
+    }
+
+    public openSearchResult(result: SearchResultsPointOfInterest) {
+        this.router.navigate([RouteStrings.ROUTE_POI, result.source, result.id]);
     }
 
     public isIFrame() {

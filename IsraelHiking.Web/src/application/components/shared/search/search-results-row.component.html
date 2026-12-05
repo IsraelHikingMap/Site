@@ -1,0 +1,31 @@
+<div class="flex items-center gap-3 py-1">
+    @if (isRecent()) {
+    <i class="fa icon-clock-o w-10 shrink-0 text-center text-lg opacity-60"></i>
+    } @else {
+    <span class="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg">
+        @if (result().hasExtraData) {
+        <span class="has-extra-data" [style.background]="iconColor()"></span>
+        }
+        <i class="fa text-xl" [ngClass]="result().icon" [style.color]="iconColor()"></i>
+        @if (thumbnailUrl() && (loadThumbnail() || isThumbnailLoaded())) {
+        <img [src]="thumbnailUrl()" alt="" loading="lazy" decoding="async" fetchpriority="low"
+            class="absolute inset-0 size-full object-cover transition-opacity duration-200"
+            [class.opacity-0]="!isThumbnailLoaded()" (load)="isThumbnailLoaded.set(true)" />
+        }
+    </span>
+    }
+    <span class="flex min-w-0 flex-col">
+        <highlighted-text [text]="lines().title" [searchTerm]="searchTerm()"></highlighted-text>
+        @if (lines().subtitle || distance() !== null) {
+        <span class="text-sm opacity-70">
+            @if (distance() !== null) {
+            <span class="whitespace-nowrap">{{distance() | distance}}</span>
+            }
+            @if (lines().subtitle && distance() !== null) {
+            <span> · </span>
+            }
+            {{lines().subtitle}}
+        </span>
+        }
+    </span>
+</div>

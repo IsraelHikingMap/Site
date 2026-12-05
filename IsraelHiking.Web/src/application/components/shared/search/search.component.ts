@@ -1,5 +1,4 @@
-import { Component, HostListener, ViewEncapsulation, ElementRef, DestroyRef, inject, input, viewChild, viewChildren, signal, computed, afterNextRender, DOCUMENT } from "@angular/core";
-import { Router } from "@angular/router";
+import { Component, HostListener, ViewEncapsulation, ElementRef, DestroyRef, booleanAttribute, inject, input, output, viewChild, viewChildren, signal, computed, afterNextRender, DOCUMENT } from "@angular/core";
 import { NgClass } from "@angular/common";
 import { Dir } from "@angular/cdk/bidi";
 import { MatFormField, MatPrefix, MatSuffix } from "@angular/material/form-field";
@@ -11,18 +10,16 @@ import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { debounceTime, filter, tap, distinctUntilChanged, share } from "rxjs/operators";
 import { Store } from "@ngxs/store";
 
-import { HighlightedTextComponent } from "./highlighted-text.component";
-import { DistancePipe } from "../../pipes/distance.pipe";
-import { ResourcesService } from "../../services/resources.service";
-import { RouteStrings } from "../../services/hash.service";
-import { ToastService } from "../../services/toast.service";
-import { SearchResultsProvider } from "../../services/search-results.provider";
-import { SpatialHelper } from "../../services/spatial.helper";
-import { isTypingInTextField, isCtrlOrMeta, SHORTCUT_ANALYTICS_CATEGORY } from "../../services/keyboard-shortcuts";
-import { AnalyticsService } from "../../services/analytics.service";
-import { SetPublicRoutesSearchResultAction } from "../../reducers/in-memory.reducer";
-import { AddRecentSearchResultAction } from "../../reducers/user.reducer";
-import type { ApplicationState, SearchResultsPointOfInterest } from "../../models";
+import { SearchResultsRowComponent } from "./search-results-row.component";
+import { SearchResultsCardComponent } from "./search-results-card.component";
+import { ResourcesService } from "../../../services/resources.service";
+import { ToastService } from "../../../services/toast.service";
+import { SearchResultsProvider } from "../../../services/search-results.provider";
+import { SpatialHelper } from "../../../services/spatial.helper";
+import { isTypingInTextField, isCtrlOrMeta, SHORTCUT_ANALYTICS_CATEGORY } from "../../../services/keyboard-shortcuts";
+import { AnalyticsService } from "../../../services/analytics.service";
+import { AddRecentSearchResultAction } from "../../../reducers/user.reducer";
+import type { ApplicationState, SearchResultsPointOfInterest } from "../../../models";
 
 @Component({
     selector: "search",
@@ -30,34 +27,32 @@ import type { ApplicationState, SearchResultsPointOfInterest } from "../../model
     styleUrls: ["./search.component.scss"],
     encapsulation: ViewEncapsulation.None,
     imports: [NgClass, Dir, MatFormField, MatPrefix, MatSuffix, MatInput, FormsModule, MatAutocompleteTrigger, MatAutocomplete,
-        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, DistancePipe, HighlightedTextComponent]
+        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, SearchResultsRowComponent, SearchResultsCardComponent]
 })
 export class SearchComponent {
 
-    /** Three times the size a row shows it at, for a sharp image on a dense screen */
-    private static readonly ROW_THUMBNAIL_SIZE = 120;
-
     /** About twice the size a nearby card shows it at, and one of the sizes Wikimedia keeps ready */
-    private static readonly CARD_THUMBNAIL_SIZE = 250;
+    private static readonly NEARBY_IMAGE_SIZE = 250;
 
-    /**
-     * Plan offers the places nearby before anything is typed and opens the picked one. Explore leaves the places
-     * nearby to its list of routes and moves that list to the picked place. The landing page has no map to search
-     * around, and is the only one not in the toolbar.
-     */
-    public readonly screen = input.required<"plan" | "explore" | "landing">();
+    /** A search over a map looks for places around the map center and shows how far each one is */
+    public readonly isOverMap = input(false, { transform: booleanAttribute });
+
+    /** While in use, the search covers the screen on a narrow one rather than dropping its results down */
+    public readonly isFullScreenOnMobile = input(false, { transform: booleanAttribute });
+    public readonly showRecentResults = input(false, { transform: booleanAttribute });
+    public readonly showNearbyResults = input(false, { transform: booleanAttribute });
+    public readonly placeholder = input.required<string>();
+
+    /** What is done with the picked place is up to the screen, such as opening it or moving its list there */
+    public readonly resultSelected = output<SearchResultsPointOfInterest>();
 
     public readonly isExpanded = signal(false);
 
-    /** The toolbar search while in use, which on a narrow screen covers the map and the menu */
-    public readonly isExpandedInToolbar = computed(() => this.screen() !== "landing" && this.isExpanded());
+    public readonly isFullScreen = computed(() => this.isFullScreenOnMobile() && this.isExpanded());
 
     public readonly searchResults = signal<SearchResultsPointOfInterest[]>([]);
 
-    /**
-     * Thumbnails start loading only for these, once typing stopped, so that typing does not fire a burst of image
-     * requests on every keystroke, see {@link loadedThumbnails}.
-     */
+    /** Thumbnails start loading only for these, once typing stopped, see {@link SearchResultsRowComponent.loadThumbnail} */
     public readonly areFullTermResults = signal(false);
 
     public readonly searchTerm = signal("");
@@ -76,13 +71,6 @@ export class SearchComponent {
      */
     private nearbyCandidates: SearchResultsPointOfInterest[] = [];
 
-    /**
-     * The thumbnails that arrived. A thumbnail covers its icon only once it is here, so a slow network shows the
-     * icon rather than an empty frame, and a result that is still there after the next keystroke keeps its
-     * thumbnail although the results of a prefix load none, see {@link areFullTermResults}.
-     */
-    public readonly loadedThumbnails = signal<ReadonlySet<string>>(new Set());
-
     private selectedSearchResults: SearchResultsPointOfInterest = null;
     public readonly searchFrom = new FormControl<string | SearchResultsPointOfInterest>("");
 
@@ -95,13 +83,13 @@ export class SearchComponent {
     public readonly resources = inject(ResourcesService);
     private readonly searchResultsProvider = inject(SearchResultsProvider);
     private readonly toastService = inject(ToastService);
-    private readonly router = inject(Router);
     private readonly store = inject(Store);
     private readonly document = inject(DOCUMENT);
     private readonly analyticsService = inject(AnalyticsService);
     private readonly destroyRef = inject(DestroyRef);
 
-    public readonly recentResults = this.store.selectSignal((s: ApplicationState) => s.userState.recentSearchResults);
+    private readonly storedRecentResults = this.store.selectSignal((s: ApplicationState) => s.userState.recentSearchResults);
+    public readonly recentResults = computed(() => this.showRecentResults() ? this.storedRecentResults() : []);
 
     constructor() {
         this.configureInputFormControl(this.searchFrom);
@@ -226,7 +214,7 @@ export class SearchComponent {
 
     public async search(isPrefix: boolean) {
         try {
-            const results = await this.searchResultsProvider.getResults(this.searchTerm(), isPrefix, this.shouldUseMapCenter());
+            const results = await this.searchResultsProvider.getResults(this.searchTerm(), isPrefix, this.isOverMap());
             if (results == null) {
                 // A stale response, a newer search superseded it - keep the currently displayed results
                 return;
@@ -245,19 +233,6 @@ export class SearchComponent {
     public displayResults(results: SearchResultsPointOfInterest) {
         return results ? results.displayName : "";
     }
-    /**
-     * Return the icon color for the given search result.
-     * In case the icon color is black (like in coordinate results, caves, etc.) 
-     * return the theme's on-surface color instead.
-     * @param result 
-     * @returns 
-     */
-    public getIconColor(result: SearchResultsPointOfInterest): string {
-        const color = result.iconColor;
-        return color === "black" || color === "#000000" || color === "#000"
-            ? "var(--mat-sys-on-surface)"
-            : color;
-    }
 
     /**
      * Shows each nearby place only once its image arrived, so a slow network never shows an empty frame, and a
@@ -265,7 +240,7 @@ export class SearchComponent {
      * where they are.
      */
     public showNearbyResultsOnceTheirImagesLoad() {
-        const candidates = this.screen() === "plan" ? this.searchResultsProvider.getNearbyResults() : [];
+        const candidates = this.showNearbyResults() ? this.searchResultsProvider.getNearbyResults() : [];
         this.nearbyCandidates = candidates;
         this.nearbyResults.set([]);
         for (const candidate of candidates) {
@@ -276,50 +251,21 @@ export class SearchComponent {
                     this.nearbyResults.update(results => [...results, candidate]);
                 }
             };
-            image.src = this.getCardThumbnailUrl(candidate);
+            image.src = this.getNearbyImageUrl(candidate);
         }
     }
 
-    public getRowThumbnailUrl(result: SearchResultsPointOfInterest): string | null {
-        return this.resources.canResizeImage(result.image) ? this.resources.getResizedImageUrl(result.image, SearchComponent.ROW_THUMBNAIL_SIZE) : null;
+    public getNearbyImageUrl(result: SearchResultsPointOfInterest): string {
+        return this.resources.getResizedImageUrl(result.image, SearchComponent.NEARBY_IMAGE_SIZE);
     }
 
-    public getCardThumbnailUrl(result: SearchResultsPointOfInterest): string {
-        return this.resources.getResizedImageUrl(result.image, SearchComponent.CARD_THUMBNAIL_SIZE);
-    }
-
-    public onThumbnailLoad(thumbnailUrl: string) {
-        this.loadedThumbnails.update(urls => new Set(urls).add(thumbnailUrl));
-    }
-
-    /**
-     * Splits the display name, which the server builds as "Title, Container, Country", into the title and the
-     * place it is in, to be shown on two lines. Any other display name, such as the typed text of a coordinates
-     * result, is the title as a whole.
-     */
-    public getTitleAndSubtitle(result: SearchResultsPointOfInterest): { title: string, subtitle: string } {
-        const titlePrefix = result.title + ", ";
-        return result.displayName.startsWith(titlePrefix)
-            ? { title: result.title, subtitle: result.displayName.substring(titlePrefix.length) }
-            : { title: result.displayName, subtitle: "" };
-    }
-
-    /** How far a result is from the map center the search is biased to, or null when no map is shown */
+    /** How far a result is from the map center the search is biased to, or null when there is no map */
     public getDistanceFromMapCenter(result: SearchResultsPointOfInterest): number | null {
-        if (!this.shouldUseMapCenter() || result.location == null) {
+        if (!this.isOverMap() || result.location == null) {
             return null;
         }
         const location = this.store.selectSnapshot((s: ApplicationState) => s.locationState);
         return SpatialHelper.getDistanceInMeters({ lat: location.latitude, lng: location.longitude }, result.location);
-    }
-
-    public moveToResults(searchResults: SearchResultsPointOfInterest) {
-        if (this.screen() === "explore") {
-            this.store.dispatch(new SetPublicRoutesSearchResultAction(searchResults));
-            return;
-        }
-
-        this.router.navigate([RouteStrings.ROUTE_POI, searchResults.source, searchResults.id]);
     }
 
     /**
@@ -333,7 +279,7 @@ export class SearchComponent {
         // Material focuses the input back right after a result is picked, blurring it once that is
         // done hides the mobile keyboard
         setTimeout(() => this.searchFromInput()?.nativeElement.blur());
-        this.moveToResults(searchResult);
+        this.resultSelected.emit(searchResult);
     }
 
     @HostListener("window:keydown", ["$event"])
@@ -386,16 +332,5 @@ export class SearchComponent {
         }
         this.selectFirstSearchResults = true;
         return "Search enter";
-    }
-
-    /** 
-     * Use map center only when the map is visible
-     */
-    private shouldUseMapCenter(): boolean {
-        return this.screen() !== "landing";
-    }
-
-    public placeholder() {
-        return this.screen() === "landing" ? this.resources.searchLandingPlaceHolder : this.resources.searchPlaceHolder;
     }
 }

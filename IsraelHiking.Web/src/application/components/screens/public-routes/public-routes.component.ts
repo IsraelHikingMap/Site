@@ -8,7 +8,7 @@ import { Store } from "@ngxs/store";
 import { FormsModule } from "@angular/forms";
 import { MatButtonToggle, MatButtonToggleGroup } from "@angular/material/button-toggle";
 import { MatToolbar } from "@angular/material/toolbar";
-import { SearchComponent } from "../../shared/search.component";
+import { SearchComponent } from "../../shared/search/search.component";
 import { MainMenuComponent } from "../../shared/main-menu.component";
 import { AnalyticsDirective } from "../../../directives/analytics.directive";
 import { orderBy } from "lodash-es";
@@ -203,6 +203,10 @@ export class PublicRoutesComponent {
             this.mapService.unsetMap();
             this.store.dispatch(new SetPublicRoutesSearchResultAction(null));
         });
+    }
+
+    public moveToSearchResult(result: SearchResultsPointOfInterest) {
+        this.store.dispatch(new SetPublicRoutesSearchResultAction(result));
     }
 
     public mapLoaded(map: Map) {

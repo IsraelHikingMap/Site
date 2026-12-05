@@ -7,7 +7,8 @@
             <span>MAPEAK</span>
         </div>
         } @else {
-        <search #search screen="plan" class="pointer-events-auto block w-full md:transition-[max-width] md:duration-200"
+        <search #search isOverMap isFullScreenOnMobile showRecentResults showNearbyResults [placeholder]="resources.searchPlaceHolder"
+            (resultSelected)="openSearchResult($event)" class="pointer-events-auto block w-full md:transition-[max-width] md:duration-200"
             [class.md:max-w-sm]="!search.isExpanded()" [class.md:max-w-lg]="search.isExpanded()"></search>
         }
     </div>
