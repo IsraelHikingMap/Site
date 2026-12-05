@@ -1,5 +1,4 @@
 apply plugin: 'com.android.application'
-apply plugin: 'org.jetbrains.kotlin.android'
 
 android {
     namespace = "com.mapeak"
@@ -11,7 +10,6 @@ android {
     defaultConfig {
         applicationId "com.mapeak"
         minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 921000
         versionName "9.21.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

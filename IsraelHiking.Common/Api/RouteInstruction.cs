@@ -4,7 +4,7 @@ namespace IsraelHiking.Common.Api;
 
 /// <summary>
 /// A single normalized turn-by-turn instruction, independent of the underlying routing engine.
-/// This is the model returned when a map-match request asks for <see cref="InstructionsFormat.V2"/>.
+/// A map-match result carries a list of these as its "instructions".
 /// </summary>
 public class RouteInstruction
 {

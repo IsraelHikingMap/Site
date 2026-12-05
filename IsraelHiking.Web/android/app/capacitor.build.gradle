@@ -7,10 +7,8 @@ android {
   }
 }
 
-apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
 dependencies {
     implementation project(':capacitor-community-keep-awake')
-    implementation project(':capacitor-community-screen-brightness')
     implementation project(':capacitor-firebase-analytics')
     implementation project(':capacitor-app')
     implementation project(':capacitor-camera')
@@ -22,6 +20,7 @@ dependencies {
     implementation project(':capawesome-capacitor-app-update')
     implementation project(':capawesome-capacitor-mail-composer')
     implementation project(':capgo-background-geolocation')
+    implementation project(':capgo-capacitor-brightness')
     implementation project(':capgo-capacitor-compass')
     implementation project(':capgo-capacitor-downloader')
     implementation project(':capgo-capacitor-inappbrowser')
