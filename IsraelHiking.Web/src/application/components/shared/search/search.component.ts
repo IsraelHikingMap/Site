@@ -11,7 +11,7 @@ import { debounceTime, filter, tap, distinctUntilChanged, share } from "rxjs/ope
 import { Store } from "@ngxs/store";
 
 import { SearchResultsRowComponent } from "./search-results-row.component";
-import { SearchResultsCardComponent } from "./search-results-card.component";
+import { SearchResultsTileComponent } from "./search-results-tile.component";
 import { ResourcesService } from "../../../services/resources.service";
 import { ToastService } from "../../../services/toast.service";
 import { SearchResultsProvider } from "../../../services/search-results.provider";
@@ -27,7 +27,7 @@ import type { ApplicationState, SearchResultsPointOfInterest } from "../../../mo
     styleUrls: ["./search.component.scss"],
     encapsulation: ViewEncapsulation.None,
     imports: [NgClass, Dir, MatFormField, MatPrefix, MatSuffix, MatInput, FormsModule, MatAutocompleteTrigger, MatAutocomplete,
-        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, SearchResultsRowComponent, SearchResultsCardComponent],
+        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, SearchResultsRowComponent, SearchResultsTileComponent],
     host: {
         "class": "md:transition-[max-width] md:duration-200",
         "[class.md:max-w-sm]": "isExpandable() && !isExpanded()",
@@ -36,7 +36,7 @@ import type { ApplicationState, SearchResultsPointOfInterest } from "../../../mo
 })
 export class SearchComponent {
 
-    /** About twice the size a nearby card shows it at, and one of the sizes Wikimedia keeps ready */
+    /** About twice the size a nearby tile shows it at, and one of the sizes Wikimedia keeps ready */
     private static readonly NEARBY_IMAGE_SIZE = 250;
 
     /** Ranks the places around the map center first and shows how far each one is from it */

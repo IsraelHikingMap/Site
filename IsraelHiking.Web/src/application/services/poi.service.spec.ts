@@ -32,6 +32,14 @@ import { AddToPoiQueueAction, OfflineReducer } from "../reducers/offline.reducer
 import { ConfigurationReducer } from "../reducers/configuration.reducer";
 import type { ApplicationState, LatLngAltTime } from "../models";
 
+/** Encodes the given points, all at the middle of the tile, the way the server makes the points tiles */
+function createPointsTile(layers: Record<string, { id: number; tags: Record<string, string> }[]>): ArrayBuffer {
+    const tileLayers = Object.fromEntries(Object.entries(layers).map(([name, features]) =>
+        [name, { features: features.map(feature => ({ ...feature, type: 1, geometry: [[2048, 2048]] })) }]));
+    const bytes = fromGeojsonVt(tileLayers as unknown as Parameters<typeof fromGeojsonVt>[0]);
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
 describe("Poi Service", () => {
     beforeEach(() => {
         const hashService = {
@@ -1445,11 +1453,3 @@ describe("Poi Service", () => {
         expect(poiService.hasExtraData({ properties: { "mtb:name": "mtb:name" } } as unknown as GeoJSON.Feature, "he")).toBeTruthy();
     }));
 });
-
-/** Encodes the given points, all at the middle of the tile, the way the server makes the points tiles */
-function createPointsTile(layers: Record<string, { id: number; tags: Record<string, string> }[]>): ArrayBuffer {
-    const tileLayers = Object.fromEntries(Object.entries(layers).map(([name, features]) =>
-        [name, { features: features.map(feature => ({ ...feature, type: 1, geometry: [[2048, 2048]] })) }]));
-    const bytes = fromGeojsonVt(tileLayers as unknown as Parameters<typeof fromGeojsonVt>[0]);
-    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-}

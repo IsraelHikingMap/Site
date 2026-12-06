@@ -15,7 +15,6 @@ import type { SearchResultsPointOfInterest } from "../models";
 
 const RESIZABLE_IMAGE = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Spring.jpg";
 
-
 function createTilePoi(title: string, lat: number, image: string): GeoJSON.Feature<GeoJSON.Point, PoiProperties> {
     return {
         type: "Feature",
@@ -44,8 +43,6 @@ describe("SearchResultsProvider", () => {
                 { provide: PoiService, useValue: { getPoisWithImageAround: async (): Promise<GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]> => [] } },
                 {
                     provide: ResourcesService, useValue: {
-                        globalPointsLayer: "global-points-layer",
-                        globalPointsExternalLayer: "global-points-external-layer",
                         getCurrentLanguageCodeSimplified: () => "en",
                         canResizeImage: (imageUrl: string) => imageUrl === RESIZABLE_IMAGE
                     }
@@ -234,23 +231,18 @@ describe("SearchResultsProvider", () => {
             expect(getPoisWithImageAround).toHaveBeenCalledWith({ lat: 32, lng: 35 }, 12);
             // The heavy image can not be shrunk and the untitled place has nothing to show, though both are the closest
             expect(results.map(r => r.title)).toEqual(["First", "Second", "Third", "Fourth", "Fifth"]);
-        })
-    );
-
-    it("Should make a nearby place a search result that opens the place the map holds",
-        inject([SearchResultsProvider, PoiService, Store], async (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
-            store.reset({
-                locationState: { latitude: 32, longitude: 35, zoom: 12 }
+            expect(results[0]).toEqual({
+                id: "node_First",
+                source: "OSM",
+                title: "First",
+                displayName: "First",
+                icon: "icon-tint",
+                iconColor: "blue",
+                location: { lat: 32.001, lng: 35 },
+                description: "",
+                hasExtraData: true,
+                image: RESIZABLE_IMAGE
             });
-            vi.spyOn(poiService, "getPoisWithImageAround").mockResolvedValue([createTilePoi("Spring", 32.001, RESIZABLE_IMAGE)]);
-
-            const [result] = await provider.getNearbyResults();
-
-            expect(result.source).toBe("OSM");
-            expect(result.id).toBe("node_Spring");
-            expect(result.displayName).toBe("Spring");
-            expect(result.image).toBe(RESIZABLE_IMAGE);
-            expect(result.location).toEqual({ lat: 32.001, lng: 35 });
         })
     );
 });

@@ -20,11 +20,11 @@
     @if (isShowingSuggestions()) {
     @if (nearbyResults().length > 0) {
     <mat-optgroup [label]="resources.nearbySearchResults">
-      <!-- A group projects only options, so the row the cards scroll in is projected as one -->
+      <!-- A group projects only options, so the row the tiles scroll in is projected as one -->
       <div ngProjectAs="mat-option" class="flex gap-2 overflow-x-auto px-3 pb-2">
         @for (result of nearbyResults(); track result.source + result.id) {
         <mat-option [value]="result" class="nearby-search-option w-30 flex-none items-start! rounded-xl p-1!" [dir]="resources.getDirection(result.title)">
-          <search-results-card [result]="result" [imageUrl]="getNearbyImageUrl(result)" [distance]="getDistanceFromMapCenter(result)"></search-results-card>
+          <search-results-tile [result]="result" [imageUrl]="getNearbyImageUrl(result)" [distance]="getDistanceFromMapCenter(result)"></search-results-tile>
         </mat-option>
         }
       </div>

@@ -16,16 +16,16 @@
     </span>
     }
     <span class="flex min-w-0 flex-col">
-        <highlighted-text [text]="lines().title" [searchTerm]="searchTerm()"></highlighted-text>
-        @if (lines().subtitle || distance() !== null) {
+        <highlighted-text [text]="title()" [searchTerm]="searchTerm()"></highlighted-text>
+        @if (containerAndCountry() || distance() !== null) {
         <span class="text-sm opacity-70">
             @if (distance() !== null) {
             <span class="whitespace-nowrap">{{distance() | distance}}</span>
             }
-            @if (lines().subtitle && distance() !== null) {
+            @if (containerAndCountry() && distance() !== null) {
             <span> · </span>
             }
-            {{lines().subtitle}}
+            {{containerAndCountry()}}
         </span>
         }
     </span>

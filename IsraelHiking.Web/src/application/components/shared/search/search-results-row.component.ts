@@ -45,16 +45,17 @@ export class SearchResultsRowComponent {
     });
 
     /**
-     * The server builds the display name as "Title, Container, Country", which is split into the title and the
-     * place it is in. Any other display name, such as the typed text of a coordinates result, is the title as a whole.
+     * The part of the display name that follows the title, which the server builds as "Title, Container, Country".
+     * Any other display name, such as the typed text of a coordinates result, has none.
      */
-    public readonly lines = computed(() => {
-        const result = this.result();
-        const titlePrefix = result.title + ", ";
-        return result.displayName.startsWith(titlePrefix)
-            ? { title: result.title, subtitle: result.displayName.substring(titlePrefix.length) }
-            : { title: result.displayName, subtitle: "" };
+    public readonly containerAndCountry = computed(() => {
+        const { title, displayName } = this.result();
+        const titlePrefix = title + ", ";
+        return displayName.startsWith(titlePrefix) ? displayName.substring(titlePrefix.length) : "";
     });
+
+    /** The display name as a whole when it is not one the server built, see {@link containerAndCountry} */
+    public readonly title = computed(() => this.containerAndCountry() ? this.result().title : this.result().displayName);
 
     /** The theme's text color takes the place of black, which the icons of coordinates, caves and others have */
     public readonly iconColor = computed(() => {
