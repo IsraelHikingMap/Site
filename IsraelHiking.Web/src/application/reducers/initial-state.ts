@@ -240,7 +240,8 @@ export const initialState =
             agreedToTheTermsOfService: false,
             prefferedActivityType: "Hiking",
             connectedDeviceProviders: {},
-            hiddenDeviceProviders: []
+            hiddenDeviceProviders: [],
+            recentSearchResults: []
         },
         poiState: {
             selectedPointOfInterest: null,

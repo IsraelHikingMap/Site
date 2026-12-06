@@ -1,0 +1,10 @@
+<span class="relative block">
+    <img [src]="imageUrl()" alt="" class="block size-28 rounded-lg object-cover" />
+    <span class="absolute start-1 top-1 grid size-7 place-items-center rounded-full bg-white shadow-md">
+        <i class="fa text-base" [ngClass]="result().icon" [style.color]="result().iconColor"></i>
+    </span>
+</span>
+<span class="mt-1 line-clamp-2 text-sm leading-snug">{{result().title}}</span>
+@if (distance() !== null) {
+<span class="text-xs opacity-70">{{distance() | distance}}</span>
+}

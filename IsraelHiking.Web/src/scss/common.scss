@@ -393,14 +393,16 @@ mat-form-field:has(mat-label) {
 }
 
 /* The heights are the ones mat-toolbar takes on, so what sits below the header does not need to measure it. */
-.magrin-top-with-toolbar {
-    margin-top: calc(var(--mat-toolbar-standard-height, 64px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0)));
+:root {
+    --app-toolbar-height: var(--mat-toolbar-standard-height, 64px);
+
+    @media (max-width: 599px) {
+        --app-toolbar-height: var(--mat-toolbar-mobile-height, 56px);
+    }
 }
 
-@media (max-width: 599px) {
-    .magrin-top-with-toolbar {
-        margin-top: calc(var(--mat-toolbar-mobile-height, 56px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0)));
-    }
+.magrin-top-with-toolbar {
+    margin-top: calc(var(--app-toolbar-height) + var(--safe-area-inset-top, env(safe-area-inset-top, 0)));
 }
 
 mgl-map {

@@ -67,7 +67,8 @@ public class ElasticSearchGateway(IOptions<ConfigurationData> options, ILogger l
             Icon = string.IsNullOrWhiteSpace(source.PoiIcon) ? FeatureAttributes.SEARCH_ICON : source.PoiIcon,
             IconColor = source.PoiIconColor,
             Location = new LatLng(source.Location[1], source.Location[0]),
-            HasExtraData = !string.IsNullOrEmpty(description) || !string.IsNullOrWhiteSpace(source.Image)
+            HasExtraData = !string.IsNullOrEmpty(description) || !string.IsNullOrWhiteSpace(source.Image),
+            Image = source.Image
         };
     }
 

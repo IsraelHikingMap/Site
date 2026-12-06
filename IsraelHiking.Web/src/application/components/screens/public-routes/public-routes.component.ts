@@ -8,7 +8,7 @@ import { Store } from "@ngxs/store";
 import { FormsModule } from "@angular/forms";
 import { MatButtonToggle, MatButtonToggleGroup } from "@angular/material/button-toggle";
 import { MatToolbar } from "@angular/material/toolbar";
-import { SearchComponent } from "../../shared/search.component";
+import { SearchComponent } from "../../shared/search/search.component";
 import { MainMenuComponent } from "../../shared/main-menu.component";
 import { AnalyticsDirective } from "../../../directives/analytics.directive";
 import { orderBy } from "lodash-es";
@@ -84,7 +84,7 @@ export class PublicRoutesComponent {
         [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5]
     ];
 
-    public readonly poisVectorTileAddress = [Urls.baseTilesAddress.replace("https://", "slice://") + "/vector/data/global_points/{z}/{x}/{y}.mvt"];
+    public readonly poisVectorTileAddress = [Urls.globalPointsTiles];
     public readonly poiGeoJsonData = signal<GeoJSON.FeatureCollection<GeoJSON.Point, PoiProperties>>({
         type: "FeatureCollection",
         features: []
@@ -203,6 +203,10 @@ export class PublicRoutesComponent {
             this.mapService.unsetMap();
             this.store.dispatch(new SetPublicRoutesSearchResultAction(null));
         });
+    }
+
+    public moveToSearchResult(result: SearchResultsPointOfInterest) {
+        this.store.dispatch(new SetPublicRoutesSearchResultAction(result));
     }
 
     public mapLoaded(map: Map) {

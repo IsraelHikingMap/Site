@@ -105,6 +105,21 @@ describe("ResourcesService", () => {
         expect(service.getResizedImageUrl(url, 123)).toBe(url);
     }));
 
+    it("Should know an image on a host that can resize it can be resized", inject([ResourcesService], (service: ResourcesService) => {
+        expect(service.canResizeImage("https://upload.wikimedia.org/wikipedia/commons/4/5/7.jpg")).toBe(true);
+        expect(service.canResizeImage("https://i.imgur.com/456.png")).toBe(true);
+        expect(service.canResizeImage(`${Urls.userImages}/3a7f9c2e1b4d0a95f60c2d3e4f501b6c.jpg`)).toBe(true);
+    }));
+
+    it("Should know an image on a host that can not resize it can not be resized", inject([ResourcesService], (service: ResourcesService) => {
+        const url = "https://api.panoramax.xyz/api/pictures/93a6d34d-14b4-4be3-bc92-1ae93b51260e/sd.jpg";
+        expect(service.canResizeImage(url)).toBe(false);
+    }));
+
+    it("Should know there is nothing to resize when there is no image", inject([ResourcesService], (service: ResourcesService) => {
+        expect(service.canResizeImage(null)).toBe(false);
+    }));
+
     it("should get long distance unit when language is Hebrew", inject([ResourcesService, Store], (service: ResourcesService, store: Store) => {
         store.reset({
             configuration: {

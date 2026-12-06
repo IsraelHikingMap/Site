@@ -1,0 +1,41 @@
+@use '@angular/material' as mat;
+
+.search-result-option {
+    white-space: normal;
+    overflow: visible;
+    display: flex;
+    line-height: inherit !important;
+    height: inherit !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+}
+
+.search-result-option .mdc-list-item__primary-text {
+    flex: 1 1 auto;
+    margin-right: 0;
+}
+
+.nearby-search-option .mdc-list-item__primary-text {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    white-space: normal;
+}
+
+/* The panel sits in the overlay container, out of reach of the classes on the search. */
+.mat-mdc-autocomplete-panel.search-results-panel {
+    max-height: 70vh;
+}
+
+/* On a narrow screen a full screen search covers the screen, so the results lie flat on that surface and reach
+   down to its bottom. */
+.mat-mdc-autocomplete-panel.search-results-full-screen {
+    @media (width < 48rem) {
+        @include mat.autocomplete-overrides((
+            background-color: transparent,
+            container-elevation-shadow: none,
+            container-shape: 0
+        ));
+        max-height: calc(100dvh - var(--app-toolbar-height) - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - 8px);
+    }
+}
