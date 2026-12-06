@@ -7,8 +7,9 @@ import { ResourcesService } from "../../../services/resources.service";
 import type { SearchResultsPointOfInterest } from "../../../models";
 
 /**
- * A place found by the search, as a row of its icon or thumbnail, its name with the searched term marked, and the
- * place it is in.
+ * A place found by the search, as a row of its icon, its name with the searched term marked, and the place it is in.
+ * The icon stays on the thumbnail, in a glow of the surface color that keeps it readable over any photo, as a photo
+ * alone does not tell a stream from a hike.
  */
 @Component({
     selector: "search-results-row",
@@ -33,7 +34,7 @@ export class SearchResultsRowComponent {
      */
     public readonly loadThumbnail = input(false);
 
-    /** A thumbnail covers the icon only once it arrived, so a slow network shows the icon rather than an empty frame */
+    /** A thumbnail shows only once it arrived, so a slow network shows the icon rather than an empty frame */
     public readonly isThumbnailLoaded = signal(false);
 
     public readonly resources = inject(ResourcesService);

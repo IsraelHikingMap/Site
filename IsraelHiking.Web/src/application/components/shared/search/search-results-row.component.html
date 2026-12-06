@@ -6,12 +6,13 @@
         @if (result().hasExtraData) {
         <span class="has-extra-data" [style.background]="iconColor()"></span>
         }
-        <i class="fa text-xl" [ngClass]="result().icon" [style.color]="iconColor()"></i>
         @if (thumbnailUrl() && (loadThumbnail() || isThumbnailLoaded())) {
         <img [src]="thumbnailUrl()" alt="" loading="lazy" decoding="async" fetchpriority="low"
             class="absolute inset-0 size-full object-cover transition-opacity duration-200"
             [class.opacity-0]="!isThumbnailLoaded()" (load)="isThumbnailLoaded.set(true)" />
         }
+        <i class="fa relative text-xl" [ngClass]="[result().icon, isThumbnailLoaded() ? '[text-shadow:0_0_3px_var(--mat-sys-surface),0_0_6px_var(--mat-sys-surface)]' : '']"
+            [style.color]="iconColor()"></i>
     </span>
     }
     <span class="flex min-w-0 flex-col">
