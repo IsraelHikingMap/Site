@@ -44,15 +44,15 @@
               accept="image/*;capture=camera" />
           </label>
           } @else {
-          <img [src]="resources.getResizedImageUrl(imageLink().url, 330)" [alt]="title()" class="max-w-full w-full" />
+          <div class="relative w-full overflow-hidden rounded-xl">
+            <img [src]="resources.getResizedImageUrl(imageLink().url, 330)" [alt]="title()" class="block w-full" />
+            <button mat-icon-button class="absolute! top-2 end-2 bg-black/50! text-white!" (click)="clearImage()"
+              [attr.aria-label]="resources.clear" matTooltip="{{resources.clear}}" matTooltipPosition="above">
+              <i class="fa icon-trash"></i>
+            </button>
+          </div>
           }
         </div>
-        @if (imageLink()) {
-        <div class="flex flex-row">
-          <button mat-button class="w-full" (click)="clearImage()" matTooltip="{{resources.clear}}"
-            matTooltipPosition="above"><i class="fa fa-action icon-trash"></i></button>
-        </div>
-        }
         @if (showIcons()) {
         <div>
           <br />

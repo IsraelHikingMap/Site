@@ -13,9 +13,9 @@
           <routes-path [routesGeoJson]="routesGeoJson"></routes-path>
           <mgl-control [position]="resources.direction === 'rtl' ? 'top-left' : 'top-right'">
             <label>
-              <a matMiniFab color="" (changed)="addImage($event)" analyticsOn="click" analyticsCategory="Share"
-                analyticsLabel="Upload image">
-                <i class="fa fa-action icon-image pt-1"></i>
+              <a mat-icon-button class="bg-black/50! text-white!" (changed)="addImage($event)" analyticsOn="click"
+                analyticsCategory="Share" analyticsLabel="Upload image">
+                <i class="fa icon-image"></i>
               </a>
               <input type="file" (change)="addImage($event)" [style.display]="'none'" />
             </label>
@@ -24,9 +24,10 @@
         } @else {
         <div class="relative w-full h-[200px]">
           <img [src]="base64Preview()" class="w-full object-contain img-center" (error)="removeImage()" />
-          <button matMiniFab color="" class="absolute! top-2 end-2" (click)="removeImage()" analyticsOn="click"
-            analyticsCategory="Share" analyticsLabel="Remove image">
-            <i class="fa fa-action icon-trash pt-1"></i>
+          <button mat-icon-button class="absolute! top-2 end-2 bg-black/50! text-white!" (click)="removeImage()"
+            [attr.aria-label]="resources.delete" analyticsOn="click" analyticsCategory="Share"
+            analyticsLabel="Remove image">
+            <i class="fa icon-trash"></i>
           </button>
         </div>
         }

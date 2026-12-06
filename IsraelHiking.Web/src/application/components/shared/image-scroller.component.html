@@ -12,35 +12,42 @@
   </label>
 </div>
 } @else {
-<div class="flex flex-row">
-  <div class="relative w-full h-[200px]" (dragover)="$event.preventDefault()" (drop)="onFileDrop($event)">
-    <img [src]="getCurrentImage()" class="w-full object-contain cursor-zoom-in img-center" (click)="showImage()" />
+<div class="relative h-[200px] w-full overflow-hidden rounded-xl bg-on-surface/5" (dragover)="$event.preventDefault()"
+  (drop)="onFileDrop($event)">
+  <img [src]="getCurrentImage()" class="size-full cursor-zoom-in object-cover" (click)="showImage()" alt="" />
+  @if (hasPrevious()) {
+  <button mat-icon-button class="absolute! start-2 top-1/2 -translate-y-1/2 bg-black/50! text-white!" (click)="previous()"
+    [attr.aria-label]="resources.back">
+    <i class="fa icon-chevron-{{resources.start}}"></i>
+  </button>
+  }
+  @if (hasNext()) {
+  <button mat-icon-button class="absolute! end-2 top-1/2 -translate-y-1/2 bg-black/50! text-white!" (click)="next()"
+    [attr.aria-label]="resources.next">
+    <i class="fa icon-chevron-{{resources.end}}"></i>
+  </button>
+  }
+  <div class="absolute end-2 top-2 flex flex-row gap-1">
+    <label>
+      <a mat-icon-button imageCapture class="bg-black/50! text-white!" (changed)="onFileInputChanged($event)"
+        analyticsOn="click" analyticsCategory="OSM" analyticsLabel="Upload non first image">
+        <i class="fa icon-plus"></i>
+      </a>
+      <input type="file" (change)="onFileInputChanged($event)" [style.display]="'none'" accept="image/*;capture=camera"
+        multiple />
+    </label>
+    <button mat-icon-button class="bg-black/50! text-white!" (click)="remove()" [attr.aria-label]="resources.delete">
+      <i class="fa icon-trash"></i>
+    </button>
   </div>
+  @if (images().length > 1) {
+  <span class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-2 py-0.5 text-xs text-white"
+    dir="ltr">{{getIndexString()}}</span>
+  }
 </div>
 }
 <div class="flex flex-row">
   <div class="text-sm ml-2 mr-2 text-center">{{resources.imageUploadWaiver}}</div>
-</div>
-<div class="flex flex-row">
-  <div class="flex-1">
-    <button mat-button class="w-full" (click)="previous()" [disabled]="!hasPrevious()"><i
-        class="fa fa-action icon-chevron-{{resources.start}}"></i></button>
-  </div>
-  <div class="flex-1">
-    <label class="w-full">
-      <a mat-button imageCapture class="w-full" (changed)="onFileInputChanged($event)" analyticsOn="click"
-        analyticsCategory="OSM" analyticsLabel="Upload non first image"><i class="fa fa-action icon-plus"></i></a>
-      <input type="file" (change)="onFileInputChanged($event)" [style.display]="'none'" accept="image/*;capture=camera"
-        multiple />
-    </label>
-  </div>
-  <div class="flex-1">
-    <button mat-button class="w-full" (click)="remove()"><i class="fa fa-action icon-trash"></i></button>
-  </div>
-  <div class="flex-1">
-    <button mat-button class="w-full" (click)="next()" [disabled]="!hasNext()"><i
-        class="fa fa-action icon-chevron-{{resources.end}}"></i></button>
-  </div>
 </div>
 } @else {
 @if (images().length === 0) {
