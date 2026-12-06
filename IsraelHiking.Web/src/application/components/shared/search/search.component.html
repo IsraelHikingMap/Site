@@ -24,7 +24,7 @@
       <div ngProjectAs="mat-option" class="flex gap-2 overflow-x-auto px-3 pb-2">
         @for (result of nearbyResults(); track result.source + result.id) {
         <mat-option [value]="result" class="nearby-search-option w-30 flex-none items-start! rounded-xl p-1!" [dir]="resources.getDirection(result.title)">
-          <search-results-tile [result]="result" [imageUrl]="getNearbyImageUrl(result)" [distance]="getDistanceFromMapCenter(result)"></search-results-tile>
+          <poi-tile [result]="result" [imageUrl]="getNearbyImageUrl(result)" [distance]="getDistanceFromMapCenter(result)"></poi-tile>
         </mat-option>
         }
       </div>
@@ -34,7 +34,7 @@
     <mat-optgroup [label]="resources.recentSearchResults">
       @for (result of recentResults(); track result.source + result.id) {
       <mat-option [value]="result" [ngClass]="[resources.getTextAlignment(result.title), 'search-result-option']" [dir]="resources.getDirection(result.title)">
-        <search-results-row [result]="result" isRecent></search-results-row>
+        <poi-row [result]="result" isRecent></poi-row>
       </mat-option>
       }
     </mat-optgroup>
@@ -43,8 +43,8 @@
     @else {
     @for (result of searchResults(); track result.id) {
     <mat-option [value]="result" [ngClass]="[resources.getTextAlignment(result.title), 'search-result-option']" [dir]="resources.getDirection(result.title)">
-      <search-results-row [result]="result" [searchTerm]="searchTerm()" [distance]="getDistanceFromMapCenter(result)"
-        [loadThumbnail]="areFullTermResults()"></search-results-row>
+      <poi-row [result]="result" [searchTerm]="searchTerm()" [distance]="getDistanceFromMapCenter(result)"
+        [loadThumbnail]="areFullTermResults()"></poi-row>
     </mat-option>
     }
     }

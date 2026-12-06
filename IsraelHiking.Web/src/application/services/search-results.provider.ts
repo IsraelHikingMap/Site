@@ -11,7 +11,6 @@ import { PoiService } from "./poi.service";
 import { GeoJSONUtils } from "./geojson-utils";
 import { SpatialHelper } from "./spatial.helper";
 import { Urls } from "../urls";
-import type { PoiProperties } from "./osm-tags.service";
 import type { ApplicationState, SearchResultsPointOfInterest } from "../models";
 
 const PREFIX_RANK = 0;
@@ -113,7 +112,8 @@ export class SearchResultsProvider {
             .map(({ poi }) => this.toSearchResultsPointOfInterest(poi, language));
     }
 
-    private toSearchResultsPointOfInterest(poi: GeoJSON.Feature<GeoJSON.Point, PoiProperties>, language: string): SearchResultsPointOfInterest {
+    /** A POI the map holds as a search result, so a list of the map's points shows them the way the search shows its places */
+    public toSearchResultsPointOfInterest(poi: GeoJSON.Feature, language: string): SearchResultsPointOfInterest {
         const title = GeoJSONUtils.getTitle(poi, language);
         return {
             id: poi.properties.identifier,
@@ -124,7 +124,7 @@ export class SearchResultsProvider {
             iconColor: poi.properties.poiIconColor,
             location: poi.properties.poiGeolocation,
             description: GeoJSONUtils.getDescription(poi, language) ?? "",
-            hasExtraData: true,
+            hasExtraData: this.poiService.hasExtraData(poi, language),
             image: poi.properties.image
         };
     }

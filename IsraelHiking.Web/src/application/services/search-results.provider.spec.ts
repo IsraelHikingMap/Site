@@ -40,7 +40,12 @@ describe("SearchResultsProvider", () => {
                 SearchResultsProvider,
                 CoordinatesService,
                 { provide: RunningContextService, useValue: { isOnline: true } },
-                { provide: PoiService, useValue: { getPoisWithImageAround: async (): Promise<GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]> => [] } },
+                {
+                    provide: PoiService, useValue: {
+                        getPoisWithImageAround: async (): Promise<GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]> => [],
+                        hasExtraData: () => true
+                    }
+                },
                 {
                     provide: ResourcesService, useValue: {
                         getCurrentLanguageCodeSimplified: () => "en",

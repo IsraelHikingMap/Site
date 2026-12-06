@@ -38,6 +38,8 @@ import { skip } from "rxjs";
 })
 export class PublicPoisComponent implements OnInit {
     private static readonly MAX_MENU_POINTS_IN_CLUSTER = 50;
+    /** The size the result rows load as well, one of the sizes Wikimedia keeps ready, sharp enough on a dense screen */
+    private static readonly HOVER_IMAGE_SIZE = 120;
     public readonly poisSrouceId = "points-of-interest";
 
     public readonly poisVectorTileAddress = [Urls.globalPointsTiles];
@@ -51,6 +53,11 @@ export class PublicPoisComponent implements OnInit {
     public readonly selectedCluster = signal<GeoJSON.Feature<GeoJSON.Point>>(null);
     public readonly clusterFeatures = signal<GeoJSON.Feature<GeoJSON.Point>[]>(null);
     public readonly hoverFeature = signal<GeoJSON.Feature<GeoJSON.Point>>(null);
+    /** A small copy of the hovered point's photo, or null for one with no photo that can be shown small */
+    public readonly hoverImageUrl = computed(() => {
+        const image = this.hoverFeature()?.properties.image;
+        return this.resources.canResizeImage(image) ? this.resources.getResizedImageUrl(image, PublicPoisComponent.HOVER_IMAGE_SIZE) : null;
+    });
     public readonly isShowCoordinatesPopup = signal(false);
 
     public readonly resources = inject(ResourcesService);
@@ -178,8 +185,9 @@ export class PublicPoisComponent implements OnInit {
         this.selectedCluster.set(null);
     }
 
+    /** A point with neither a name nor a photo has nothing to show in a popup */
     public setHoverFeature(selectedPoi: GeoJSON.Feature<GeoJSON.Point>) {
-        if (this.getTitle(selectedPoi)) {
+        if (this.getTitle(selectedPoi) || this.resources.canResizeImage(selectedPoi.properties.image)) {
             this.hoverFeature.set(selectedPoi);
         }
     }

@@ -1,22 +1,22 @@
 import { Component, booleanAttribute, computed, inject, input, signal } from "@angular/core";
 import { NgClass } from "@angular/common";
 
-import { HighlightedTextComponent } from "../highlighted-text.component";
-import { DistancePipe } from "../../../pipes/distance.pipe";
-import { ResourcesService } from "../../../services/resources.service";
-import type { SearchResultsPointOfInterest } from "../../../models";
+import { HighlightedTextComponent } from "./highlighted-text.component";
+import { DistancePipe } from "../../pipes/distance.pipe";
+import { ResourcesService } from "../../services/resources.service";
+import type { SearchResultsPointOfInterest } from "../../models";
 
 /**
- * A place found by the search, as a row of its icon, its name with the searched term marked, and the place it is in.
- * The icon stays on the thumbnail, in a glow of the surface color that keeps it readable over any photo, as a photo
+ * A place as a row of its icon, its name, with a searched term marked, and the place it is in, the way the search and
+ * the list of a cluster on the map show the places they hold. The icon stays on the thumbnail, in a glow of the surface color that keeps it readable over any photo, as a photo
  * alone does not tell a stream from a hike.
  */
 @Component({
-    selector: "search-results-row",
-    templateUrl: "./search-results-row.component.html",
+    selector: "poi-row",
+    templateUrl: "./poi-row.component.html",
     imports: [NgClass, HighlightedTextComponent, DistancePipe]
 })
-export class SearchResultsRowComponent {
+export class PoiRowComponent {
 
     /** Three times the size the row shows it at, for a sharp image on a dense screen */
     private static readonly THUMBNAIL_SIZE = 120;
@@ -41,7 +41,7 @@ export class SearchResultsRowComponent {
 
     public readonly thumbnailUrl = computed(() => {
         const image = this.result().image;
-        return this.resources.canResizeImage(image) ? this.resources.getResizedImageUrl(image, SearchResultsRowComponent.THUMBNAIL_SIZE) : null;
+        return this.resources.canResizeImage(image) ? this.resources.getResizedImageUrl(image, PoiRowComponent.THUMBNAIL_SIZE) : null;
     });
 
     /**

@@ -10,8 +10,8 @@ import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { debounceTime, filter, tap, distinctUntilChanged, share } from "rxjs/operators";
 import { Store } from "@ngxs/store";
 
-import { SearchResultsRowComponent } from "./search-results-row.component";
-import { SearchResultsTileComponent } from "./search-results-tile.component";
+import { PoiRowComponent } from "../poi-row.component";
+import { PoiTileComponent } from "../poi-tile.component";
 import { ResourcesService } from "../../../services/resources.service";
 import { ToastService } from "../../../services/toast.service";
 import { SearchResultsProvider } from "../../../services/search-results.provider";
@@ -27,7 +27,7 @@ import type { ApplicationState, SearchResultsPointOfInterest } from "../../../mo
     styleUrls: ["./search.component.scss"],
     encapsulation: ViewEncapsulation.None,
     imports: [NgClass, Dir, MatFormField, MatPrefix, MatSuffix, MatInput, FormsModule, MatAutocompleteTrigger, MatAutocomplete,
-        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, SearchResultsRowComponent, SearchResultsTileComponent],
+        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, PoiRowComponent, PoiTileComponent],
     host: {
         "class": "md:transition-[max-width] md:duration-200",
         "[class.md:max-w-sm]": "isExpandable() && !isExpanded()",
@@ -65,7 +65,7 @@ export class SearchComponent {
 
     public readonly searchResults = signal<SearchResultsPointOfInterest[]>([]);
 
-    /** Thumbnails start loading only for these, once typing stopped, see {@link SearchResultsRowComponent.loadThumbnail} */
+    /** Thumbnails start loading only for these, once typing stopped, see {@link PoiRowComponent.loadThumbnail} */
     public readonly areFullTermResults = signal(false);
 
     public readonly searchTerm = signal("");

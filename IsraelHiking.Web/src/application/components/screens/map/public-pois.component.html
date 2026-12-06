@@ -34,8 +34,15 @@
 </mgl-popup>
 }
 @if (hoverFeature() && !isCoordinatesFeature(hoverFeature())) {
-<mgl-popup [lngLat]="hoverFeature().geometry.coordinates" [closeButton]="false" [offset]="[0, -30]" class="text-right">
-  <div [dir]="resources.getDirection(getTitle(hoverFeature()))">{{getTitle(hoverFeature())}}</div>
+<mgl-popup [lngLat]="hoverFeature().geometry.coordinates" [closeButton]="false" [offset]="[0, -30]">
+  <div class="flex items-center gap-2" [dir]="resources.getDirection(getTitle(hoverFeature()))">
+    @if (hoverImageUrl()) {
+    <img [src]="hoverImageUrl()" alt="" class="size-12 shrink-0 rounded-md object-cover" />
+    }
+    @if (getTitle(hoverFeature())) {
+    <span>{{getTitle(hoverFeature())}}</span>
+    }
+  </div>
 </mgl-popup>
 }
 @if (isShowCoordinatesPopup() && selectedPoiFeature() && isCoordinatesFeature(selectedPoiFeature())) {

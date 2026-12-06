@@ -1,16 +1,9 @@
 ﻿<div [dir]="resources.direction" class="max-h-[280px] overflow-y-auto pt-2 pb-2">
-  @for (feature of features(); track feature) {
-  <div class="flex flex-row relative w-full items-center" [dir]="resources.getDirection(getTitle(feature))">
-    @if (hasExtraData(feature)) {
-    <span class="has-extra-data" [style.background]="getIconColor(feature)"></span>
-    }
-    <button mat-button class="break-button-text w-full justify-stretch!" (click)="clickOnItem(feature)"
-      [ngClass]="resources.getTextAlignment(getTitle(feature))" analyticsOn="click" analyticsCategory="POI"
-      analyticsLabel="Open POI sidebar from map cluster">
-      <i class="fa fa-lg {{feature.properties.poiIcon}} w-6 text-center" [style.color]="getIconColor(feature)"></i>
-      {{getTitle(feature)}}
-    </button>
-    <br />
-  </div>
+  @for (result of results(); track result.source + result.id) {
+  <button mat-button class="break-button-text w-full justify-stretch!" (click)="open(result)"
+    [ngClass]="resources.getTextAlignment(result.title)" [dir]="resources.getDirection(result.title)" analyticsOn="click"
+    analyticsCategory="POI" analyticsLabel="Open POI sidebar from map cluster">
+    <poi-row [result]="result" [loadThumbnail]="true"></poi-row>
+  </button>
   }
 </div>

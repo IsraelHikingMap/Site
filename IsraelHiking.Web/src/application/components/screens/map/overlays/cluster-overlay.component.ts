@@ -1,20 +1,21 @@
-import { Component, inject, input, output } from "@angular/core";
+import { Component, computed, inject, input, output } from "@angular/core";
 import { Router } from "@angular/router";
 import { Dir } from "@angular/cdk/bidi";
 import { NgClass } from "@angular/common";
 import { MatButton } from "@angular/material/button";
 
 import { AnalyticsDirective } from "../../../../directives/analytics.directive";
+import { PoiRowComponent } from "../../../shared/poi-row.component";
 import { ResourcesService } from "../../../../services/resources.service";
 import { RouteStrings } from "../../../../services/hash.service";
-import { GeoJSONUtils } from "../../../../services/geojson-utils";
-import { PoiService } from "../../../../services/poi.service";
+import { SearchResultsProvider } from "../../../../services/search-results.provider";
+import type { SearchResultsPointOfInterest } from "../../../../models";
 
 @Component({
     selector: "cluster-overlay",
     templateUrl: "./cluster-overlay.component.html",
     styleUrls: ["./cluster-overlay.component.scss"],
-    imports: [Dir, MatButton, AnalyticsDirective, NgClass]
+    imports: [Dir, MatButton, AnalyticsDirective, NgClass, PoiRowComponent]
 })
 export class ClusterOverlayComponent {
 
@@ -24,32 +25,17 @@ export class ClusterOverlayComponent {
     public readonly resources = inject(ResourcesService);
 
     private readonly router = inject(Router);
-    private readonly poiService = inject(PoiService);
+    private readonly searchResultsProvider = inject(SearchResultsProvider);
 
-    public getTitle(feature: GeoJSON.Feature) {
-        return GeoJSONUtils.getTitle(feature, this.resources.getCurrentLanguageCodeSimplified());
-    }
+    /** The points of the cluster as search results, so they are listed with their photo the way the search lists them */
+    public readonly results = computed(() => {
+        const language = this.resources.getCurrentLanguageCodeSimplified();
+        return this.features().map(feature => this.searchResultsProvider.toSearchResultsPointOfInterest(feature, language));
+    });
 
-    public hasExtraData(feature: GeoJSON.Feature): boolean {
-        return this.poiService.hasExtraData(feature, this.resources.getCurrentLanguageCodeSimplified());
-    }
-
-    public clickOnItem(feature: GeoJSON.Feature) {
+    public open(result: SearchResultsPointOfInterest) {
         this.closed.emit();
-        this.router.navigate([RouteStrings.POI, feature.properties.poiSource, feature.properties.identifier],
+        this.router.navigate([RouteStrings.POI, result.source, result.id],
             { queryParams: { language: this.resources.getCurrentLanguageCodeSimplified() } });
-    }
-
-    /**
-     * Return the icon color for the given a feature.
-     * In case the icon color is black return the theme's on-surface color instead.
-     * @param feature 
-     * @returns 
-     */
-    public getIconColor(feature: GeoJSON.Feature): string {
-        const color = feature.properties.poiIconColor;
-        return color === "black" || color === "#000000" || color === "#000"
-            ? "var(--mat-sys-on-surface)"
-            : color;
     }
 }
