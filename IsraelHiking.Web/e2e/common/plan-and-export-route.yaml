@@ -3,6 +3,7 @@
 appId: com.mapeak
 env:
   NON_ZERO_STATISTIC: "‎.*[1-9].*"
+  ADD_ROUTE_WITH_ICON: ".*Add Route"
 ---
 - runFlow:
     file: tap-button.yaml
@@ -27,12 +28,12 @@ env:
     commands:
       - runFlow:
           when:
-            notVisible: "Add Route"
+            notVisible: ${ADD_ROUTE_WITH_ICON}
           file: tap-button.yaml
           env:
             BUTTON: "Private Routes"
       - extendedWaitUntil:
-          visible: "Add Route"
+          visible: ${ADD_ROUTE_WITH_ICON}
           timeout: 10000
 - runFlow:
     file: tap-button.yaml
