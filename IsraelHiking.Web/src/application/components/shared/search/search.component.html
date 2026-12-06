@@ -19,7 +19,7 @@
     (opened)="fitResultsToSearch()" (closed)="collapseWhenDone()" [displayWith]="displayResults">
     @if (isShowingSuggestions()) {
     @if (nearbyResults().length > 0) {
-    <mat-optgroup [label]="resources.nearbySearchResults">
+    <mat-optgroup [label]="resources.nearby">
       <!-- A group projects only options, so the row the tiles scroll in is projected as one -->
       <div ngProjectAs="mat-option" class="flex gap-2 overflow-x-auto px-3 pb-2">
         @for (result of nearbyResults(); track result.source + result.id) {

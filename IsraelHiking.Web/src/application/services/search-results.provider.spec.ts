@@ -15,7 +15,7 @@ import type { SearchResultsPointOfInterest } from "../models";
 
 const RESIZABLE_IMAGE = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Spring.jpg";
 
-function createTilePoi(title: string, lat: number, image: string): GeoJSON.Feature<GeoJSON.Point, PoiProperties> {
+function createTilePoi(title: string, lat: number, image: string, poiCategory = "Water"): GeoJSON.Feature<GeoJSON.Point, PoiProperties> {
     return {
         type: "Feature",
         geometry: { type: "Point", coordinates: [35, lat] },
@@ -26,6 +26,7 @@ function createTilePoi(title: string, lat: number, image: string): GeoJSON.Featu
             poiIcon: "icon-tint",
             poiIconColor: "blue",
             poiGeolocation: { lat, lng: 35 },
+            poiCategory,
             image
         } as PoiProperties
     };
@@ -248,6 +249,25 @@ describe("SearchResultsProvider", () => {
                 hasExtraData: true,
                 image: RESIZABLE_IMAGE
             });
+        })
+    );
+
+    it("Should list the closest named places with an image in the visible categories",
+        inject([SearchResultsProvider, PoiService, Store], async (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
+            store.reset({
+                locationState: { latitude: 32, longitude: 35, zoom: 12 }
+            });
+            vi.spyOn(poiService, "getPoisWithImageAround").mockResolvedValue([
+                createTilePoi("Spring", 32.02, RESIZABLE_IMAGE),
+                createTilePoi("Well", 32.01, RESIZABLE_IMAGE),
+                createTilePoi("", 32.005, RESIZABLE_IMAGE),
+                createTilePoi("Ruins", 32.001, RESIZABLE_IMAGE, "Historic"),
+                createTilePoi("Heavy image", 32.0001, "https://example.com/full-size.jpg")
+            ]);
+
+            const results = await provider.getNearbyPlaces(["Water"]);
+
+            expect(results.map(r => r.title)).toEqual(["Well", "Spring"]);
         })
     );
 });

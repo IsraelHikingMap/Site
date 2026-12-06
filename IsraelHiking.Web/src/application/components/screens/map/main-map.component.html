@@ -87,6 +87,11 @@
     <weather-sidebar></weather-sidebar>
     }
     }
+    @case ('nearby') {
+    @if (!isNarrowScreen()) {
+    <nearby-sidebar></nearby-sidebar>
+    }
+    }
     }
   </mat-sidenav>
 </mat-sidenav-container>
@@ -104,6 +109,11 @@
 @case ('weather') {
 <bottom-sheet (closed)="closeSidebar()" [dir]="resources.direction">
   <weather-sidebar></weather-sidebar>
+</bottom-sheet>
+}
+@case ('nearby') {
+<bottom-sheet (closed)="closeSidebar()" [dir]="resources.direction">
+  <nearby-sidebar></nearby-sidebar>
 </bottom-sheet>
 }
 }
