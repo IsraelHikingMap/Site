@@ -170,6 +170,13 @@ jobs:
         run: |
           cd IsraelHiking.Web/android
           bundle exec fastlane build_e2e
+      # The daemons of the build keep gigabytes the emulator needs, and the runner kills the emulator when it runs out of memory
+      - name: Stop the build daemons
+        run: |
+          cd IsraelHiking.Web/android
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+          free -m
       - name: Install Maestro
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
@@ -204,6 +211,9 @@ jobs:
         with: *android-e2e
         env:
           MAESTRO_CLI_NO_ANALYTICS: 1
+      - name: Show processes killed for memory
+        if: failure() || steps.android-e2e.outcome == 'failure'
+        run: sudo dmesg | grep -iE "out of memory|killed process" || echo "No process was killed for memory"
       - name: Upload android end to end results
         if: failure()
         uses: actions/upload-artifact@v7.0.2
