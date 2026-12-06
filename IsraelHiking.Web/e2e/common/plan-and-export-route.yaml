@@ -21,10 +21,19 @@ env:
       - extendedWaitUntil:
           visible: ${NON_ZERO_STATISTIC}
           timeout: 15000
-- runFlow:
-    file: tap-button.yaml
-    env:
-      BUTTON: "Private Routes"
+# The emulator is slow to draw the new route and can miss the tap that opens the routes, which toggles them
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          when:
+            notVisible: "Add Route"
+          file: tap-button.yaml
+          env:
+            BUTTON: "Private Routes"
+      - extendedWaitUntil:
+          visible: "Add Route"
+          timeout: 10000
 - runFlow:
     file: tap-button.yaml
     env:

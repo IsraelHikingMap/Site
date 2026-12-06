@@ -7,7 +7,18 @@ url: http://localhost:4173/map/13.00/31.7734/35.2106
 - extendedWaitUntil:
     visible: "OK"
     timeout: 60000
-- tapOn: "OK"
+# The web driver of Maestro sometimes fails a tap while the map is still loading
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          when:
+            visible: "OK"
+          commands:
+            - tapOn: "OK"
+      - extendedWaitUntil:
+          notVisible: "OK"
+          timeout: 10000
 - extendedWaitUntil:
     visible:
       id: "Edit Point"
