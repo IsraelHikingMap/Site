@@ -1,5 +1,5 @@
 @if (today()) {
-<div class="flex flex-row items-center rounded-full bg-surface/40 p-1 pe-3 backdrop-blur-sm" (click)="toggleForecast()"
+<div class="flex flex-row items-center rounded-full bg-surface p-1 pe-3 shadow-md" (click)="toggleForecast()"
   analyticsOn="click" analyticsCategory="Weather" analyticsLabel="Toggle weather forecast">
   <button mat-icon-button [attr.aria-label]="resources.weatherForecast">
     <img [src]="today().iconUrl" alt="" class="size-7" />
