@@ -179,9 +179,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # The emulator of the runner sometimes fails to download, crashes or gets stuck, so the tests get a second chance on a new one
       - name: Run Android end to end tests
+        id: android-e2e
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2.38.0
-        with:
+        with: &android-e2e
           api-level: 33
           target: google_apis
           arch: x86_64
@@ -193,6 +196,12 @@ jobs:
             adb install IsraelHiking.Web/android/app/build/outputs/apk/release/app-release.apk
             IsraelHiking.Web/e2e/settle-android-emulator.sh
             maestro test IsraelHiking.Web/e2e/mobile/flows/android.yaml
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 1
+      - name: Run Android end to end tests again
+        if: steps.android-e2e.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with: *android-e2e
         env:
           MAESTRO_CLI_NO_ANALYTICS: 1
       - name: Upload android end to end results
