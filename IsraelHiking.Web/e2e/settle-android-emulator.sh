@@ -9,6 +9,10 @@ sleep 45
 adb shell am force-stop com.mapeak
 for attempt in {1..18}; do
   load=$(adb shell cat /proc/loadavg | cut -d " " -f 1)
+  if [ -z "$load" ]; then
+    echo "The emulator is gone"
+    exit 1
+  fi
   echo "The load of the emulator is $load"
   if awk "BEGIN { exit !($load < 3) }"; then
     break
