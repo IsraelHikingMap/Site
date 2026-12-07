@@ -107,7 +107,7 @@ export class RainRadarDialogComponent {
         this.isPlaying.update(isPlaying => !isPlaying);
     }
 
-    /** Shows the frame the user dragged the timeline to, and stays on it */
+    /** Shows the frame under the timeline's thumb while it is dragged, and stays on it */
     public showFrame(index: number) {
         this.isPlaying.set(false);
         this.displayFrame(index);
@@ -163,13 +163,20 @@ export class RainRadarDialogComponent {
                 id: frame.key,
                 type: "color-relief",
                 source: frame.key,
-                paint: { "color-relief-color": RAIN_COLORS, "color-relief-opacity": 0 }
+                paint: {
+                    "color-relief-color": RAIN_COLORS,
+                    "color-relief-opacity": 0,
+                    "color-relief-opacity-transition": { duration: 0, delay: 0 }
+                }
             }, this.resources.endOfOverlaysDrapedLayers);
         }
         this.displayFrame(this.frameIndex());
     }
 
-    /** Swaps the frames in one go, as two half faded frames would show lighter rain and flash on every frame */
+    /**
+     * Swaps the frames in one go, which is why the layers have no opacity transition - two half faded frames would show
+     * lighter rain and flash on every frame.
+     */
     private displayFrame(index: number) {
         const previous = this.frames()[this.frameIndex()];
         const next = this.frames()[index];

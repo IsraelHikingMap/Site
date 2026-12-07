@@ -22,7 +22,7 @@
         <i class="fa" [class.icon-pause]="isPlaying()" [class.icon-play]="!isPlaying()"></i>
       </button>
       <mat-slider class="min-w-0 flex-1" min="0" [max]="frames().length - 1" step="1">
-        <input matSliderThumb [value]="frameIndex()" (valueChange)="showFrame($event)" />
+        <input matSliderThumb #thumb [value]="frameIndex()" (input)="showFrame(thumb.valueAsNumber)" />
       </mat-slider>
       <span class="text-sm" dir="ltr">{{frame().time}}</span>
     </div>

@@ -115,8 +115,62 @@
     volumes:
       - userimagesdata:/data/images
     restart: always
+  # The rain radar, served under /radar/ by nginx. The pipeline fetches the radar scans into the shared volume
+  # and the renderer serves them as tiles, see https://github.com/Mapeak-com/LibreWXR/tree/mapeak
+  radar-pipeline:
+    image: ghcr.io/mapeak-com/librewxr:latest
+    container_name: radar-pipeline
+    command: ["python", "-m", "librewxr.data_pipeline"]
+    environment: &radar-environment
+      LIBREWXR_CACHE_DIR: /data/cache
+      # The address the clients reach the renderer at, the tiles listed in weather-maps.json start with it
+      LIBREWXR_PUBLIC_URL: http://localhost:5001/radar
+      LIBREWXR_ENABLED_REGIONS: ALL
+      LIBREWXR_FETCH_INTERVAL: 300
+      LIBREWXR_MAX_FRAMES: 12
+      LIBREWXR_WORKERS: 2
+      # Only the radar is used, the forecasts, satellite, alerts and lightning are not fetched
+      LIBREWXR_REGIONAL_NWP_ENABLED: "false"
+      LIBREWXR_ECMWF_ENABLED: "false"
+      LIBREWXR_NOWCAST_ENABLED: "false"
+      LIBREWXR_SATELLITE_ENABLED: "false"
+      LIBREWXR_ALERTS_ENABLED: "false"
+      LIBREWXR_LIGHTNING_ENABLED: "false"
+      # Lists a frame only once the slowest radar has published it, and adds a frame a minute between the scans
+      LIBREWXR_WEATHER_MAPS_LAG_SEC: 1020
+      LIBREWXR_INTERPOLATION_STEP_SEC: 60
+    shm_size: "2g"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - radardata:/data/cache
+    restart: always
+  radar:
+    image: ghcr.io/mapeak-com/librewxr:latest
+    container_name: radar
+    command: ["python", "-m", "librewxr.main"]
+    environment:
+      <<: *radar-environment
+      LIBREWXR_RENDER_ONLY: "1"
+      LIBREWXR_PORT: 8080
+    shm_size: "2g"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    ports:
+      - 8090:8080
+    volumes:
+      - radardata:/data/cache
+    depends_on:
+      - radar-pipeline
+    restart: always
 volumes:
   esdata:
+    driver: local
+  radardata:
     driver: local
   valhalladata:
     driver: local
