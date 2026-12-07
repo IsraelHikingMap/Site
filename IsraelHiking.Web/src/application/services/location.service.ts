@@ -7,8 +7,9 @@ import { MapService } from "./map.service";
 import { LoggingService } from "./logging.service";
 import { SelectedRouteService } from "./selected-route.service";
 import { PaceCalculatorService } from "./pace-calculator.service";
+import { IdleService } from "./idle.service";
 import { RouteStrings } from "./hash.service";
-import { SetFollowingAction, SetPannedAction, ToggleDistanceAction } from "../reducers/in-memory.reducer";
+import { SetFollowingAction, SetFollowingPausedAction, ToggleDistanceAction } from "../reducers/in-memory.reducer";
 import type { ApplicationState, LatLngAltTime } from "../models";
 
 export type LocationWithBearing = {
@@ -58,15 +59,14 @@ export class LocationService {
     private readonly selectedRouteService = inject(SelectedRouteService);
     private readonly loggingService = inject(LoggingService);
     private readonly paceCalculatorService = inject(PaceCalculatorService);
+    private readonly idleService = inject(IdleService);
     private readonly store = inject(Store);
     private readonly inMemoryStateSignal = this.store.selectSignal((state: ApplicationState) => state.inMemoryState);
-    private readonly pannedTimestampSignal = this.store.selectSignal((state: ApplicationState) => state.inMemoryState.pannedTimestamp);
-    private readonly isPanned = computed(() => this.pannedTimestampSignal() != null);
 
     public readonly isFollowing = computed(() => {
         const inMemoryState = this.inMemoryStateSignal();
         return inMemoryState.following &&
-            !this.isPanned() &&
+            !inMemoryState.isFollowingPaused &&
             !this.selectedRouteService.isEditingRoute() &&
             inMemoryState.currentUrl !== RouteStrings.ROUTE_SHARES &&
             inMemoryState.currentUrl !== RouteStrings.ROUTE_TRACES &&
@@ -100,8 +100,8 @@ export class LocationService {
             }
         });
 
-        this.store.select((state: ApplicationState) => state.inMemoryState.pannedTimestamp).subscribe(pannedTimestamp => {
-            if (pannedTimestamp != null) {
+        this.store.select((state: ApplicationState) => state.inMemoryState.isFollowingPaused).subscribe(isFollowingPaused => {
+            if (isFollowingPaused) {
                 return;
             }
             if (!this.isActive()) {
@@ -120,6 +120,19 @@ export class LocationService {
                 this.handlePositionChange(position);
             }
         });
+
+        this.idleService.onIdleStart.subscribe(() => this.resumeFollowing());
+        this.idleService.watch();
+    }
+
+    /**
+     * Hands the map back to following the GPS position once the user leaves the app alone, rather than a fixed
+     * time after the map was moved, so a user who is still reading what they moved to is not pulled away from it.
+     */
+    private resumeFollowing() {
+        if (this.inMemoryStateSignal().isFollowingPaused) {
+            this.store.dispatch(new SetFollowingPausedAction(false));
+        }
     }
 
     public async disable() {
@@ -134,7 +147,7 @@ export class LocationService {
         this.geoLocationService.enable();
         this.deviceOrientationService.enable();
         this.store.dispatch(new SetFollowingAction(true));
-        this.store.dispatch(new SetPannedAction(null));
+        this.store.dispatch(new SetFollowingPausedAction(false));
     }
 
     public isActive() {

@@ -3,9 +3,8 @@ import { Store } from "@ngxs/store";
 import { MAPLIBRE_WORKER_URL } from "@maplibre/ngx-maplibre-gl/config";
 import type { ErrorEvent, FilterSpecification, GeoJSONFeature, LayerSpecification, Map, Point, PaddingOptions, RequestParameters, SourceSpecification, MapMovementEvent } from "maplibre-gl";
 
-import { CancelableTimeoutService } from "./cancelable-timeout.service";
 import { LoggingService } from "./logging.service";
-import { SetPannedAction } from "../reducers/in-memory.reducer";
+import { SetFollowingPausedAction } from "../reducers/in-memory.reducer";
 import { SpatialHelper } from "./spatial.helper";
 import { DatabaseService, NO_OFFLINE_FILE_MESSAGE } from "./database.service";
 import { OverpassTurboService } from "./overpass-turbo.service";
@@ -15,8 +14,6 @@ import type { ApplicationState, Bounds, LatLngAltTime } from "../models";
 
 @Service()
 export class MapService {
-    private static readonly NOT_FOLLOWING_TIMEOUT = 20000;
-
     /**
      * The highest zoom the hillshade and the contours read the DEM at. The DEM has zoom 12 everywhere and higher
      * zooms only where there is data, up to 17, and every zoom above what an area has costs a request answered
@@ -27,7 +24,6 @@ export class MapService {
     private readonly missingImagesArray: string[] = [];
     private currentMap: Map;
 
-    private readonly cancelableTimeoutService = inject(CancelableTimeoutService);
     private readonly loggingService = inject(LoggingService);
     private readonly databaseService = inject(DatabaseService);
     private readonly overpassTurboService = inject(OverpassTurboService);
@@ -62,14 +58,6 @@ export class MapService {
         maplibregl.addProtocol("custom", (params) => this.databaseService.getCustomTile(params.url));
         maplibregl.addProtocol("slice", (params) => this.databaseService.getSliceTile(params.url));
         maplibregl.addProtocol("overpass", (params) => this.overpassTurboService.getOverpassResults(params.url));
-        this.store.select((state: ApplicationState) => state.inMemoryState.pannedTimestamp).subscribe(pannedTimestamp => {
-            this.cancelableTimeoutService.clearTimeoutByName("panned");
-            if (pannedTimestamp) {
-                this.cancelableTimeoutService.setTimeoutByName(() => {
-                    this.store.dispatch(new SetPannedAction(null));
-                }, MapService.NOT_FOLLOWING_TIMEOUT, "panned");
-            }
-        });
         // "contour-worker" is a custom message added by maplibre-contour and is not a part of maplibre's
         // closed message types enum, so the dispatcher needs to be seen as accepting a free form message.
         const globalDispatcher = maplibregl.getGlobalDispatcher() as unknown as {
@@ -161,7 +149,7 @@ export class MapService {
     }
 
     private readonly onDragstart = () => {
-        this.store.dispatch(new SetPannedAction(new Date()));
+        this.store.dispatch(new SetFollowingPausedAction(true));
     }
 
     private readonly resolveMissingStyleImage = async (id: string) => {
@@ -264,7 +252,7 @@ export class MapService {
         const maxZoom = Math.max(this.currentMap.getZoom(), 16);
         const mbBounds = SpatialHelper.boundsToMBBounds(bounds);
 
-        this.store.dispatch(new SetPannedAction(new Date()));
+        this.store.dispatch(new SetFollowingPausedAction(true));
         this.currentMap.fitBounds(mbBounds, {
             maxZoom,
             padding: this.getPadding(padding, smallScreenPadding)
@@ -292,7 +280,7 @@ export class MapService {
             // this happens due to route percision reduce which causes another map move.
             return;
         }
-        this.store.dispatch(new SetPannedAction(new Date()));
+        this.store.dispatch(new SetFollowingPausedAction(true));
         this.currentMap.flyTo({ center: latLng, zoom });
     }
 

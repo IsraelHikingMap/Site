@@ -11,7 +11,7 @@ import { LoggingService } from "./logging.service";
 import { SelectedRouteService } from "./selected-route.service";
 import { PaceCalculatorService } from "./pace-calculator.service";
 import { GpsReducer, SetCurrentPositionAction } from "../reducers/gps.reducer";
-import { InMemoryReducer, SetPannedAction } from "../reducers/in-memory.reducer";
+import { InMemoryReducer, SetFollowingPausedAction } from "../reducers/in-memory.reducer";
 import { ConfigurationReducer } from "../reducers/configuration.reducer";
 import type { ApplicationState } from "../models";
 
@@ -336,7 +336,7 @@ describe("LocationService", () => {
         }
     ));
 
-    it("Should not be following when panned", inject([LocationService, Store],
+    it("Should not be following when following is paused", inject([LocationService, Store],
         async (service: LocationService, store: Store) => {
             store.reset({
                 configuration: { isKeepNorthUp: false },
@@ -348,7 +348,41 @@ describe("LocationService", () => {
             });
             await service.initialize();
             expect(service.isFollowing()).toBeTruthy();
-            store.dispatch(new SetPannedAction(new Date()));
+            store.dispatch(new SetFollowingPausedAction(true));
+            expect(service.isFollowing()).toBeFalsy();
+        }
+    ));
+
+    it("Should follow again once the user is idle after following was paused", inject([LocationService, Store],
+        async (service: LocationService, store: Store) => {
+            store.reset({
+                configuration: { isKeepNorthUp: false },
+                gpsState: { currentPosition: null, tracking: "tracking" },
+                inMemoryState: { following: true }
+            });
+            await service.initialize();
+            store.dispatch(new SetFollowingPausedAction(true));
+
+            vi.advanceTimersByTime(30_000);
+
+            expect(service.isFollowing()).toBeTruthy();
+        }
+    ));
+
+    it("Should not follow again while the user keeps interacting after following was paused", inject([LocationService, Store],
+        async (service: LocationService, store: Store) => {
+            store.reset({
+                configuration: { isKeepNorthUp: false },
+                gpsState: { currentPosition: null, tracking: "tracking" },
+                inMemoryState: { following: true }
+            });
+            await service.initialize();
+            store.dispatch(new SetFollowingPausedAction(true));
+
+            vi.advanceTimersByTime(20_000);
+            document.dispatchEvent(new Event("pointerdown"));
+            vi.advanceTimersByTime(20_000);
+
             expect(service.isFollowing()).toBeFalsy();
         }
     ));

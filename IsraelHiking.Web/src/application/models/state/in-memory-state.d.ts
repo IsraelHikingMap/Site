@@ -15,7 +15,11 @@ export type InMemoryState = {
      */
     downloadedAreas: Record<string, DownloadedArea>;
     distance: boolean;
-    pannedTimestamp: Date;
+    /**
+     * Whether following the GPS position is put on hold because the map was moved away from it, until the user
+     * is idle or centers the map again.
+     */
+    isFollowingPaused: boolean;
     following: boolean;
     baseLayer: string;
     fileUrl: string;

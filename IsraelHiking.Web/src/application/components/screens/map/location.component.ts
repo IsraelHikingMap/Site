@@ -18,7 +18,7 @@ import { RecordedRouteService } from "../../../services/recorded-route.service";
 import { CENTER_ANIMATION_DURATION_MILLISECONDS, LocationService } from "../../../services/location.service";
 import { MapService } from "../../../services/map.service";
 import { RunningContextService } from "../../../services/running-context.service";
-import { ToggleDistanceAction, SetPannedAction, SetFollowingAction } from "../../../reducers/in-memory.reducer";
+import { ToggleDistanceAction, SetFollowingPausedAction, SetFollowingAction } from "../../../reducers/in-memory.reducer";
 import { StopShowingBatteryConfirmationAction, ToggleKeepNorthUpAction } from "../../../reducers/configuration.reducer";
 import { ChangeRouteStateAction } from "../../../reducers/routes.reducer";
 import { ToggleAddRecordingPoiAction } from "../../../reducers/recorded-route.reducer";
@@ -141,14 +141,14 @@ export class LocationComponent {
         }
         if (!this.isFollowingLocation()) {
             this.store.dispatch(new SetFollowingAction(true));
-            this.store.dispatch(new SetPannedAction(null));
+            this.store.dispatch(new SetFollowingPausedAction(false));
             if (this.showDistance()) {
                 this.store.dispatch(new ToggleDistanceAction());
             }
             this.locationService.moveMapToGpsPosition(CENTER_ANIMATION_DURATION_MILLISECONDS);
             return;
         }
-        // following and not panned
+        // following
         if (this.isRecording()) {
             this.store.dispatch(new SetFollowingAction(false));
             return;
