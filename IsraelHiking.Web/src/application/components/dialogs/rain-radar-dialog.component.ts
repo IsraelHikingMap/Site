@@ -18,6 +18,7 @@ import { SelectedRouteService } from "../../services/selected-route.service";
 import { WeatherService } from "../../services/weather.service";
 import { MapService } from "../../services/map.service";
 import { ToastService } from "../../services/toast.service";
+import { Urls } from "../../urls";
 import type { ApplicationState, WeatherMaps, WeatherMapsFrame } from "../../models";
 
 /** How far back the radar frames go, enough to see which way the rain is heading */
@@ -56,6 +57,7 @@ export type RainRadarFrameDetails = {
 })
 export class RainRadarDialogComponent {
     public readonly resources = inject(ResourcesService);
+    public readonly radarDataSourcesUrl = Urls.radarDataSources;
 
     public readonly style: StyleSpecification;
     public readonly center: [number, number];

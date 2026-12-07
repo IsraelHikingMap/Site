@@ -14,7 +14,8 @@
   </div>
   <div
     class="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-start gap-1 px-3 pb-[calc(0.75rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))]">
-    <span class="pointer-events-auto max-w-xl rounded bg-surface/80 px-1.5 text-xs text-on-surface">{{resources.radarCredit}}</span>
+    <a [href]="radarDataSourcesUrl" target="_blank"
+      class="pointer-events-auto rounded bg-surface/80 px-1.5 text-xs text-on-surface">{{resources.radarDataSources}}</a>
     @if (frame()) {
     <div class="pointer-events-auto flex w-full max-w-xl flex-row items-center gap-1 self-center rounded-full bg-surface pe-4 text-on-surface shadow-md">
       <button mat-icon-button type="button" (click)="togglePlaying()" [attr.aria-label]="isPlaying() ? resources.pause : resources.play">
