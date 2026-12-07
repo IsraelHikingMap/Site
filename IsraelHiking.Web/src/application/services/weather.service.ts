@@ -1,11 +1,11 @@
 import { inject, Service } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
-import { catchError, distinctUntilChanged, map, Observable, of, shareReplay, switchMap, timeout } from "rxjs";
+import { catchError, distinctUntilChanged, firstValueFrom, map, Observable, of, shareReplay, switchMap, timeout } from "rxjs";
 import { Store } from "@ngxs/store";
 import { getPosition } from "suncalc";
 
 import { Urls } from "../urls";
-import type { ApplicationState, WeatherCondition, WeatherForecast, WeatherForecastPeriod } from "../models";
+import type { ApplicationState, WeatherCondition, WeatherForecast, WeatherForecastPeriod, WeatherMaps } from "../models";
 
 /** The conditions drawn with the sun by day and with the moon by night */
 const SKY_CONDITIONS: WeatherCondition[] = ["clear", "partly-cloudy"];
@@ -36,6 +36,10 @@ export class WeatherService {
         )),
         shareReplay({ bufferSize: 1, refCount: true })
     );
+
+    public getWeatherMaps(): Promise<WeatherMaps> {
+        return firstValueFrom(this.httpClient.get<WeatherMaps>(Urls.weatherMaps).pipe(timeout(10000)));
+    }
 
     /** Whether the sun is up when a period starts, the hour it is listed under, at the place the forecast is for */
     public isDaytime(period: WeatherForecastPeriod, forecast: WeatherForecast): boolean {

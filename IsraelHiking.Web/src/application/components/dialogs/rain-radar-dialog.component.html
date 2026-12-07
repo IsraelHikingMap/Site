@@ -1,0 +1,42 @@
+<div class="relative h-full w-full" [dir]="resources.direction">
+  <mgl-map [mapStyle]="style" [center]="center" [zoom]="zoom" [attributionControl]="false" (mapLoad)="mapLoaded($event)">
+    <layers [allowOffline]="true"></layers>
+    @for (radarFrame of frames(); track radarFrame.key; let index = $index) {
+    <mgl-raster-source [id]="radarFrame.key" [tiles]="radarFrame.tiles" [tileSize]="512" [maxzoom]="radarMaxZoom">
+    </mgl-raster-source>
+    <mgl-layer [id]="radarFrame.key" type="raster" [source]="radarFrame.key"
+      [before]="resources.endOfOverlaysDrapedLayers" [paint]="{
+        'raster-opacity': index === frameIndex() ? 0.8 : 0,
+        'raster-opacity-transition': { duration: fadeMilliseconds, delay: 0 },
+        'raster-fade-duration': 0
+      }">
+    </mgl-layer>
+    }
+    <routes-path [routesGeoJson]="routesGeoJson"></routes-path>
+  </mgl-map>
+  <div
+    class="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-row items-center gap-2 px-3 pt-[calc(0.75rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))]">
+    <div class="rounded-full bg-surface px-4 py-2 text-base text-on-surface shadow-md">{{resources.rainRadar}}</div>
+    <span class="flex-1"></span>
+    <button mat-icon-button type="button" mat-dialog-close class="pointer-events-auto bg-surface! text-on-surface! shadow-md"
+      [attr.aria-label]="resources.close">
+      <i class="fa icon-close"></i>
+    </button>
+  </div>
+  <div
+    class="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-start gap-1 px-3 pb-[calc(0.75rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))]">
+    <a href="https://www.rainviewer.com" target="_blank"
+      class="pointer-events-auto rounded bg-surface/80 px-1.5 text-xs text-on-surface">RainViewer</a>
+    @if (frame()) {
+    <div class="pointer-events-auto flex w-full max-w-xl flex-row items-center gap-1 self-center rounded-full bg-surface pe-4 text-on-surface shadow-md">
+      <button mat-icon-button type="button" (click)="togglePlaying()" [attr.aria-label]="isPlaying() ? resources.pause : resources.play">
+        <i class="fa" [class.icon-pause]="isPlaying()" [class.icon-play]="!isPlaying()"></i>
+      </button>
+      <mat-slider class="min-w-0 flex-1" min="0" [max]="frames().length - 1" step="1">
+        <input matSliderThumb [value]="frameIndex()" (valueChange)="showFrame($event)" />
+      </mat-slider>
+      <span class="text-sm" dir="ltr">{{frame().time}}</span>
+    </div>
+    }
+  </div>
+</div>
