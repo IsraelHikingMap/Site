@@ -13,6 +13,7 @@ import { DataContainerService } from "./data-container.service";
 import { ShareUrlsService } from "./share-urls.service";
 import { LayersService } from "./layers.service";
 import { InMemoryReducer } from "../reducers/in-memory.reducer";
+import type { LayerData } from "../models";
 
 describe("HashService", () => {
     beforeEach(() => {
@@ -377,17 +378,78 @@ describe("HashService", () => {
         (routerMock: Router, sidebarService: SidebarService, mapService: MapService) => {
             sidebarService.show = vi.fn();
             mapService.isMoving = () => true;
-            (routerMock as { url: string }).url = RouteStrings.ROUTE_LAYER + "/1234";
+            (routerMock as { url: string }).url = "/layer/1234";
             (routerMock.events as Subject<NavigationEnd>).next(new NavigationEnd(1, routerMock.url, routerMock.url));
 
             expect(sidebarService.show).toHaveBeenCalled();
         }
     ));
 
-    it("Should hide sidebar in case of root url", inject([HashService, Router, SidebarService],
+    it("Should add the layer of a layer url it created", inject([Router, LayersService, MapService, HashService],
+        (routerMock: Router, layersService: LayersService, mapService: MapService, service: HashService) => {
+            layersService.addLayerAfterNavigation = vi.fn();
+            mapService.isMoving = () => true;
+            const layerData: LayerData = {
+                key: "test",
+                address: "https://example.com/{z}/{x}/{y}.png?key=a b",
+                opacity: 0.5,
+                minZoom: 2,
+                maxZoom: 3
+            };
+            const url = new URL(service.getFullUrlFromLayer(layerData, true));
+            navigateTo(routerMock, url.pathname, Object.fromEntries(url.searchParams.entries()));
+
+            expect(layersService.addLayerAfterNavigation).toHaveBeenCalledWith(layerData, true);
+        }
+    ));
+
+    it("Should add a base layer for a layer url that is not an overlay", inject([Router, LayersService, MapService, HashService],
+        (routerMock: Router, layersService: LayersService, mapService: MapService, service: HashService) => {
+            layersService.addLayerAfterNavigation = vi.fn();
+            mapService.isMoving = () => true;
+            const url = new URL(service.getFullUrlFromLayer({ key: "test", address: "https://example.com", opacity: 1, minZoom: 1, maxZoom: 2 }, false));
+            navigateTo(routerMock, url.pathname, Object.fromEntries(url.searchParams.entries()));
+
+            expect(vi.mocked(layersService.addLayerAfterNavigation).mock.calls[0][1]).toBe(false);
+        }
+    ));
+
+    it("Should add the route of a route url", inject([Router, DataContainerService, MapService, HashService],
+        (routerMock: Router, dataContainerService: DataContainerService, mapService: MapService) => {
+            dataContainerService.addRouteAfterNavigation = vi.fn();
+            mapService.isMoving = () => true;
+            navigateTo(routerMock, "/route", { points: "31.1,35.1; 31.2,35.2", type: "bike", name: "AI route" });
+
+            expect(dataContainerService.addRouteAfterNavigation).toHaveBeenCalledWith(
+                [{ lat: 31.1, lng: 35.1 }, { lat: 31.2, lng: 35.2 }], "Bike", "AI route");
+        }
+    ));
+
+    it("Should add a route url that names no routing type nor name", inject([Router, DataContainerService, MapService, HashService],
+        (routerMock: Router, dataContainerService: DataContainerService, mapService: MapService) => {
+            dataContainerService.addRouteAfterNavigation = vi.fn();
+            mapService.isMoving = () => true;
+            navigateTo(routerMock, "/route", { points: "31.1,35.1;31.2,35.2", type: "plane" });
+
+            expect(dataContainerService.addRouteAfterNavigation).toHaveBeenCalledWith(
+                [{ lat: 31.1, lng: 35.1 }, { lat: 31.2, lng: 35.2 }], null, null);
+        }
+    ));
+
+    it("Should pass no points for a route url with an invalid point", inject([Router, DataContainerService, MapService, HashService],
+        (routerMock: Router, dataContainerService: DataContainerService, mapService: MapService) => {
+            dataContainerService.addRouteAfterNavigation = vi.fn();
+            mapService.isMoving = () => true;
+            navigateTo(routerMock, "/route", { points: "31.1,35.1;91,35.2;31.3" });
+
+            expect(dataContainerService.addRouteAfterNavigation).toHaveBeenCalledWith([], null, null);
+        }
+    ));
+
+    it("Should hide sidebar in case of root url",inject([HashService, Router, SidebarService],
         (service: HashService, routerMock: Router, sidebarService: SidebarService) => {
             sidebarService.hide = vi.fn();
-            (routerMock as { url: string }).url = RouteStrings.ROUTE_ROOT;
+            (routerMock as { url: string }).url = "/";
             (routerMock.events as Subject<NavigationEnd>).next(new NavigationEnd(1, routerMock.url, routerMock.url));
 
             expect(sidebarService.hide).toHaveBeenCalled();
@@ -402,3 +464,11 @@ describe("HashService", () => {
         expect(fullUrl).toContain(RouteStrings.COORDINATES);
     }));
 });
+
+/** Fires the navigation to a url with the given query params, which the router mock does not parse itself. */
+function navigateTo(routerMock: Router, path: string, queryParams: Record<string, string>) {
+    const url = path + "?" + new URLSearchParams(queryParams).toString();
+    (routerMock as { url: string }).url = url;
+    routerMock.parseUrl = () => ({ root: { children: {} }, queryParams }) as unknown as UrlTree;
+    (routerMock.events as Subject<NavigationEnd>).next(new NavigationEnd(1, url, url));
+}

@@ -13,7 +13,8 @@ import { SelectedRouteService } from "./selected-route.service";
 import { RoutesFactory } from "./routes.factory";
 import { MapService } from "./map.service";
 import { RunningContextService } from "./running-context.service";
-import type { DataContainer, MarkerData, RouteData, ShareUrl } from "../models";
+import { RoutingProvider } from "./routing.provider";
+import type { DataContainer, LatLngAltTime, MarkerData, RouteData, RouteDataWithoutState, RoutingType, ShareUrl } from "../models";
 
 describe("DataContainerService", () => {
     beforeEach(() => {
@@ -57,7 +58,8 @@ describe("DataContainerService", () => {
                 {
                     provide: SelectedRouteService,
                     useValue: {
-                        getSelectedRoute: () => null as RouteData
+                        getSelectedRoute: () => null as RouteData,
+                        addRoutes: vi.fn()
                     }
                 },
                 {
@@ -70,7 +72,13 @@ describe("DataContainerService", () => {
                         fitBounds: vi.fn()
                     }
                 },
-                { provide: RunningContextService, useValue: {} }
+                { provide: RunningContextService, useValue: {} },
+                {
+                    provide: RoutingProvider,
+                    useValue: {
+                        getRoute: (start: LatLngAltTime, end: LatLngAltTime) => Promise.resolve([{ ...start, alt: 1 }, end])
+                    }
+                }
             ]
         });
     });
@@ -242,4 +250,47 @@ describe("DataContainerService", () => {
         } as DataContainer;
         expect(service.isContainerEmpty(container)).toBe(true);
     }));
+
+    it("should add a route between the points of a route link", inject([DataContainerService, RoutingProvider, SelectedRouteService, MapService],
+        async (service: DataContainerService, routingProvider: RoutingProvider, selectedRouteService: SelectedRouteService, mapService: MapService) => {
+            vi.spyOn(routingProvider, "getRoute");
+
+            await service.addRouteAfterNavigation([
+                { lat: 31.1, lng: 35.1 },
+                { lat: 31.2, lng: 35.2 },
+                { lat: 31.3, lng: 35.3 }
+            ], "Bike", "AI route");
+
+            expect(routingProvider.getRoute).toHaveBeenCalledTimes(2);
+            expect(routingProvider.getRoute).toHaveBeenCalledWith({ lat: 31.2, lng: 35.2 }, { lat: 31.3, lng: 35.3 }, "Bike");
+            const route = vi.mocked(selectedRouteService.addRoutes).mock.calls[0][0][0] as RouteDataWithoutState;
+            expect(route.name).toBe("AI route");
+            expect(route.segments.map(segment => segment.routePoint)).toEqual([
+                { lat: 31.1, lng: 35.1, alt: 1 },
+                { lat: 31.2, lng: 35.2 },
+                { lat: 31.3, lng: 35.3 }
+            ]);
+            expect(mapService.fitBounds).toHaveBeenCalled();
+        }));
+
+    it("should route a route link with the user's routing type when it names none", inject([DataContainerService, RoutingProvider, Store],
+        async (service: DataContainerService, routingProvider: RoutingProvider, store: Store) => {
+            vi.spyOn(routingProvider, "getRoute");
+            store.reset({ routeEditingState: { routingType: "4WD" as RoutingType } });
+
+            await service.addRouteAfterNavigation([{ lat: 31.1, lng: 35.1 }, { lat: 31.2, lng: 35.2 }], null, null);
+
+            expect(routingProvider.getRoute).toHaveBeenCalledWith({ lat: 31.1, lng: 35.1 }, { lat: 31.2, lng: 35.2 }, "4WD");
+        }));
+
+    it("should warn and add nothing when a route link has less than two points", inject([DataContainerService, SelectedRouteService, ToastService],
+        async (service: DataContainerService, selectedRouteService: SelectedRouteService, toastService: ToastService) => {
+            vi.spyOn(toastService, "warning");
+
+            await service.addRouteAfterNavigation([{ lat: 31.1, lng: 35.1 }], "Hike", null);
+            await service.addRouteAfterNavigation([], "Hike", null);
+
+            expect(toastService.warning).toHaveBeenCalledTimes(2);
+            expect(selectedRouteService.addRoutes).not.toHaveBeenCalled();
+        }));
 });

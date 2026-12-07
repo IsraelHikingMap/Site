@@ -1,6 +1,5 @@
 import { inject, computed, Service } from "@angular/core";
-import { HttpClient, HttpParams } from "@angular/common/http";
-import { Params } from "@angular/router";
+import { HttpClient } from "@angular/common/http";
 import { firstValueFrom } from "rxjs";
 import { timeout } from "rxjs/operators";
 import { Store } from "@ngxs/store";
@@ -379,27 +378,9 @@ export class LayersService {
         return key1.trim().toLowerCase() === key2.trim().toLowerCase();
     }
 
-    public layerDataToAddress(layerData: LayerData, isOverlay: boolean) {
-        const httpParams = new HttpParams()
-            .set("key", layerData.key)
-            .set("address", encodeURIComponent(layerData.address))
-            .set("maxzoom", layerData.maxZoom)
-            .set("minzoom", layerData.minZoom)
-            .set("opacity", layerData.opacity)
-            .set("isoverlay", isOverlay);
-        return Urls.baseAddress + "/layer?" + httpParams.toString();
-    }
-
-    public async addLayerAfterNavigation(queryParams: Params) {
+    public async addLayerAfterNavigation(layerData: LayerData, isOverlay: boolean) {
         await this.syncingPromise;
-        const layerData: LayerData = {
-            key: queryParams["key"],
-            address: decodeURIComponent(queryParams["address"]),
-            minZoom: +queryParams["minzoom"],
-            maxZoom: +queryParams["maxzoom"],
-            opacity: +queryParams["opacity"]
-        }
-        if (queryParams["isoverlay"].toString() == "true") {
+        if (isOverlay) {
             this.addOverlay(layerData);
         } else {
             this.addBaseLayer(layerData);

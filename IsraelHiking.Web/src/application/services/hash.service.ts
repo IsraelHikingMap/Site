@@ -1,5 +1,6 @@
 import { inject, Service } from "@angular/core";
 import { Location } from "@angular/common";
+import { HttpParams } from "@angular/common/http";
 import { NavigationEnd, Router } from "@angular/router";
 import { Store } from "@ngxs/store";
 import { filter, skip } from "rxjs";
@@ -11,7 +12,7 @@ import { DataContainerService } from "./data-container.service";
 import { ShareUrlsService } from "./share-urls.service";
 import { LayersService } from "./layers.service";
 import { SetFileUrlAndBaseLayerAction, SetShareUrlAction, SetUrlAction } from "../reducers/in-memory.reducer";
-import type { ApplicationState, LatLngAltTime } from "../models";
+import type { ApplicationState, LatLngAltTime, LayerData, RoutingType } from "../models";
 
 export type PoiRouteUrlInfo = {
     source: string;
@@ -28,27 +29,17 @@ export class RouteStrings {
     public static readonly URL = "url";
     public static readonly POI = "poi";
 
-    public static readonly ROUTE_ROOT = "/";
     public static readonly ROUTE_MAP = `/${RouteStrings.MAP}`;
     public static readonly ROUTE_SHARE = `/${RouteStrings.SHARE}`;
     public static readonly ROUTE_URL = `/${RouteStrings.URL}`;
     public static readonly ROUTE_POI = `/${RouteStrings.POI}`;
-    public static readonly ROUTE_LAYER = "/layer";
-    public static readonly ROUTE_LANDING = "/landing";
     public static readonly ROUTE_SHARES = "/shares";
     public static readonly ROUTE_PUBLIC_ROUTES = "/public-routes";
     public static readonly ROUTE_OFFLINE_MANAGEMENT = "/offline-management";
     public static readonly ROUTE_TRACES = "/traces";
-    public static readonly ROUTE_ABOUT = "/about";
     public static readonly ROUTE_SETTINGS = "/settings";
     public static readonly COORDINATES = "Coordinates";
 
-    public static readonly LAT = "lat";
-    public static readonly LON = "lon";
-    public static readonly ZOOM = "zoom";
-    public static readonly ID = "id";
-    public static readonly SOURCE = "source";
-    public static readonly BASE_LAYER = "baselayer";
     public static readonly LANGUAGE = "language";
     public static readonly EDIT = "edit";
     public static readonly HIGHLIGHT = "highlight";
@@ -60,6 +51,22 @@ export class HashService {
     private static readonly PERSICION = 4;
     private static readonly HIGH_PERSICION = 6;
     private static readonly ZOOM_PERSICION = 2;
+    private static readonly ROUTING_TYPES: RoutingType[] = ["Hike", "Bike", "4WD", "None"];
+
+    private static readonly ROUTE_ROOT = "/";
+    private static readonly ROUTE_ROUTE = "/route";
+    private static readonly ROUTE_LAYER = "/layer";
+    private static readonly BASE_LAYER = "baselayer";
+
+    private static readonly POINTS = "points";
+    private static readonly TYPE = "type";
+    private static readonly NAME = "name";
+    private static readonly KEY = "key";
+    private static readonly ADDRESS = "address";
+    private static readonly MAX_ZOOM = "maxzoom";
+    private static readonly MIN_ZOOM = "minzoom";
+    private static readonly OPACITY = "opacity";
+    private static readonly IS_OVERLAY = "isoverlay";
 
     private readonly router = inject(Router);
     private readonly location = inject(Location);
@@ -91,19 +98,45 @@ export class HashService {
                 }
             } else if (this.router.url.startsWith(RouteStrings.ROUTE_URL + "/")) {
                 this.dataContainerService.setFileUrlAfterNavigation(segments[1].path,
-                    queryParams[RouteStrings.BASE_LAYER]);
+                    queryParams[HashService.BASE_LAYER]);
             } else if (this.router.url.startsWith(RouteStrings.ROUTE_POI + "/")) {
                 this.sidebarService.show("public-poi");
-            } else if (this.router.url.startsWith(RouteStrings.ROUTE_LAYER)) {
-                this.layersService.addLayerAfterNavigation(queryParams);
+            } else if (this.router.url.startsWith(HashService.ROUTE_LAYER)) {
+                this.layersService.addLayerAfterNavigation({
+                    key: queryParams[HashService.KEY],
+                    address: decodeURIComponent(queryParams[HashService.ADDRESS]),
+                    minZoom: +queryParams[HashService.MIN_ZOOM],
+                    maxZoom: +queryParams[HashService.MAX_ZOOM],
+                    opacity: +queryParams[HashService.OPACITY]
+                }, queryParams[HashService.IS_OVERLAY] === "true");
                 this.sidebarService.show("layers");
                 this.resetAddressbar();
-            } else if (this.router.url === RouteStrings.ROUTE_ROOT) {
+            } else if (this.router.url.startsWith(HashService.ROUTE_ROUTE + "?")) {
+                this.dataContainerService.addRouteAfterNavigation(
+                    HashService.getLatLngsFromPoints(queryParams[HashService.POINTS]),
+                    HashService.getRoutingType(queryParams[HashService.TYPE]),
+                    queryParams[HashService.NAME] ?? null);
+                this.resetAddressbar();
+            } else if (this.router.url === HashService.ROUTE_ROOT) {
                 this.store.dispatch(new SetFileUrlAndBaseLayerAction(null, null));
                 this.store.dispatch(new SetShareUrlAction(null));
                 this.sidebarService.hide();
             }
         });
+    }
+
+    /** Reads the `lat,lng;lat,lng` points of a `/route` link, or none at all when one of them is not a valid point. */
+    private static getLatLngsFromPoints(points: string | undefined): LatLngAltTime[] {
+        const latlngs = (points ?? "").split(";").filter(point => point.trim() !== "").map(point => {
+            const [lat, lng] = point.split(",").map(value => value.trim() === "" ? NaN : +value);
+            return { lat, lng };
+        });
+        return latlngs.every(({ lat, lng }) => Math.abs(lat) <= 90 && Math.abs(lng) <= 180) ? latlngs : [];
+    }
+
+    /** The routing type a `/route` link names, ignoring case, or null when it names none. */
+    private static getRoutingType(type: string | undefined): RoutingType | null {
+        return HashService.ROUTING_TYPES.find(routingType => routingType.toLowerCase() === type?.toLowerCase()) ?? null;
     }
 
     public initialize(): void {
@@ -152,7 +185,7 @@ export class HashService {
         if (inMemoryState.fileUrl) {
             const queryParams: Record<string, string> = {};
             if (inMemoryState.baseLayer) {
-                queryParams.baselayer = inMemoryState.baseLayer;
+                queryParams[HashService.BASE_LAYER] = inMemoryState.baseLayer;
             }
             this.router.navigate([RouteStrings.ROUTE_URL, inMemoryState.fileUrl],
                 { queryParams, replaceUrl: true });
@@ -180,7 +213,7 @@ export class HashService {
         if (inMemoryState.fileUrl != null) {
             const urlTree = this.router.createUrlTree([RouteStrings.URL, inMemoryState.fileUrl], {
                 queryParams: {
-                    [RouteStrings.BASE_LAYER]: this.store.selectSnapshot((s: ApplicationState) => s.layersState).selectedBaseLayerKey
+                    [HashService.BASE_LAYER]: this.store.selectSnapshot((s: ApplicationState) => s.layersState).selectedBaseLayerKey
                 }
             });
             return Urls.baseAddress + urlTree.toString();
@@ -213,5 +246,20 @@ export class HashService {
         const urlTree = this.router.createUrlTree([RouteStrings.POI, poiSourceAndId.source, poiSourceAndId.id],
             { queryParams: { language: poiSourceAndId.language } });
         return Urls.baseAddress + urlTree.toString();
+    }
+
+    /**
+     * The link that adds a layer to the map of whoever opens it. The address is encoded once more than a query param
+     * needs, as it always has been, so links shared before keep opening.
+     */
+    public getFullUrlFromLayer(layerData: LayerData, isOverlay: boolean): string {
+        const httpParams = new HttpParams()
+            .set(HashService.KEY, layerData.key)
+            .set(HashService.ADDRESS, encodeURIComponent(layerData.address))
+            .set(HashService.MAX_ZOOM, layerData.maxZoom)
+            .set(HashService.MIN_ZOOM, layerData.minZoom)
+            .set(HashService.OPACITY, layerData.opacity)
+            .set(HashService.IS_OVERLAY, isOverlay);
+        return Urls.baseAddress + HashService.ROUTE_LAYER + "?" + httpParams.toString();
     }
 }

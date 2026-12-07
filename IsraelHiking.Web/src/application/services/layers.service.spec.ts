@@ -734,7 +734,7 @@ describe("LayersService", () => {
         expect(vi.mocked(spy).mock.calls[0][0]).toBeInstanceOf(RemoveOverlayAction);
     }));
 
-    it("should create url from overlay layer data and parse it", inject([LayersService, Store], async (service: LayersService, store: Store) => {
+    it("should add the overlay of a layer link", inject([LayersService, Store], async (service: LayersService, store: Store) => {
         const spy = vi.spyOn(store, "dispatch");
         store.reset({
             offlineState: {
@@ -756,9 +756,7 @@ describe("LayersService", () => {
             minZoom: 2,
             maxZoom: 3
         };
-        const layerShareAddress = service.layerDataToAddress(layerData, true);
-        const url = new URL(layerShareAddress);
-        await service.addLayerAfterNavigation(Object.fromEntries(url.searchParams.entries()));
+        await service.addLayerAfterNavigation(layerData, true);
 
         expect(vi.mocked(spy).mock.calls[0][0]).toBeInstanceOf(AddOverlayAction);
         expect((vi.mocked(spy).mock.calls[0][0] as AddOverlayAction).layerData.key).toBe(layerData.key);
@@ -768,7 +766,7 @@ describe("LayersService", () => {
         expect((vi.mocked(spy).mock.calls[0][0] as AddOverlayAction).layerData.opacity).toBe(layerData.opacity);
     }));
 
-    it("should create url from base layer data and parse it", inject([LayersService, Store], async (service: LayersService, store: Store) => {
+    it("should add and select the base layer of a layer link", inject([LayersService, Store], async (service: LayersService, store: Store) => {
         const spy = vi.spyOn(store, "dispatch");
         const layerData: LayerData = {
             key: "test",
@@ -777,9 +775,7 @@ describe("LayersService", () => {
             minZoom: 2,
             maxZoom: 3
         };
-        const layerShareAddress = service.layerDataToAddress(layerData, false);
-        const url = new URL(layerShareAddress);
-        await service.addLayerAfterNavigation(Object.fromEntries(url.searchParams.entries()));
+        await service.addLayerAfterNavigation(layerData, false);
 
         expect(vi.mocked(spy).mock.calls[0][0]).toBeInstanceOf(AddBaseLayerAction);
         expect((vi.mocked(spy).mock.calls[0][0] as AddBaseLayerAction).layerData.key).toBe(layerData.key);

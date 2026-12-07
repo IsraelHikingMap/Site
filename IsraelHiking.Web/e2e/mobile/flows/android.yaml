@@ -20,3 +20,18 @@ appId: com.mapeak
 - extendedWaitUntil:
     visible: "Route.gpx"
     timeout: 120000
+
+# The export leaves the share sheet open
+- pressKey: back
+- runFlow:
+    file: ../../common/open-route-link.yaml
+    env:
+      LINK: "https://mapeak.com/route?points=31.7683,35.2137;31.7780,35.2354&name=Linked-route"
+      ROUTE_NAME: "Linked-route"
+# A link that starts the app is handled apart from one the running app receives
+- stopApp
+- runFlow:
+    file: ../../common/open-route-link.yaml
+    env:
+      LINK: "https://mapeak.com/route?points=31.7683,35.2137;31.7780,35.2354&name=Cold-linked-route"
+      ROUTE_NAME: "Cold-linked-route"

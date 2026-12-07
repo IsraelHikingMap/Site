@@ -132,7 +132,7 @@ jobs:
           name: Mapeak_signed_${{ needs.version.outputs.version_string }}.apk
           path: IsraelHiking.Web/android/app/build/outputs/apk/release/app-release.apk
 
-  android-end-to-end-tests:
+  build-android-e2e:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -170,13 +170,24 @@ jobs:
         run: |
           cd IsraelHiking.Web/android
           bundle exec fastlane build_e2e
-      # The daemons of the build keep gigabytes the emulator needs, and the runner kills the emulator when it runs out of memory
-      - name: Stop the build daemons
-        run: |
-          cd IsraelHiking.Web/android
-          ./gradlew --stop
-          pkill -f KotlinCompileDaemon || true
-          free -m
+      - name: Upload the app for end to end tests
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-e2e-apk
+          path: IsraelHiking.Web/android/app/build/outputs/apk/release/app-release.apk
+
+  # The app is built in a job of its own: when the build ran on the same runner, the emulator died right after the app started
+  android-end-to-end-tests:
+    needs: build-android-e2e
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+      - name: Download the app for end to end tests
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: android-e2e-apk
+          path: apk
       - name: Install Maestro
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
@@ -200,7 +211,7 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: |
-            adb install IsraelHiking.Web/android/app/build/outputs/apk/release/app-release.apk
+            adb install apk/app-release.apk
             IsraelHiking.Web/e2e/settle-android-emulator.sh
             maestro test IsraelHiking.Web/e2e/mobile/flows/android.yaml
         env:
@@ -211,9 +222,6 @@ jobs:
         with: *android-e2e
         env:
           MAESTRO_CLI_NO_ANALYTICS: 1
-      - name: Show processes killed for memory
-        if: failure() || steps.android-e2e.outcome == 'failure'
-        run: sudo dmesg | grep -iE "out of memory|killed process" || echo "No process was killed for memory"
       - name: Upload android end to end results
         if: failure()
         uses: actions/upload-artifact@v7.0.2

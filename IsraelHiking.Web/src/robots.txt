@@ -6,6 +6,7 @@ Disallow: /share
 Disallow: /search
 Disallow: /map
 Disallow: /url
+Disallow: /route
 
 # There is no need to crwal images
 Disallow: /*.png

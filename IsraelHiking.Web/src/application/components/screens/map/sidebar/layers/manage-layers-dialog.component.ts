@@ -17,6 +17,7 @@ import { AnalyticsDirective } from "../../../../../directives/analytics.directiv
 import { ScrollToDirective } from "../../../../../directives/scroll-to.directive";
 import { ResourcesService } from "../../../../../services/resources.service";
 import { LayersService } from "../../../../../services/layers.service";
+import { HashService } from "../../../../../services/hash.service";
 import { RunningContextService } from "../../../../../services/running-context.service";
 import { ToastService } from "../../../../../services/toast.service";
 import type { ApplicationState, EditableLayer, LayerData } from "../../../../../models";
@@ -42,6 +43,7 @@ export class ManageLayersDialogComponent {
     public readonly resources = inject(ResourcesService);
 
     private readonly layersService = inject(LayersService);
+    private readonly hashService = inject(HashService);
     private readonly toastService = inject(ToastService);
     private readonly store = inject(Store);
 
@@ -105,7 +107,7 @@ export class ManageLayersDialogComponent {
     }
 
     public getShareAddress(layer: Immutable<EditableLayer>): string {
-        return this.layersService.layerDataToAddress(layer as LayerData, this.isOverlay);
+        return this.hashService.getFullUrlFromLayer(layer as LayerData, this.isOverlay);
     }
 
     public share(layer: Immutable<EditableLayer>) {

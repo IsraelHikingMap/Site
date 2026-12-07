@@ -11,7 +11,7 @@ describe("App routes", () => {
             .map(route => route.path)
             .filter(path => path !== "" && path !== "**");
         // The catch-all route shows the map, which is what these screens are
-        const mapPaths = [RouteStrings.MAP, RouteStrings.SHARE, RouteStrings.POI, RouteStrings.URL, "layer"];
+        const mapPaths = [RouteStrings.MAP, RouteStrings.SHARE, RouteStrings.POI, RouteStrings.URL, "layer", "route"];
         const expected = ["/", ...[...routePaths, ...mapPaths].map(toPathPattern)];
 
         expect(getManifestPaths(manifest).sort()).toEqual(expected.sort());

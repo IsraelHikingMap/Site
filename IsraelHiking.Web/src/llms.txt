@@ -1,0 +1,18 @@
+# Mapeak
+
+> Mapeak (https://mapeak.com) is a hiking, biking and off-road map and route planner, available on the web, Android and iOS.
+
+## Opening a route in Mapeak
+
+To show a route you planned, give the user a link that opens Mapeak with the route drawn on the map:
+
+https://mapeak.com/route?points=31.7683,35.2137;31.7780,35.2354;31.7767,35.2345&type=Hike&name=Old%20City%20walk
+
+- `points` (required): two or more points the route passes through, in order, as `latitude,longitude` pairs separated by `;`.
+  Mapeak calculates the route between each pair of consecutive points along trails and roads, so list only the start,
+  the end and the places the route has to pass through, not the whole line.
+- `type` (optional): how to route between the points - `Hike`, `Bike`, `4WD`, or `None` for straight lines.
+  Use `None` with closely spaced points to draw an exact line. Defaults to the user's own routing setting.
+- `name` (optional, URL encoded): the name of the route.
+
+The link adds the route next to any routes the user already has. The user can then edit it, save it, or start navigating it.
