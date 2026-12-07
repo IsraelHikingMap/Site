@@ -1,5 +1,12 @@
 # Agent instructions
 
+## Product
+
+mapeak is a global app. Many of its users are in Israel because it started as Israel Hiking Map, but a
+feature is designed for the whole world first. A data source, a service or a layout that only works for
+Israel can improve what Israel gets, never be the base of it - an answer that leaves the rest of the
+world with nothing is not an answer.
+
 ## Code style
 
 ### Comments
