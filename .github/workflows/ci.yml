@@ -209,7 +209,7 @@ jobs:
           profile: pixel_3a
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: |
             adb install apk/app-release.apk
             IsraelHiking.Web/e2e/settle-android-emulator.sh
@@ -222,12 +222,15 @@ jobs:
         with: *android-e2e
         env:
           MAESTRO_CLI_NO_ANALYTICS: 1
+      # The emulator catches its own crashes and writes them here instead of leaving a trace in the kernel log
       - name: Upload android end to end results
-        if: failure()
+        if: failure() || steps.android-e2e.outcome == 'failure'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-android
-          path: ~/.maestro/tests
+          path: |
+            ~/.maestro/tests
+            /tmp/android-runner/emu-crash-*
 
   build-docker: 
     runs-on: ubuntu-latest
