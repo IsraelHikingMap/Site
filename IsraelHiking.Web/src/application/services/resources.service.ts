@@ -115,9 +115,8 @@ export class ResourcesService {
     public nearby: string;
     public zoomInToSeePlaces: string;
     public selectACategory: string;
-    public selectMoreCategories: string;
-    public noPlacesWithPhotosHere: string;
-    public noPlacesHere: string;
+    public selectMoreCategoriesOrMoveTheMap: string;
+    public noPlacesWithPhotosAround: string;
     public close: string;
     public layerNamePlaceHolder: string;
     public language: string;
@@ -532,7 +531,7 @@ export class ResourcesService {
     }
 
     private async setLanguageInternal(language: Language): Promise<void> {
-        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796634572929");
+        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796634867265");
         this.about = this.gettextCatalog.getString("About");
         this.legend = this.gettextCatalog.getString("Legend");
         this.clear = this.gettextCatalog.getString("Clear");
@@ -596,9 +595,8 @@ export class ResourcesService {
         this.nearby = this.gettextCatalog.getString("Nearby");
         this.zoomInToSeePlaces = this.gettextCatalog.getString("Zoom in to see places...");
         this.selectACategory = this.gettextCatalog.getString("Select a category above...");
-        this.selectMoreCategories = this.gettextCatalog.getString("Select more categories to see places...");
-        this.noPlacesWithPhotosHere = this.gettextCatalog.getString("No places with photos here, move the map...");
-        this.noPlacesHere = this.gettextCatalog.getString("No places here, move the map...");
+        this.selectMoreCategoriesOrMoveTheMap = this.gettextCatalog.getString("Select more categories or move the map to see places...");
+        this.noPlacesWithPhotosAround = this.gettextCatalog.getString("No places with photos around, move the map...");
         this.close = this.gettextCatalog.getString("Close");
         this.layerNamePlaceHolder = this.gettextCatalog.getString("The name to be displayed in the maps or overlays list");
         this.language = this.gettextCatalog.getString("Language");

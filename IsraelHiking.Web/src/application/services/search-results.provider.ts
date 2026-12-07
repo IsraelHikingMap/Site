@@ -15,8 +15,8 @@ import { POINTS_OF_INTEREST_CATEGORIES } from "../reducers/initial-state";
 import type { PoiProperties } from "./osm-tags.service";
 import type { ApplicationState, LatLngAltTime, SearchResultsPointOfInterest } from "../models";
 
-/** What keeps the list of the places nearby empty: the zoom, the categories, places without a photo or no places at all */
-export type NoNearbyPlacesReason = "zoom-in" | "no-categories" | "other-categories" | "no-photos" | "no-places";
+/** What keeps the list of the places nearby empty: the zoom, the categories or no places with a photo in view */
+export type NoNearbyPlacesReason = "zoom-in" | "no-categories" | "other-categories" | "no-places";
 
 const PREFIX_RANK = 0;
 const FULL_RANK = 1;
@@ -133,13 +133,11 @@ export class SearchResultsProvider {
             return "no-categories";
         }
         const language = this.resources.getCurrentLanguageCodeSimplified();
-        const named = this.poiService.getPoisFromTiles([this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer])
-            .filter(poi => GeoJSONUtils.getTitle(poi, language) && isInView(poi.properties.poiGeolocation));
-        if (named.some(poi => this.resources.canResizeImage(poi.properties.image) &&
-            POINTS_OF_INTEREST_CATEGORIES.some(category => category.name === poi.properties.poiCategory))) {
-            return "other-categories";
-        }
-        return named.some(poi => categories.includes(poi.properties.poiCategory)) ? "no-photos" : "no-places";
+        const isInOtherCategories = this.poiService.getPoisFromTiles([this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer])
+            .some(poi => GeoJSONUtils.getTitle(poi, language) && this.resources.canResizeImage(poi.properties.image) &&
+                POINTS_OF_INTEREST_CATEGORIES.some(category => category.name === poi.properties.poiCategory) &&
+                isInView(poi.properties.poiGeolocation));
+        return isInOtherCategories ? "other-categories" : "no-places";
     }
 
     private getClosestWithImage(pois: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[], count: number): SearchResultsPointOfInterest[] {

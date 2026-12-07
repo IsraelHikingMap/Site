@@ -123,11 +123,9 @@ export class NearbySidebarComponent {
             case "no-categories":
                 return this.resources.selectACategory;
             case "other-categories":
-                return this.resources.selectMoreCategories;
-            case "no-photos":
-                return this.resources.noPlacesWithPhotosHere;
+                return this.resources.selectMoreCategoriesOrMoveTheMap;
             default:
-                return this.resources.noPlacesHere;
+                return this.resources.noPlacesWithPhotosAround;
         }
     }
 

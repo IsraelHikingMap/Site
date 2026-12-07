@@ -290,8 +290,8 @@ describe("SearchResultsProvider", () => {
             expect(reasonFor(12, [], [])).toBe("no-categories");
             expect(reasonFor(12, ["Water"], [createTilePoi("Ruins", 32.01, RESIZABLE_IMAGE, "Historic")])).toBe("other-categories");
             // An unnamed place with a photo is not listed, so it is not a place the list misses
-            expect(reasonFor(12, ["Water"], [createTilePoi("Well", 32.01, null), createTilePoi("", 32.02, RESIZABLE_IMAGE)])).toBe("no-photos");
-            expect(reasonFor(12, ["Water"], [createTilePoi("Ruins", 32.01, null, "Historic")])).toBe("no-places");
+            expect(reasonFor(12, ["Water"], [createTilePoi("Ruins", 32.01, null, "Historic"), createTilePoi("", 32.02, RESIZABLE_IMAGE, "Historic")]))
+                .toBe("no-places");
         })
     );
 });
