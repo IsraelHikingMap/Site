@@ -113,7 +113,11 @@ export class ResourcesService {
     public searchLandingPlaceHolder: string;
     public recentSearchResults: string;
     public nearby: string;
-    public noNearbyPlacesFound: string;
+    public zoomInToSeePlaces: string;
+    public selectACategory: string;
+    public selectMoreCategories: string;
+    public noPlacesWithPhotosHere: string;
+    public noPlacesHere: string;
     public close: string;
     public layerNamePlaceHolder: string;
     public language: string;
@@ -528,7 +532,7 @@ export class ResourcesService {
     }
 
     private async setLanguageInternal(language: Language): Promise<void> {
-        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796581829386");
+        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796634572929");
         this.about = this.gettextCatalog.getString("About");
         this.legend = this.gettextCatalog.getString("Legend");
         this.clear = this.gettextCatalog.getString("Clear");
@@ -590,7 +594,11 @@ export class ResourcesService {
         this.searchLandingPlaceHolder = this.gettextCatalog.getString("Where do you want to go?");
         this.recentSearchResults = this.gettextCatalog.getString("Recent");
         this.nearby = this.gettextCatalog.getString("Nearby");
-        this.noNearbyPlacesFound = this.gettextCatalog.getString("No places with photos found here, move the map or zoom in...");
+        this.zoomInToSeePlaces = this.gettextCatalog.getString("Zoom in to see places...");
+        this.selectACategory = this.gettextCatalog.getString("Select a category above...");
+        this.selectMoreCategories = this.gettextCatalog.getString("Select more categories to see places...");
+        this.noPlacesWithPhotosHere = this.gettextCatalog.getString("No places with photos here, move the map...");
+        this.noPlacesHere = this.gettextCatalog.getString("No places here, move the map...");
         this.close = this.gettextCatalog.getString("Close");
         this.layerNamePlaceHolder = this.gettextCatalog.getString("The name to be displayed in the maps or overlays list");
         this.language = this.gettextCatalog.getString("Language");

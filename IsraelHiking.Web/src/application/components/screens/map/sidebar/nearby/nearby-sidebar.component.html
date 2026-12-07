@@ -7,10 +7,10 @@
   </div>
 </bottom-sheet-header>
 <div class="px-2 pb-2" [dir]="resources.direction">
-  @if (results()?.length === 0) {
-  <p class="m-0 px-2 py-4 opacity-70">{{resources.noNearbyPlacesFound}}</p>
-  }
   <div class="flex flex-wrap items-start gap-1 in-[bottom-sheet]:min-h-45 in-[bottom-sheet]:flex-nowrap in-[bottom-sheet]:overflow-x-auto">
+    @if (emptyMessage()) {
+    <p class="m-0 px-2 py-4 opacity-70">{{emptyMessage()}}</p>
+    }
     @for (result of shownResults(); track result.source + result.id) {
     <button type="button" matRipple class="w-30 flex-none cursor-pointer rounded-xl border-0 p-1 text-start text-inherit"
       [class]="isHighlighted(result) ? 'bg-brand-tonal' : 'bg-transparent'" [attr.aria-pressed]="isHighlighted(result)"

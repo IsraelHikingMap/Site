@@ -243,7 +243,8 @@
     "No downloaded areas yet": "Noch keine heruntergeladenen Gebiete",
     "No e-mail app was found on this device. Please install or set up an e-mail app and try again": "Auf diesem Gerät wurde keine E-Mail-App gefunden. Bitte installiere oder richte eine E-Mail-App ein und versuche es erneut, oder schreibe uns eine E-Mail an support@mapeak.com mit einer Beschreibung des Problems",
     "No Entry": "Zufahrt verboten",
-    "No places with photos found here, move the map or zoom in...": "Keine Orte mit Fotos gefunden, verschiebe die Karte oder zoome hinein...",
+    "No places here, move the map...": "Hier gibt es keine Orte, verschiebe die Karte...",
+    "No places with photos here, move the map...": "Hier gibt es keine Orte mit Fotos, verschiebe die Karte...",
     "No routes found in this area...": "In diesem Gebiet wurden keine Routen gefunden …",
     "No routes found, change the filters...": "Keine Routen gefunden, ändere die Filter …",
     "No saved routes were found...": "Es wurden keine gespeicherten Routen gefunden …",
@@ -338,8 +339,10 @@
     "Seasonal Lake or Reservoir, Dry Riverbed, Wetland": "Periodischer See oder Stausee, trockenes Flussbett, Feuchtgebiet",
     "Secondary": "Landstraße",
     "See Also": "Siehe auch",
+    "Select a category above...": "Wähle oben eine Kategorie aus...",
     "Select all": "Alle auswählen",
     "Select Icon": "Symbol auswählen",
+    "Select more categories to see places...": "Wähle weitere Kategorien aus, um Orte zu sehen...",
     "Send the routes you plan to your watch or bike computer": "Sende die Routen, die du planst, an deine Uhr oder deinen Fahrradcomputer",
     "Send to device": "An Gerät senden",
     "Sending routes is not allowed, disconnect and connect again in the settings and keep all permissions on": "Das Senden von Routen ist nicht erlaubt, trenne die Verbindung in den Einstellungen, verbinde dich erneut und lass alle Berechtigungen aktiviert",
@@ -451,5 +454,6 @@
     "You have more than 10 routes which can cause performance issues.": "Du hast mehr als 10 Routen, was zu Leistungsproblemen führen kann.",
     "Zoom In": "Vergrößern",
     "Zoom in the map to see routes...": "Zoome in die Karte hinein, um Routen zu sehen …",
+    "Zoom in to see places...": "Zoome hinein, um Orte zu sehen...",
     "Zoom Out": "Verkleinern"
 }

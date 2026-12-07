@@ -58,7 +58,8 @@ export type SelectableCategory = Category & {
 @Service()
 export class PoiService {
     /** The zooms the points tiles are made for - the map shows no points below the first and overzooms past the last */
-    private static readonly POINTS_TILES_MIN_ZOOM = 10;
+    /** The lowest zoom the points tiles are made for, below which the map shows no points at all */
+    public static readonly POINTS_TILES_MIN_ZOOM = 10;
     private static readonly POINTS_TILES_MAX_ZOOM = 14;
     private static readonly POINTS_TILES_LAYERS = ["global_points", "external"];
 

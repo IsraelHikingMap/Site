@@ -13,7 +13,7 @@ import { PoiCategoryChipsComponent } from "../layers/poi-category-chips.componen
 import { AnalyticsDirective } from "../../../../../directives/analytics.directive";
 import { ResourcesService } from "../../../../../services/resources.service";
 import { SidebarService } from "../../../../../services/sidebar.service";
-import { SearchResultsProvider } from "../../../../../services/search-results.provider";
+import { SearchResultsProvider, type NoNearbyPlacesReason } from "../../../../../services/search-results.provider";
 import { SpatialHelper } from "../../../../../services/spatial.helper";
 import { MapService } from "../../../../../services/map.service";
 import { RouteStrings } from "../../../../../services/hash.service";
@@ -49,6 +49,9 @@ export class NearbySidebarComponent {
 
     /** The places around the map center, or null until the first of them are read */
     public readonly results = signal<SearchResultsPointOfInterest[]>(null);
+
+    /** What to do to see places when there are none, or null when there are */
+    public readonly emptyMessage = signal<string>(null);
 
     /** The places whose image arrived, so a slow network never shows an empty frame and a place whose image fails is left out */
     public readonly shownResults = computed(() => (this.results() ?? []).filter(result => this.loadedImages().has(this.getImageUrl(result))));
@@ -104,10 +107,27 @@ export class NearbySidebarComponent {
             return;
         }
         const panelArea = panel.getBoundingClientRect();
-        const results = this.searchResultsProvider.getNearbyPlaces(latlng => this.isInView(latlng, panelArea));
+        const isInView = (latlng: LatLngAltTime) => this.isInView(latlng, panelArea);
+        const results = this.searchResultsProvider.getNearbyPlaces(isInView);
+        this.emptyMessage.set(results.length === 0 ? this.getEmptyMessage(this.searchResultsProvider.getNoNearbyPlacesReason(isInView)) : null);
         this.results.set(results);
         for (const result of results) {
             this.loadImage(this.getImageUrl(result));
+        }
+    }
+
+    private getEmptyMessage(reason: NoNearbyPlacesReason): string {
+        switch (reason) {
+            case "zoom-in":
+                return this.resources.zoomInToSeePlaces;
+            case "no-categories":
+                return this.resources.selectACategory;
+            case "other-categories":
+                return this.resources.selectMoreCategories;
+            case "no-photos":
+                return this.resources.noPlacesWithPhotosHere;
+            default:
+                return this.resources.noPlacesHere;
         }
     }
 

@@ -243,7 +243,8 @@
     "No downloaded areas yet": "لا توجد مناطق محملة بعد",
     "No e-mail app was found on this device. Please install or set up an e-mail app and try again": "لم يتم العثور على تطبيق بريد إلكتروني على هذا الجهاز. يرجى تثبيت تطبيق بريد إلكتروني أو إعداده والمحاولة مرة أخرى، أو إرسال بريد إلكتروني إلينا على support@mapeak.com مع وصف المشكلة",
     "No Entry": "ممنوع المرور",
-    "No places with photos found here, move the map or zoom in...": "لم يتم العثور على أماكن بها صور هنا، حرّك الخريطة أو قم بالتكبير...",
+    "No places here, move the map...": "لا توجد أماكن هنا، حرّك الخريطة...",
+    "No places with photos here, move the map...": "لا توجد هنا أماكن بها صور، حرّك الخريطة...",
     "No routes found in this area...": "لم يتم العثور على مسارات في هذه المنطقة...",
     "No routes found, change the filters...": "لم يتم العثور على مسارات، قم بتغيير الفلاتر...",
     "No saved routes were found...": "لم يتم العثور على مسارات محفوظة...",
@@ -338,8 +339,10 @@
     "Seasonal Lake or Reservoir, Dry Riverbed, Wetland": "بحيرة موسمية أو خزان، مجرى نهر جاف، أرض رطبة",
     "Secondary": "ثانوي",
     "See Also": "انظر أيضًا",
+    "Select a category above...": "اختر فئة في الأعلى...",
     "Select all": "تحديد الكل",
     "Select Icon": "اختر رمزًا",
+    "Select more categories to see places...": "اختر المزيد من الفئات لرؤية الأماكن...",
     "Send the routes you plan to your watch or bike computer": "أرسل المسارات التي تخططها إلى ساعتك أو حاسوب الدراجة",
     "Send to device": "إرسال إلى الجهاز",
     "Sending routes is not allowed, disconnect and connect again in the settings and keep all permissions on": "إرسال المسارات غير مسموح، افصل الخدمة ثم اتصل بها مجددًا في الإعدادات مع إبقاء جميع الأذونات مفعّلة",
@@ -451,5 +454,6 @@
     "You have more than 10 routes which can cause performance issues.": "لديك أكثر من 10 مسارات، وقد يتسبب ذلك في مشاكل في الأداء.",
     "Zoom In": "تكبير",
     "Zoom in the map to see routes...": "قم بتكبير الخريطة لرؤية المسارات...",
+    "Zoom in to see places...": "قم بالتكبير لرؤية الأماكن...",
     "Zoom Out": "تصغير"
 }

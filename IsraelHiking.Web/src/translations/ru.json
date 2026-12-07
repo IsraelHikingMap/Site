@@ -243,7 +243,8 @@
     "No downloaded areas yet": "Пока нет загруженных областей",
     "No e-mail app was found on this device. Please install or set up an e-mail app and try again": "На этом устройстве не найдено приложение электронной почты. Установите или настройте почтовое приложение и повторите попытку, либо отправьте нам письмо на support@mapeak.com с описанием проблемы",
     "No Entry": "Нет проезда",
-    "No places with photos found here, move the map or zoom in...": "Здесь не найдено мест с фотографиями, сдвиньте карту или приблизьте её...",
+    "No places here, move the map...": "Здесь нет мест, сдвиньте карту...",
+    "No places with photos here, move the map...": "Здесь нет мест с фотографиями, сдвиньте карту...",
     "No routes found in this area...": "В этой области маршруты не найдены...",
     "No routes found, change the filters...": "Не найдены маршруты, измените фильтры...",
     "No saved routes were found...": "Сохранённые маршруты не найдены...",
@@ -338,8 +339,10 @@
     "Seasonal Lake or Reservoir, Dry Riverbed, Wetland": "Сезонное озеро или водохранилище, пересохшее русло, водно-болотные угодья",
     "Secondary": "Вторичный",
     "See Also": "Смотрите также",
+    "Select a category above...": "Выберите категорию выше...",
     "Select all": "Выбрать все",
     "Select Icon": "Выберите иконку",
+    "Select more categories to see places...": "Выберите больше категорий, чтобы увидеть места...",
     "Send the routes you plan to your watch or bike computer": "Отправляйте спланированные маршруты на часы или велокомпьютер",
     "Send to device": "Отправить на устройство",
     "Sending routes is not allowed, disconnect and connect again in the settings and keep all permissions on": "Отправка маршрутов не разрешена, отключитесь и подключитесь снова в настройках, оставив все разрешения включёнными",
@@ -451,5 +454,6 @@
     "You have more than 10 routes which can cause performance issues.": "У вас есть более 10 маршрутов, что может вызвать проблемы с производительностью.",
     "Zoom In": "Увеличить",
     "Zoom in the map to see routes...": "Увеличьте масштаб карты, чтобы увидеть маршруты...",
+    "Zoom in to see places...": "Приблизьте карту, чтобы увидеть места...",
     "Zoom Out": "Уменьшить"
 }

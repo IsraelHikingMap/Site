@@ -243,7 +243,8 @@
     "No downloaded areas yet": "עדיין אין אזורים שהורדו",
     "No e-mail app was found on this device. Please install or set up an e-mail app and try again": "לא נמצאה אפליקציית דוא\"ל במכשיר. יש להתקין או להגדיר אפליקציית דוא\"ל ולנסות שוב, או לשלוח לנו דוא\"ל לכתובת support@mapeak.com עם תיאור התקלה",
     "No Entry": "אין מעבר",
-    "No places with photos found here, move the map or zoom in...": "לא נמצאו כאן מקומות עם תמונות, יש להזיז את המפה או להתקרב...",
+    "No places here, move the map...": "אין כאן מקומות, יש להזיז את המפה...",
+    "No places with photos here, move the map...": "אין כאן מקומות עם תמונות, יש להזיז את המפה...",
     "No routes found in this area...": "לא נמצאו מסלולים באיזור זה...",
     "No routes found, change the filters...": "לא נמצאו מסלולים, שנו את הסינונים...",
     "No saved routes were found...": "לא נמצאו מסלולים שמורים...",
@@ -338,8 +339,10 @@
     "Seasonal Lake or Reservoir, Dry Riverbed, Wetland": "אגם ומאגר עונתיים, אפיק נחל אכזב, ביצה",
     "Secondary": "כביש משני",
     "See Also": "ראו גם",
+    "Select a category above...": "יש לבחור קטגוריה למעלה...",
     "Select all": "בחר הכל",
     "Select Icon": "בחרו סמליל",
+    "Select more categories to see places...": "יש לבחור קטגוריות נוספות כדי לראות מקומות...",
     "Send the routes you plan to your watch or bike computer": "שליחת המסלולים שתכננת לשעון או למחשב הרכיבה",
     "Send to device": "שליחה למכשיר",
     "Sending routes is not allowed, disconnect and connect again in the settings and keep all permissions on": "שליחת מסלולים אינה מורשית, יש להתנתק ולהתחבר שוב בהגדרות ולהשאיר את כל ההרשאות מסומנות",
@@ -451,5 +454,6 @@
     "You have more than 10 routes which can cause performance issues.": "יש לך יותר מעשרה מסלולים בתכנון, מה שיכול לגרום לבעיות ביצועים.",
     "Zoom In": "הגדלת המפה",
     "Zoom in the map to see routes...": "הגדילו את המפה כדי לראות מסלולים...",
+    "Zoom in to see places...": "יש להתקרב כדי לראות מקומות...",
     "Zoom Out": "הקטנת המפה"
 }

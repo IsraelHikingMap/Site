@@ -11,8 +11,12 @@ import { PoiService } from "./poi.service";
 import { GeoJSONUtils } from "./geojson-utils";
 import { SpatialHelper } from "./spatial.helper";
 import { Urls } from "../urls";
+import { POINTS_OF_INTEREST_CATEGORIES } from "../reducers/initial-state";
 import type { PoiProperties } from "./osm-tags.service";
 import type { ApplicationState, LatLngAltTime, SearchResultsPointOfInterest } from "../models";
+
+/** What keeps the list of the places nearby empty: the zoom, the categories, places without a photo or no places at all */
+export type NoNearbyPlacesReason = "zoom-in" | "no-categories" | "other-categories" | "no-photos" | "no-places";
 
 const PREFIX_RANK = 0;
 const FULL_RANK = 1;
@@ -117,6 +121,25 @@ export class SearchResultsProvider {
         const pois = this.poiService.getPoisGeoJson().features
             .filter(poi => GeoJSONUtils.getTitle(poi, language) && isInView(poi.properties.poiGeolocation));
         return this.getClosestWithImage(pois, NEARBY_PLACES_COUNT);
+    }
+
+    /** Why {@link getNearbyPlaces} found nothing, so the list can tell whether to zoom in, select a category or move the map */
+    public getNoNearbyPlacesReason(isInView: (latlng: LatLngAltTime) => boolean): NoNearbyPlacesReason {
+        if (this.store.selectSnapshot((state: ApplicationState) => state.locationState).zoom < PoiService.POINTS_TILES_MIN_ZOOM) {
+            return "zoom-in";
+        }
+        const categories = this.store.selectSnapshot((state: ApplicationState) => state.layersState.visiblePoisCategories);
+        if (categories.length === 0) {
+            return "no-categories";
+        }
+        const language = this.resources.getCurrentLanguageCodeSimplified();
+        const named = this.poiService.getPoisFromTiles([this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer])
+            .filter(poi => GeoJSONUtils.getTitle(poi, language) && isInView(poi.properties.poiGeolocation));
+        if (named.some(poi => this.resources.canResizeImage(poi.properties.image) &&
+            POINTS_OF_INTEREST_CATEGORIES.some(category => category.name === poi.properties.poiCategory))) {
+            return "other-categories";
+        }
+        return named.some(poi => categories.includes(poi.properties.poiCategory)) ? "no-photos" : "no-places";
     }
 
     private getClosestWithImage(pois: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[], count: number): SearchResultsPointOfInterest[] {

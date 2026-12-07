@@ -243,7 +243,8 @@
     "No downloaded areas yet": "No downloaded areas yet",
     "No e-mail app was found on this device. Please install or set up an e-mail app and try again": "No e-mail app was found on this device. Please install or set up an e-mail app and try again, or send us an e-mail to support@mapeak.com describing the issue",
     "No Entry": "No Entry",
-    "No places with photos found here, move the map or zoom in...": "No places with photos found here, move the map or zoom in...",
+    "No places here, move the map...": "No places here, move the map...",
+    "No places with photos here, move the map...": "No places with photos here, move the map...",
     "No routes found in this area...": "No routes found in this area...",
     "No routes found, change the filters...": "No routes found, change the filters...",
     "No saved routes were found...": "No saved routes were found...",
@@ -338,8 +339,10 @@
     "Seasonal Lake or Reservoir, Dry Riverbed, Wetland": "Seasonal Lake or Reservoir, Dry Riverbed, Wetland",
     "Secondary": "Secondary",
     "See Also": "See Also",
+    "Select a category above...": "Select a category above...",
     "Select all": "Select all",
     "Select Icon": "Select Icon",
+    "Select more categories to see places...": "Select more categories to see places...",
     "Send the routes you plan to your watch or bike computer": "Send the routes you plan to your watch or bike computer",
     "Send to device": "Send to device",
     "Sending routes is not allowed, disconnect and connect again in the settings and keep all permissions on": "Sending routes is not allowed, disconnect and connect again in the settings and keep all permissions on",
@@ -451,5 +454,6 @@
     "You have more than 10 routes which can cause performance issues.": "You have more than 10 routes which can cause performance issues.",
     "Zoom In": "Zoom In",
     "Zoom in the map to see routes...": "Zoom in the map to see routes...",
+    "Zoom in to see places...": "Zoom in to see places...",
     "Zoom Out": "Zoom Out"
 }

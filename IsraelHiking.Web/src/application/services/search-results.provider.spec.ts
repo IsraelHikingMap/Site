@@ -45,7 +45,8 @@ describe("SearchResultsProvider", () => {
                     provide: PoiService, useValue: {
                         getPoisWithImageAround: async (): Promise<GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]> => [],
                         hasExtraData: () => true,
-                        getPoisGeoJson: (): GeoJSON.FeatureCollection<GeoJSON.Point, PoiProperties> => ({ type: "FeatureCollection", features: [] })
+                        getPoisGeoJson: (): GeoJSON.FeatureCollection<GeoJSON.Point, PoiProperties> => ({ type: "FeatureCollection", features: [] }),
+                        getPoisFromTiles: (): GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] => []
                     }
                 },
                 {
@@ -272,6 +273,25 @@ describe("SearchResultsProvider", () => {
             const results = provider.getNearbyPlaces(latlng => latlng.lat !== 32.001);
 
             expect(results.map(r => r.title)).toEqual(["Well", "Spring"]);
+        })
+    );
+
+    it("Should tell why there are no places nearby",
+        inject([SearchResultsProvider, PoiService, Store], (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
+            const getPoisFromTiles = vi.spyOn(poiService, "getPoisFromTiles");
+            const isInView = () => true;
+            function reasonFor(zoom: number, visiblePoisCategories: string[], pois: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]) {
+                store.reset({ locationState: { latitude: 32, longitude: 35, zoom }, layersState: { visiblePoisCategories } });
+                getPoisFromTiles.mockReturnValue(pois);
+                return provider.getNoNearbyPlacesReason(isInView);
+            }
+
+            expect(reasonFor(9, ["Water"], [])).toBe("zoom-in");
+            expect(reasonFor(12, [], [])).toBe("no-categories");
+            expect(reasonFor(12, ["Water"], [createTilePoi("Ruins", 32.01, RESIZABLE_IMAGE, "Historic")])).toBe("other-categories");
+            // An unnamed place with a photo is not listed, so it is not a place the list misses
+            expect(reasonFor(12, ["Water"], [createTilePoi("Well", 32.01, null), createTilePoi("", 32.02, RESIZABLE_IMAGE)])).toBe("no-photos");
+            expect(reasonFor(12, ["Water"], [createTilePoi("Ruins", 32.01, null, "Historic")])).toBe("no-places");
         })
     );
 });
