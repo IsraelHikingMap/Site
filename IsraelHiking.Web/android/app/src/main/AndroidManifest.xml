@@ -168,6 +168,7 @@
                 <data android:pathPattern="/poi.*" />
                 <data android:pathPattern="/url.*" />
                 <data android:pathPattern="/layer.*" />
+                <data android:pathPattern="/route.*" />
             </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />

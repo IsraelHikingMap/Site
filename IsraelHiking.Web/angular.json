@@ -26,6 +26,7 @@
               "src/device-oauth.html",
               "src/googlef59316cdb0845a8c.html",
               "src/robots.txt",
+              "src/llms.txt",
               {
                 "glob": "**/add-protocol-worker.js",
                 "input": "./node_modules/maplibre-contour/dist",

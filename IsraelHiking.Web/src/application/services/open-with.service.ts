@@ -252,42 +252,14 @@ export class OpenWithService {
     }
 
     /**
-     * Opens a link to the site itself inside the app. The route is taken from the first path segment
-     * rather than from the prefix of the path, so that `/shares`, the saved routes screen, is not
-     * read as a share whose id is the rest of the path.
+     * Opens a link to the site itself inside the app by handing its path to the router, the same way the site opens
+     * it, so that every link the site understands works in the app as well.
      */
     private handleMapeakUrl(url: URL) {
         this.logAndCloseDialogs(url);
-        const segments = url.pathname.split("/").filter(segment => segment.length > 0);
-        const route = `/${segments[0] ?? ""}`;
-        if (route === RouteStrings.ROUTE_SHARE && segments.length === 2) {
-            this.ngZone.run(() => {
-                this.router.navigate([RouteStrings.ROUTE_SHARE, segments[1]]);
-            });
-        } else if (route === RouteStrings.ROUTE_POI && segments.length === 3) {
-            this.ngZone.run(() => {
-                this.router.navigate([RouteStrings.ROUTE_POI, segments[1], segments[2]]);
-            });
-        } else if (route === RouteStrings.ROUTE_URL && segments.length >= 2) {
-            const urlData = url.pathname.replace(RouteStrings.ROUTE_URL + "/", "");
-            const baseLayer = url.searchParams.get(RouteStrings.BASE_LAYER);
-            this.ngZone.run(() => {
-                this.router.navigate([RouteStrings.ROUTE_URL, urlData],
-                    { queryParams: { [RouteStrings.BASE_LAYER]: baseLayer } });
-            });
-        } else if (route === RouteStrings.ROUTE_MAP && segments.length === 4) {
-            this.ngZone.run(() => {
-                this.router.navigate([RouteStrings.ROUTE_MAP, segments[1], segments[2], segments[3]]);
-            });
-        } else if (route === RouteStrings.ROUTE_SETTINGS || route === RouteStrings.ROUTE_LAYER) {
-            this.ngZone.run(() => {
-                this.router.navigate([route], { queryParams: Object.fromEntries(url.searchParams.entries()) });
-            });
-        } else {
-            this.ngZone.run(() => {
-                this.router.navigateByUrl(url.pathname + url.search);
-            });
-        }
+        this.ngZone.run(() => {
+            this.router.navigateByUrl(url.pathname + url.search);
+        });
     }
 
     private handleFileUrl(url: string) {

@@ -1,0 +1,31 @@
+# Opens a link to a route and expects the route, under the name the link gives it, in the private routes. The route
+# depends on the production routing server, so nothing is expected of its shape.
+appId: com.mapeak
+env:
+  ADD_ROUTE_WITH_ICON: ".*Add Route"
+---
+# The e2e build is not signed with the key mapeak.com verifies, so the link is verified for it here
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - openLink:
+          link: ${LINK}
+          autoVerify: true
+- runFlow:
+    when:
+      true: ${maestro.platform != 'android'}
+    commands:
+      - openLink: ${LINK}
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          when:
+            notVisible: ${ADD_ROUTE_WITH_ICON}
+          file: tap-button.yaml
+          env:
+            BUTTON: "Private Routes"
+      - extendedWaitUntil:
+          visible: ${ROUTE_NAME}
+          timeout: 30000
