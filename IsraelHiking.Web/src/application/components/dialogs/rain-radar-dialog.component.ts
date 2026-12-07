@@ -92,14 +92,14 @@ export class RainRadarDialogComponent {
         this.loadFrames();
     }
 
-    /** Covers the whole screen, lifting the height limit and the rounded corners material gives a dialog */
+    /** Covers the whole screen, without the rounded corners of a dialog */
     public static openDialog(matDialog: MatDialog) {
         matDialog.open(RainRadarDialogComponent, {
             width: "100vw",
             maxWidth: "100vw",
             height: "100dvh",
             maxHeight: "100dvh",
-            panelClass: ["[&_.mat-mdc-dialog-container]:max-h-none!", "[&_.mat-mdc-dialog-surface]:rounded-none!"]
+            panelClass: "full-screen-dialog"
         });
     }
 
