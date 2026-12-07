@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation, computed, inject, signal } from "@angular/core";
+import { Component, DestroyRef, ViewEncapsulation, computed, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { Dir } from "@angular/cdk/bidi";
 import { MatIconButton } from "@angular/material/button";
@@ -17,11 +17,13 @@ import { SidebarService } from "../../../../../services/sidebar.service";
 import { SearchResultsProvider } from "../../../../../services/search-results.provider";
 import { SpatialHelper } from "../../../../../services/spatial.helper";
 import { RouteStrings } from "../../../../../services/hash.service";
+import { SetHighlightedPoiAction } from "../../../../../reducers/in-memory.reducer";
 import type { ApplicationState, SearchResultsPointOfInterest } from "../../../../../models";
 
 /**
  * The named places with a photo closest to the map center, in the categories the map shows, so what is around can be seen at
- * a glance instead of by opening the points one by one. The list follows the map as it moves.
+ * a glance instead of by opening the points one by one. The list follows the map as it moves, and a place picked in it is
+ * marked on the map rather than opened, so the map and the list stay where they are.
  */
 @Component({
     selector: "nearby-sidebar",
@@ -41,6 +43,7 @@ export class NearbySidebarComponent {
     private readonly searchResultsProvider = inject(SearchResultsProvider);
     private readonly router = inject(Router);
     private readonly store = inject(Store);
+    private readonly highlightedPoi = this.store.selectSignal((state: ApplicationState) => state.inMemoryState.highlightedPoi);
 
     /** The places around the map center, or null until the first of them are read */
     public readonly results = signal<SearchResultsPointOfInterest[]>(null);
@@ -58,15 +61,26 @@ export class NearbySidebarComponent {
             this.store.select((state: ApplicationState) => state.locationState),
             this.store.select((state: ApplicationState) => state.layersState.visiblePoisCategories)
         ]).pipe(takeUntilDestroyed()).subscribe(([, categories]) => this.load(categories));
+        inject(DestroyRef).onDestroy(() => this.store.dispatch(new SetHighlightedPoiAction(null)));
     }
 
     public close() {
         this.sidebarService.hide();
     }
 
-    public open(result: SearchResultsPointOfInterest) {
-        this.router.navigate([RouteStrings.POI, result.source, result.id],
-            { queryParams: { language: this.resources.getCurrentLanguageCodeSimplified() } });
+    /** Marks the place on the map, and opens it when it is tapped again, as its mark on the map can be small or hidden under the sheet */
+    public select(result: SearchResultsPointOfInterest) {
+        if (this.isHighlighted(result)) {
+            this.router.navigate([RouteStrings.POI, result.source, result.id],
+                { queryParams: { language: this.resources.getCurrentLanguageCodeSimplified() } });
+            return;
+        }
+        this.store.dispatch(new SetHighlightedPoiAction(result));
+    }
+
+    public isHighlighted(result: SearchResultsPointOfInterest): boolean {
+        const highlighted = this.highlightedPoi();
+        return highlighted?.source === result.source && highlighted?.id === result.id;
     }
 
     public getImageUrl(result: SearchResultsPointOfInterest): string {

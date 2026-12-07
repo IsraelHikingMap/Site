@@ -54,6 +54,11 @@ export class SetDownloadedAreasAction {
     constructor(public readonly downloadedAreas: Record<string, DownloadedArea>) { }
 }
 
+export class SetHighlightedPoiAction {
+    public static readonly type = "[In Memory] SetHighlightedPoiAction";
+    constructor(public readonly poi: SearchResultsPointOfInterest) { }
+}
+
 @State({
     name: "inMemoryState",
     defaults: initialState.inMemoryState
@@ -138,6 +143,14 @@ export class InMemoryReducer {
     public setDownloadedAreas(ctx: StateContext<InMemoryState>, action: SetDownloadedAreasAction) {
         ctx.setState(produce(ctx.getState(), lastState => {
             lastState.downloadedAreas = action.downloadedAreas;
+            return lastState;
+        }));
+    }
+
+    @Action(SetHighlightedPoiAction)
+    public setHighlightedPoi(ctx: StateContext<InMemoryState>, action: SetHighlightedPoiAction) {
+        ctx.setState(produce(ctx.getState(), lastState => {
+            lastState.highlightedPoi = action.poi;
             return lastState;
         }));
     }

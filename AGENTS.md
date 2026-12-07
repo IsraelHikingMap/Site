@@ -48,6 +48,14 @@ again whenever any signal it happens to read changes, so what triggers it is not
 can only be found by reading every call it makes, and it changes the moment one of those calls starts
 reading another signal.
 
+### State
+
+State that more than one component reads belongs in the store, not in a new service that holds a signal
+or a field for it. What should be gone when the app starts again goes into `InMemoryState`, with its
+action in `in-memory.reducer.ts`, and the rest into the state it belongs to. The store is where the
+reader of the code looks for the app's state and where every change to it is an action with a name,
+while a service with a field is one more place to find and can be written from anywhere that injects it.
+
 ### Tests
 
 Do not replace a module with `vi.mock("some-package", ...)`, and do not build a stand-in for a third

@@ -12,9 +12,10 @@
   }
   <div class="flex flex-wrap items-start gap-1 in-[bottom-sheet]:flex-nowrap in-[bottom-sheet]:overflow-x-auto">
     @for (result of shownResults(); track result.source + result.id) {
-    <button type="button" matRipple class="w-30 flex-none cursor-pointer rounded-xl border-0 bg-transparent p-1 text-start text-inherit"
-      [dir]="resources.getDirection(result.title)" (click)="open(result)" analyticsOn="click" analyticsCategory="POI"
-      analyticsLabel="Open POI sidebar from nearby">
+    <button type="button" matRipple class="w-30 flex-none cursor-pointer rounded-xl border-0 p-1 text-start text-inherit"
+      [class]="isHighlighted(result) ? 'bg-brand-tonal' : 'bg-transparent'" [attr.aria-pressed]="isHighlighted(result)"
+      [dir]="resources.getDirection(result.title)" (click)="select(result)" analyticsOn="click" analyticsCategory="POI"
+      analyticsLabel="Highlight POI from nearby">
       <poi-tile [result]="result" [imageUrl]="getImageUrl(result)" [distance]="getDistanceFromMapCenter(result)"></poi-tile>
     </button>
     }

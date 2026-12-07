@@ -27,4 +27,9 @@ export type InMemoryState = {
      * it as a route, and marks on the map for as long as it does not.
      */
     publicRoutesSearchResult: SearchResultsPointOfInterest;
+    /**
+     * The place the list of the places nearby points at, which the map marks on top of its own marker even when that
+     * marker is clustered, so picking a place in the list leaves the map and the list where they are.
+     */
+    highlightedPoi: SearchResultsPointOfInterest;
 };

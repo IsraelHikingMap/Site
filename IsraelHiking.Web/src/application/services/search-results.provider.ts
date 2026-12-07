@@ -18,7 +18,7 @@ import type { ApplicationState, SearchResultsPointOfInterest } from "../models";
 const PREFIX_RANK = 0;
 const FULL_RANK = 1;
 const NEARBY_RESULTS_COUNT = 5;
-const NEARBY_PLACES_COUNT = 20;
+const NEARBY_PLACES_COUNT = 10;
 
 @Service()
 export class SearchResultsProvider {
