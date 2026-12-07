@@ -14,9 +14,9 @@ export class SetFollowingAction {
     constructor(public readonly following: boolean) { }
 }
 
-export class SetPannedAction {
-    public static readonly type = "[In Memory] SetPannedAction";
-    constructor(public readonly pannedTimestamp: Date) { }
+export class SetFollowingPausedAction {
+    public static readonly type = "[In Memory] SetFollowingPausedAction";
+    constructor(public readonly isFollowingPaused: boolean) { }
 }
 
 export class SetShareUrlAction {
@@ -82,10 +82,10 @@ export class InMemoryReducer {
         }));
     }
 
-    @Action(SetPannedAction)
-    public setPanned(ctx: StateContext<InMemoryState>, action: SetPannedAction) {
+    @Action(SetFollowingPausedAction)
+    public setFollowingPaused(ctx: StateContext<InMemoryState>, action: SetFollowingPausedAction) {
         ctx.setState(produce(ctx.getState(), lastState => {
-            lastState.pannedTimestamp = action.pannedTimestamp;
+            lastState.isFollowingPaused = action.isFollowingPaused;
             return lastState;
         }));
     }

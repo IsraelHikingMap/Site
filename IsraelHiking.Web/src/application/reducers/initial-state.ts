@@ -252,7 +252,7 @@ export const initialState =
             downloadedAreas: {},
             distance: false,
             following: true,
-            pannedTimestamp: null,
+            isFollowingPaused: false,
             shareUrl: null,
             fileUrl: null,
             baseLayer: null,

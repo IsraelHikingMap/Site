@@ -17,6 +17,14 @@ env:
       true: ${maestro.platform != 'android'}
     commands:
       - openLink: ${LINK}
+# iOS asks before it hands a link with the app's own scheme to the app
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Open"
+          optional: true
 - retry:
     maxRetries: 3
     commands:

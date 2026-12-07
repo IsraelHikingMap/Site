@@ -5,7 +5,7 @@ import { Store } from "@ngxs/store";
 
 import { AnalyticsDirective } from "../../../directives/analytics.directive";
 import { ResourcesService } from "../../../services/resources.service";
-import { SetPannedAction } from "../../../reducers/in-memory.reducer";
+import { SetFollowingPausedAction } from "../../../reducers/in-memory.reducer";
 import type { ApplicationState } from "../../../models";
 
 @Component({
@@ -27,12 +27,12 @@ export class CenterMeComponent {
     });
 
     public readonly showButton = computed(() =>
-        this.inMemoryState().pannedTimestamp != null &&
+        this.inMemoryState().isFollowingPaused &&
         this.inMemoryState().following &&
         this.tracking() === "tracking" &&
         !this.isEditingRoute());
 
     public centerMe() {
-        this.store.dispatch(new SetPannedAction(null));
+        this.store.dispatch(new SetFollowingPausedAction(false));
     }
 }

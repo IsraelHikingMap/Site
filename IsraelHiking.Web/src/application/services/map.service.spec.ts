@@ -4,7 +4,6 @@ import { provideStore, Store } from "@ngxs/store";
 import type { ErrorEvent, FilterSpecification, LayerSpecification, Map, SourceSpecification } from "maplibre-gl";
 
 import { MapService } from "./map.service";
-import { CancelableTimeoutService } from "./cancelable-timeout.service";
 import { LoggingService } from "./logging.service";
 import { DatabaseService } from "./database.service";
 import { OverpassTurboService } from "./overpass-turbo.service";
@@ -19,7 +18,6 @@ describe("MapService", () => {
             providers: [
                 provideStore([InMemoryReducer, UserInfoReducer]),
                 MapService,
-                CancelableTimeoutService,
                 { provide: DatabaseService, useValue: {} },
                 { provide: OverpassTurboService, useValue: {} },
                 {

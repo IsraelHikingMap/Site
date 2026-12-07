@@ -1,4 +1,4 @@
-import { Component, OnChanges, SimpleChanges, input, inject, model, output, signal, computed } from "@angular/core";
+import { Component, ElementRef, Injector, OnChanges, SimpleChanges, afterNextRender, input, inject, model, output, signal, computed, viewChild } from "@angular/core";
 import { MatAnchor, MatIconButton } from "@angular/material/button";
 import { Dir } from "@angular/cdk/bidi";
 import { AnimationOptions, LottieComponent } from "ngx-lottie";
@@ -22,6 +22,7 @@ export class ImageScrollerComponent implements OnChanges {
     };
 
     private readonly currentIndex = signal(0);
+    private readonly strip = viewChild<ElementRef<HTMLElement>>("strip");
 
     public readonly images = model<string[]>();
     public readonly canEdit = input<boolean>();
@@ -33,6 +34,7 @@ export class ImageScrollerComponent implements OnChanges {
     private readonly fileService = inject(FileService);
     private readonly imageGalleryService = inject(ImageGalleryService);
     private readonly imageResizeService = inject(ImageResizeService);
+    private readonly injector = inject(Injector);
 
     public readonly hasNext = computed(() => this.currentIndex() < this.images().length - 1);
 
@@ -47,32 +49,46 @@ export class ImageScrollerComponent implements OnChanges {
 
     public readonly getIndexString = computed(() => `${this.currentIndex() + 1} / ${this.images().length}`);
 
+    public readonly resizedImages = computed(() => this.images().map(imageUrl => this.resources.getResizedImageUrl(imageUrl, 960)));
+
     public ngOnChanges(changes: SimpleChanges<ImageScrollerComponent>): void {
         if (changes.images) {
             this.currentIndex.set(0);
+            this.strip()?.nativeElement.scrollTo({ left: 0 });
         }
     }
 
     public next() {
-        this.currentIndex.set(this.currentIndex() + 1);
-        if (this.currentIndex() >= this.images().length) {
-            this.currentIndex.set(this.images().length - 1);
-        }
-        this.currentImageChanged.emit(this.getCurrentValue());
+        this.scrollTo(this.currentIndex() + 1);
     }
 
     public previous() {
-        this.currentIndex.set(this.currentIndex() - 1);
-        if (this.currentIndex() < 0) {
-            this.currentIndex.set(0);
+        this.scrollTo(this.currentIndex() - 1);
+    }
+
+    /**
+     * The strip is swiped natively, so the current image is the one its scroll position has snapped to.
+     * In a right to left layout the browser reports that position as negative.
+     */
+    public onScroll() {
+        const strip = this.strip().nativeElement;
+        const index = Math.round(Math.abs(strip.scrollLeft) / strip.clientWidth);
+        if (index !== this.currentIndex()) {
+            this.currentIndex.set(index);
+            this.currentImageChanged.emit(this.getCurrentValue());
         }
-        this.currentImageChanged.emit(this.getCurrentValue());
+    }
+
+    private scrollTo(index: number) {
+        const strip = this.strip().nativeElement;
+        const direction = getComputedStyle(strip).direction === "rtl" ? -1 : 1;
+        strip.scrollTo({ left: direction * index * strip.clientWidth, behavior: "smooth" });
     }
 
     public remove(): void {
         const indexToRemove = this.currentIndex();
         this.images.update(images => images.filter((_, index) => index !== indexToRemove));
-        this.previous();
+        this.currentIndex.set(Math.max(0, Math.min(indexToRemove, this.images().length - 1)));
     }
 
     public onFileInputChanged(event: Event | HTMLElementInputChangeEvent) {
@@ -89,17 +105,8 @@ export class ImageScrollerComponent implements OnChanges {
         for (const file of files) {
             const data = await this.imageResizeService.resizeImage(file);
             this.images.update(images => [...images, data]);
-            this.currentIndex.set(this.images().length - 1);
-            this.currentImageChanged.emit(this.getCurrentValue());
+            afterNextRender(() => this.scrollTo(this.images().length - 1), { injector: this.injector });
         }
-    }
-
-    public getCurrentImage() {
-        const imageUrl = this.getCurrentValue();
-        if (imageUrl == null) {
-            return null;
-        }
-        return this.resources.getResizedImageUrl(imageUrl, 960)
     }
 
     public showImage() {

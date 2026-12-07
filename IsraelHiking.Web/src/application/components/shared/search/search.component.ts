@@ -73,8 +73,15 @@ export class SearchComponent {
     /** The text in the input as it is typed, ahead of the debounced {@link searchTerm} */
     public readonly typedText = signal("");
 
-    /** Until a term is long enough to search, the recent and the nearby places are offered instead of results */
-    public readonly isShowingSuggestions = computed(() => this.typedText().trim().length < SearchResultsProvider.MIN_SEARCH_TERM_LENGTH);
+    /** The term the {@link searchResults} were found for, so the suggestions are not swapped for results not yet found */
+    private readonly searchResultsTerm = signal("");
+
+    /**
+     * Until a term is long enough to search and its results arrived, the recent and the nearby places are offered
+     * instead of results, so there is no empty gap while the first search of a term is on its way.
+     */
+    public readonly isShowingSuggestions = computed(() => this.isTooShortToSearch(this.typedText()) ||
+        this.isTooShortToSearch(this.searchResultsTerm()));
 
     public readonly nearbyResults = signal<SearchResultsPointOfInterest[]>([]);
 
@@ -138,6 +145,10 @@ export class SearchComponent {
                     this.selectResults(x);
                 } else {
                     this.typedText.set(x);
+                    if (this.isTooShortToSearch(x)) {
+                        this.searchResults.set([]);
+                        this.searchResultsTerm.set("");
+                    }
                     this.selectFirstSearchResults = false;
                 }
             }),
@@ -225,14 +236,20 @@ export class SearchComponent {
         }, 100);
     }
 
+    private isTooShortToSearch(term: string): boolean {
+        return term.trim().length < SearchResultsProvider.MIN_SEARCH_TERM_LENGTH;
+    }
+
     public async search(isPrefix: boolean) {
         try {
-            const results = await this.searchResultsProvider.getResults(this.searchTerm(), isPrefix, this.useMapCenter());
+            const term = this.searchTerm();
+            const results = await this.searchResultsProvider.getResults(term, isPrefix, this.useMapCenter());
             if (results == null) {
                 // A stale response, a newer search superseded it - keep the currently displayed results
                 return;
             }
             this.searchResults.set(results);
+            this.searchResultsTerm.set(term);
             this.areFullTermResults.set(!isPrefix);
             if (this.selectFirstSearchResults && this.searchResults().length > 0) {
                 this.selectResults(this.searchResults()[0]);
@@ -330,7 +347,7 @@ export class SearchComponent {
         if (this.searchFromInput()?.nativeElement !== this.document.activeElement) {
             return null;
         }
-        if (this.isShowingSuggestions()) {
+        if (this.isTooShortToSearch(this.typedText())) {
             return null;
         }
         if (this.matAutocompleteTriggers()[0] == null) {
