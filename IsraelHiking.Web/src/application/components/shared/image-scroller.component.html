@@ -14,7 +14,12 @@
 } @else {
 <div class="relative h-[200px] w-full overflow-hidden rounded-xl bg-on-surface/5" (dragover)="$event.preventDefault()"
   (drop)="onFileDrop($event)">
-  <img [src]="getCurrentImage()" class="size-full cursor-zoom-in object-cover" (click)="showImage()" alt="" />
+  <div #strip class="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]" (scroll)="onScroll()">
+    @for (imageUrl of resizedImages(); track $index) {
+    <img [src]="imageUrl" loading="lazy" class="size-full shrink-0 snap-start snap-always cursor-zoom-in object-cover"
+      (click)="showImage()" alt="" />
+    }
+  </div>
   @if (hasPrevious()) {
   <button mat-icon-button class="absolute! start-2 top-1/2 -translate-y-1/2 bg-black/50! text-white!" (click)="previous()"
     [attr.aria-label]="resources.back">
@@ -56,7 +61,12 @@
 </div>
 } @else {
 <div class="relative h-[200px] w-full overflow-hidden rounded-xl bg-on-surface/5">
-  <img [src]="getCurrentImage()" class="size-full cursor-zoom-in object-cover" (click)="showImage()" alt="" />
+  <div #strip class="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]" (scroll)="onScroll()">
+    @for (imageUrl of resizedImages(); track $index) {
+    <img [src]="imageUrl" loading="lazy" class="size-full shrink-0 snap-start snap-always cursor-zoom-in object-cover"
+      (click)="showImage()" alt="" />
+    }
+  </div>
   @if (hasPrevious()) {
   <button mat-icon-button class="absolute! start-2 top-1/2 -translate-y-1/2 bg-black/50! text-white!" (click)="previous()"
     [attr.aria-label]="resources.back">
