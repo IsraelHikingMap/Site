@@ -3,7 +3,6 @@ import { HttpClient, HttpParams } from "@angular/common/http";
 import { timeout } from "rxjs/operators";
 import { firstValueFrom } from "rxjs";
 import { Store } from "@ngxs/store";
-import type { Immutable } from "immer";
 
 import { CoordinatesService } from "./coordinates.service";
 import { RouteStrings, getIdFromLatLng } from "./hash.service";
@@ -13,7 +12,7 @@ import { GeoJSONUtils } from "./geojson-utils";
 import { SpatialHelper } from "./spatial.helper";
 import { Urls } from "../urls";
 import type { PoiProperties } from "./osm-tags.service";
-import type { ApplicationState, SearchResultsPointOfInterest } from "../models";
+import type { ApplicationState, LatLngAltTime, SearchResultsPointOfInterest } from "../models";
 
 const PREFIX_RANK = 0;
 const FULL_RANK = 1;
@@ -102,26 +101,30 @@ export class SearchResultsProvider {
      * anything is typed. They are read from the points tiles around the center, mostly the ones the map already loaded,
      * so they rarely cost a request and are there offline as well.
      */
-    public getNearbyResults(): Promise<SearchResultsPointOfInterest[]> {
+    public async getNearbyResults(): Promise<SearchResultsPointOfInterest[]> {
         const language = this.resources.getCurrentLanguageCodeSimplified();
-        return this.getClosestPoisWithImage(poi => !!GeoJSONUtils.getTitle(poi, language), NEARBY_RESULTS_COUNT);
+        const location = this.store.selectSnapshot((state: ApplicationState) => state.locationState);
+        const pois = await this.poiService.getPoisWithImageAround({ lat: location.latitude, lng: location.longitude }, location.zoom);
+        return this.getClosestWithImage(pois.filter(poi => GeoJSONUtils.getTitle(poi, language)), NEARBY_RESULTS_COUNT);
     }
 
-    /** The named places closest to the map center with an image in the categories the map shows, for the list of the places around */
-    public getNearbyPlaces(categories: Immutable<string[]>): Promise<SearchResultsPointOfInterest[]> {
+    /**
+     * The named places with a photo among the points the map shows, closest to its center first, for the list of the places
+     * around. A point the map shows can still be out of sight, behind the list itself, which is what `isInView` tells.
+     */
+    public getNearbyPlaces(isInView: (latlng: LatLngAltTime) => boolean): SearchResultsPointOfInterest[] {
         const language = this.resources.getCurrentLanguageCodeSimplified();
-        return this.getClosestPoisWithImage(poi => !!GeoJSONUtils.getTitle(poi, language) && categories.includes(poi.properties.poiCategory),
-            NEARBY_PLACES_COUNT);
+        const pois = this.poiService.getPoisGeoJson().features
+            .filter(poi => GeoJSONUtils.getTitle(poi, language) && isInView(poi.properties.poiGeolocation));
+        return this.getClosestWithImage(pois, NEARBY_PLACES_COUNT);
     }
 
-    private async getClosestPoisWithImage(isIncluded: (poi: GeoJSON.Feature<GeoJSON.Point, PoiProperties>) => boolean,
-        count: number): Promise<SearchResultsPointOfInterest[]> {
+    private getClosestWithImage(pois: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[], count: number): SearchResultsPointOfInterest[] {
         const language = this.resources.getCurrentLanguageCodeSimplified();
         const location = this.store.selectSnapshot((state: ApplicationState) => state.locationState);
         const center = { lat: location.latitude, lng: location.longitude };
-        const pois = await this.poiService.getPoisWithImageAround(center, location.zoom);
         return pois
-            .filter(poi => isIncluded(poi) && this.resources.canResizeImage(poi.properties.image))
+            .filter(poi => this.resources.canResizeImage(poi.properties.image))
             .map(poi => ({ poi, distance: SpatialHelper.getDistanceInMeters(center, poi.properties.poiGeolocation) }))
             .sort((a, b) => a.distance - b.distance)
             .slice(0, count)

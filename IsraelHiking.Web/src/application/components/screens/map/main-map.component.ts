@@ -26,6 +26,7 @@ import { CenterMeComponent } from "./center-me.component";
 import { MapeakLinkComponent } from "./mapeak-link.component";
 import { PublicPoisComponent } from "./public-pois.component";
 import { LayersButtonComponent } from "./layers-button.component";
+import { NearbyButtonComponent } from "./nearby-button.component";
 import { OsmAttributionComponent } from "../../shared/osm-attribution.component";
 import { LayersSidebarComponent } from "./sidebar/layers/layers-sidebar.component";
 import { PublicPoiSidebarComponent } from "./sidebar/publicpoi/public-poi-sidebar.component";
@@ -52,7 +53,7 @@ import type { ApplicationState, LocationState, SearchResultsPointOfInterest } fr
     templateUrl: "./main-map.component.html",
     styleUrls: ["./main-map.component.scss"],
     encapsulation: ViewEncapsulation.None,
-    imports: [NgProgressbar, NgProgressHttp, NgStyle, MapComponent, MapOverlayComponent, ScaleBarComponent, LayersComponent, PublicPoisComponent, RoutesComponent, RecordedRouteComponent, ZoomComponent, LocationComponent, DrawingComponent, RouteStatisticsComponent, CenterMeComponent, MapeakLinkComponent, LayersButtonComponent, OsmAttributionComponent, MatSidenavContainer, MatSidenav, LayersSidebarComponent, PublicPoiSidebarComponent, PrivateRoutesSidebarComponent, WeatherSidebarComponent, NearbySidebarComponent, WeatherButtonComponent, BottomSheetComponent, MatToolbar, SearchComponent, MainMenuComponent]
+    imports: [NgProgressbar, NgProgressHttp, NgStyle, MapComponent, MapOverlayComponent, ScaleBarComponent, LayersComponent, PublicPoisComponent, RoutesComponent, RecordedRouteComponent, ZoomComponent, LocationComponent, DrawingComponent, RouteStatisticsComponent, CenterMeComponent, MapeakLinkComponent, LayersButtonComponent, NearbyButtonComponent, OsmAttributionComponent, MatSidenavContainer, MatSidenav, LayersSidebarComponent, PublicPoiSidebarComponent, PrivateRoutesSidebarComponent, WeatherSidebarComponent, NearbySidebarComponent, WeatherButtonComponent, BottomSheetComponent, MatToolbar, SearchComponent, MainMenuComponent]
 })
 export class MainMapComponent {
 

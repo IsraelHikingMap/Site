@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ViewEncapsulation, computed, inject, signal } from "@angular/core";
+import { Component, DestroyRef, ElementRef, ViewEncapsulation, afterNextRender, computed, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { Dir } from "@angular/cdk/bidi";
 import { MatIconButton } from "@angular/material/button";
@@ -6,7 +6,6 @@ import { MatRipple } from "@angular/material/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Store } from "@ngxs/store";
 import { combineLatest } from "rxjs";
-import type { Immutable } from "immer";
 
 import { BottomSheetHeaderComponent } from "../../../../shared/bottom-sheet-header.component";
 import { PoiTileComponent } from "../../../../shared/poi-tile.component";
@@ -16,14 +15,15 @@ import { ResourcesService } from "../../../../../services/resources.service";
 import { SidebarService } from "../../../../../services/sidebar.service";
 import { SearchResultsProvider } from "../../../../../services/search-results.provider";
 import { SpatialHelper } from "../../../../../services/spatial.helper";
+import { MapService } from "../../../../../services/map.service";
 import { RouteStrings } from "../../../../../services/hash.service";
 import { SetHighlightedPoiAction } from "../../../../../reducers/in-memory.reducer";
-import type { ApplicationState, SearchResultsPointOfInterest } from "../../../../../models";
+import type { ApplicationState, LatLngAltTime, SearchResultsPointOfInterest } from "../../../../../models";
 
 /**
- * The named places with a photo closest to the map center, in the categories the map shows, so what is around can be seen at
- * a glance instead of by opening the points one by one. The list follows the map as it moves, and a place picked in it is
- * marked on the map rather than opened, so the map and the list stay where they are.
+ * The named places with a photo the map shows around its center, where they are not hidden by the panel, so what is
+ * around can be seen at a glance instead of by opening the points one by one. The list follows the map as it moves, and
+ * a place picked in it is marked on the map rather than opened, so the map and the list stay where they are.
  */
 @Component({
     selector: "nearby-sidebar",
@@ -43,6 +43,8 @@ export class NearbySidebarComponent {
     private readonly searchResultsProvider = inject(SearchResultsProvider);
     private readonly router = inject(Router);
     private readonly store = inject(Store);
+    private readonly mapService = inject(MapService);
+    private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly highlightedPoi = this.store.selectSignal((state: ApplicationState) => state.inMemoryState.highlightedPoi);
 
     /** The places around the map center, or null until the first of them are read */
@@ -57,11 +59,12 @@ export class NearbySidebarComponent {
     private loadCount = 0;
 
     constructor() {
-        combineLatest([
+        const destroyRef = inject(DestroyRef);
+        afterNextRender(() => combineLatest([
             this.store.select((state: ApplicationState) => state.locationState),
             this.store.select((state: ApplicationState) => state.layersState.visiblePoisCategories)
-        ]).pipe(takeUntilDestroyed()).subscribe(([, categories]) => this.load(categories));
-        inject(DestroyRef).onDestroy(() => this.store.dispatch(new SetHighlightedPoiAction(null)));
+        ]).pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.load()));
+        destroyRef.onDestroy(() => this.store.dispatch(new SetHighlightedPoiAction(null)));
     }
 
     public close() {
@@ -92,16 +95,28 @@ export class NearbySidebarComponent {
         return SpatialHelper.getDistanceInMeters({ lat: location.latitude, lng: location.longitude }, result.location);
     }
 
-    private async load(categories: Immutable<string[]>) {
+    private async load() {
         const load = ++this.loadCount;
-        const results = await this.searchResultsProvider.getNearbyPlaces(categories);
+        const panel = this.element.nativeElement.closest<HTMLElement>("bottom-sheet, mat-sidenav");
+        await this.mapService.waitForIdle();
+        await Promise.allSettled(panel.getAnimations().map(animation => animation.finished));
         if (this.loadCount !== load) {
             return;
         }
+        const panelArea = panel.getBoundingClientRect();
+        const results = this.searchResultsProvider.getNearbyPlaces(latlng => this.isInView(latlng, panelArea));
         this.results.set(results);
         for (const result of results) {
             this.loadImage(this.getImageUrl(result));
         }
+    }
+
+    /** Whether a place is on the screen and not behind the panel, which is measured where it rests once it slid in */
+    private isInView(latlng: LatLngAltTime, panelArea: DOMRect): boolean {
+        const point = this.mapService.project(latlng);
+        const isOnScreen = point.x >= 0 && point.y >= 0 && point.x <= window.innerWidth && point.y <= window.innerHeight;
+        const isBehindPanel = point.x >= panelArea.left && point.x <= panelArea.right && point.y >= panelArea.top && point.y <= panelArea.bottom;
+        return isOnScreen && !isBehindPanel;
     }
 
     private loadImage(url: string) {

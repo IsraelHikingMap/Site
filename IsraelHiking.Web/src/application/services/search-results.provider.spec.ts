@@ -44,7 +44,8 @@ describe("SearchResultsProvider", () => {
                 {
                     provide: PoiService, useValue: {
                         getPoisWithImageAround: async (): Promise<GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]> => [],
-                        hasExtraData: () => true
+                        hasExtraData: () => true,
+                        getPoisGeoJson: (): GeoJSON.FeatureCollection<GeoJSON.Point, PoiProperties> => ({ type: "FeatureCollection", features: [] })
                     }
                 },
                 {
@@ -252,20 +253,23 @@ describe("SearchResultsProvider", () => {
         })
     );
 
-    it("Should list the closest named places with an image in the visible categories",
-        inject([SearchResultsProvider, PoiService, Store], async (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
+    it("Should list the closest named places with an image among the points the map shows in view",
+        inject([SearchResultsProvider, PoiService, Store], (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
             store.reset({
                 locationState: { latitude: 32, longitude: 35, zoom: 12 }
             });
-            vi.spyOn(poiService, "getPoisWithImageAround").mockResolvedValue([
-                createTilePoi("Spring", 32.02, RESIZABLE_IMAGE),
-                createTilePoi("Well", 32.01, RESIZABLE_IMAGE),
-                createTilePoi("", 32.005, RESIZABLE_IMAGE),
-                createTilePoi("Ruins", 32.001, RESIZABLE_IMAGE, "Historic"),
-                createTilePoi("Heavy image", 32.0001, "https://example.com/full-size.jpg")
-            ]);
+            vi.spyOn(poiService, "getPoisGeoJson").mockReturnValue({
+                type: "FeatureCollection",
+                features: [
+                    createTilePoi("Spring", 32.02, RESIZABLE_IMAGE),
+                    createTilePoi("Well", 32.01, RESIZABLE_IMAGE),
+                    createTilePoi("Behind the panel", 32.001, RESIZABLE_IMAGE),
+                    createTilePoi("", 32.005, RESIZABLE_IMAGE),
+                    createTilePoi("Heavy image", 32.0001, "https://example.com/full-size.jpg")
+                ]
+            });
 
-            const results = await provider.getNearbyPlaces(["Water"]);
+            const results = provider.getNearbyPlaces(latlng => latlng.lat !== 32.001);
 
             expect(results.map(r => r.title)).toEqual(["Well", "Spring"]);
         })
