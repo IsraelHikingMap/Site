@@ -29,13 +29,16 @@ export type WeatherForecast = {
     days: WeatherForecastDay[];
 };
 
-/** A radar image of the whole world at one time, in seconds since the epoch, as RainViewer's weather maps api lists it */
+/** A radar image of the whole world at one time, in seconds since the epoch, as the radar server lists it */
 export type WeatherMapsFrame = {
     time: number;
     path: string;
 };
 
-/** RainViewer's weather maps api, the radar images of the past two hours and the host their tiles are served from */
+/**
+ * The radar frames mapeak's radar server (LibreWXR) lists in RainViewer's weather maps format, a frame a minute, and the
+ * host their tiles are served from
+ */
 export type WeatherMaps = {
     host: string;
     radar: {

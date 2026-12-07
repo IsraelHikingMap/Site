@@ -262,6 +262,7 @@ export class ResourcesService {
     public rainRadar: string;
     public play: string;
     public pause: string;
+    public radarCredit: string;
     public screenOn: string;
     public screenOff: string;
     public screenDark: string;
@@ -534,7 +535,7 @@ export class ResourcesService {
     }
 
     private async setLanguageInternal(language: Language): Promise<void> {
-        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796640636863");
+        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796653377010");
         this.about = this.gettextCatalog.getString("About");
         this.legend = this.gettextCatalog.getString("Legend");
         this.clear = this.gettextCatalog.getString("Clear");
@@ -747,6 +748,7 @@ export class ResourcesService {
         this.rainRadar = this.gettextCatalog.getString("Rain Radar");
         this.play = this.gettextCatalog.getString("Play");
         this.pause = this.gettextCatalog.getString("Pause");
+        this.radarCredit = this.gettextCatalog.getString("Radar: Israel Meteorological Service, NOAA and other weather services. The Israel Meteorological Service is not responsible for the data and is not a party to its publication.");
         this.screenOn = this.gettextCatalog.getString("Keep screen on");
         this.screenOff = this.gettextCatalog.getString("Allow turning off the screen");
         this.screenDark = this.gettextCatalog.getString("Darken the screen");

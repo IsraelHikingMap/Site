@@ -19,7 +19,7 @@ export class Urls {
     public static readonly offlineArea = Urls.offlineFiles + "/area";
     public static readonly subscribed = Urls.files + "/subscribed";
     public static readonly weather = Urls.apiBase + "weather";
-    public static readonly weatherMaps = "https://api.rainviewer.com/public/weather-maps.json";
+    public static readonly weatherMaps = Urls.baseTilesAddress + "/radar/public/weather-maps.json";
     public static readonly search = Urls.apiBase + "search/";
     public static readonly missingParts = Urls.apiBase + "osm/";
     public static readonly uploadDataContainer = Urls.apiBase + "osm/trace/route/";

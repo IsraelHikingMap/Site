@@ -4,10 +4,11 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatDialog, MatDialogClose } from "@angular/material/dialog";
 import { MatSlider, MatSliderThumb } from "@angular/material/slider";
-import { LayerComponent, MapComponent, RasterSourceComponent } from "@maplibre/ngx-maplibre-gl";
+import { MapComponent } from "@maplibre/ngx-maplibre-gl";
 import { Store } from "@ngxs/store";
 import { filter, interval } from "rxjs";
 import type { Map, StyleSpecification } from "maplibre-gl";
+import type { ExpressionSpecification } from "@maplibre/maplibre-gl-style-spec";
 
 import { LayersComponent } from "../shared/map/layers.component";
 import { RoutesPathComponent } from "../shared/map/routes-path.component";
@@ -19,16 +20,23 @@ import { MapService } from "../../services/map.service";
 import { ToastService } from "../../services/toast.service";
 import type { ApplicationState, WeatherMaps, WeatherMapsFrame } from "../../models";
 
-/** How far back the radar images go, enough to see which way the rain is heading */
+/** How far back the radar frames go, enough to see which way the rain is heading */
 const RADAR_SECONDS = 30 * 60;
 
-const FRAME_MILLISECONDS = 1000;
+/** How long each frame is shown - the server lists a frame a minute, moving the rain between its radar scans */
+const FRAME_MILLISECONDS = 200;
 
-/** How long a frame fades into the next one, so the rain seems to move rather than jump, short enough to then rest on it */
-const FADE_MILLISECONDS = 400;
+/** How long the newest frame stays before the loop starts over, so the rain of now can be read */
+const HOLD_LAST_MILLISECONDS = 1500;
 
-/** The highest zoom RainViewer serves radar tiles for without a subscription, the map scales them up from there */
-const RADAR_MAX_ZOOM = 7;
+/** The zoom the radar values are read at, above it the map interpolates the values so the rain stays smooth, not blocky */
+const RADAR_DATA_MAX_ZOOM = 8;
+
+/** The rain's reflectivity in dBZ to its color, from drizzle to hail, transparent where it is too light to matter */
+const RAIN_COLORS: ExpressionSpecification = ["interpolate", ["linear"], ["elevation"],
+    7, "rgba(155,225,255,0)", 10, "rgba(155,225,255,0.75)", 20, "rgba(74,184,240,0.8)", 28, "rgba(30,120,215,0.85)",
+    35, "rgba(21,80,170,0.9)", 40, "rgba(253,216,53,0.9)", 45, "rgba(255,160,0,0.92)", 50, "rgba(244,81,30,0.95)",
+    55, "rgba(194,24,91,0.95)", 65, "rgba(150,0,200,0.95)"];
 
 export type RainRadarFrameDetails = {
     key: string;
@@ -44,13 +52,11 @@ export type RainRadarFrameDetails = {
     selector: "rain-radar-dialog",
     templateUrl: "./rain-radar-dialog.component.html",
     host: { class: "block h-full" },
-    imports: [Dir, MatDialogClose, MatIconButton, MatSlider, MatSliderThumb, MapComponent, LayersComponent, RasterSourceComponent, LayerComponent, RoutesPathComponent]
+    imports: [Dir, MatDialogClose, MatIconButton, MatSlider, MatSliderThumb, MapComponent, LayersComponent, RoutesPathComponent]
 })
 export class RainRadarDialogComponent {
     public readonly resources = inject(ResourcesService);
 
-    public readonly radarMaxZoom = RADAR_MAX_ZOOM;
-    public readonly fadeMilliseconds = FADE_MILLISECONDS;
     public readonly style: StyleSpecification;
     public readonly center: [number, number];
     public readonly zoom: number;
@@ -69,6 +75,7 @@ export class RainRadarDialogComponent {
     private readonly destroyRef = inject(DestroyRef);
 
     private map: Map;
+    private frameShownAt = 0;
 
     constructor() {
         const location = this.store.selectSnapshot((state: ApplicationState) => state.locationState);
@@ -101,13 +108,14 @@ export class RainRadarDialogComponent {
     /** Shows the frame the user dragged the timeline to, and stays on it */
     public showFrame(index: number) {
         this.isPlaying.set(false);
-        this.frameIndex.set(index);
+        this.displayFrame(index);
     }
 
     public mapLoaded(map: Map) {
         this.map = map;
         this.mapService.setTransformRequest(map);
         this.mapService.addArrowToMap(map);
+        this.addRadarLayers();
     }
 
     private async loadFrames() {
@@ -116,25 +124,83 @@ export class RainRadarDialogComponent {
             const language = this.store.selectSnapshot((state: ApplicationState) => state.configuration.language).code;
             const past = weatherMaps.radar.past;
             const since = past[past.length - 1].time - RADAR_SECONDS;
-            this.frames.set(past.filter(frame => frame.time >= since).map(frame => this.getFrameDetails(frame, weatherMaps, language)));
+            const frames = past.filter(frame => frame.time >= since).map(frame => this.getFrameDetails(frame, weatherMaps, language));
+            this.frames.set(frames);
+            this.frameIndex.set(frames.length - 1);
+            this.addRadarLayers();
             interval(FRAME_MILLISECONDS).pipe(filter(() => this.canAdvance()), takeUntilDestroyed(this.destroyRef))
-                .subscribe(() => this.frameIndex.update(index => (index + 1) % this.frames().length));
+                .subscribe(() => this.displayFrame((this.frameIndex() + 1) % this.frames().length));
         } catch (ex) {
             this.toastService.error(ex, this.resources.unexpectedErrorPleaseTryAgainLater);
         }
     }
 
-    /** Waits for the tiles of every frame on the screen, or the timeline would run ahead of the rain it shows */
-    private canAdvance(): boolean {
-        return this.isPlaying() && this.map?.areTilesLoaded();
+    /**
+     * Adds a layer per frame once both the map and the frames are there. The tiles carry the raw reflectivity, read as a
+     * DEM so the map interpolates the values themselves before coloring them, which keeps the rain smooth at any zoom.
+     * ngx-maplibre's raster-dem source does not take the factors of a custom encoding, so the sources go through the map.
+     */
+    private addRadarLayers() {
+        const frames = this.frames();
+        if (this.map == null || frames.length === 0 || this.map.getSource(frames[0].key) != null) {
+            return;
+        }
+        for (const frame of frames) {
+            this.map.addSource(frame.key, {
+                type: "raster-dem",
+                tiles: frame.tiles,
+                tileSize: 512,
+                maxzoom: RADAR_DATA_MAX_ZOOM,
+                encoding: "custom",
+                redFactor: 0.5,
+                greenFactor: 0,
+                blueFactor: 0,
+                baseShift: 32
+            });
+            this.map.addLayer({
+                id: frame.key,
+                type: "color-relief",
+                source: frame.key,
+                paint: { "color-relief-color": RAIN_COLORS, "color-relief-opacity": 0 }
+            }, this.resources.endOfOverlaysDrapedLayers);
+        }
+        this.displayFrame(this.frameIndex());
     }
 
-    /** RainViewer's tiles of a frame, in its blue color scheme with smoothed edges and snow told apart from rain */
+    /** Swaps the frames in one go, as two half faded frames would show lighter rain and flash on every frame */
+    private displayFrame(index: number) {
+        const previous = this.frames()[this.frameIndex()];
+        const next = this.frames()[index];
+        this.frameIndex.set(index);
+        this.frameShownAt = Date.now();
+        if (this.map?.getLayer(next.key) == null) {
+            return;
+        }
+        this.map.setPaintProperty(next.key, "color-relief-opacity", 1);
+        if (previous !== next) {
+            this.map.setPaintProperty(previous.key, "color-relief-opacity", 0);
+        }
+    }
+
+    /**
+     * Waits for the tiles of the next frame only, or the timeline would run ahead of the rain it shows, and holds the
+     * newest frame a little longer. Waiting for every frame's tiles froze the animation on each zoom.
+     */
+    private canAdvance(): boolean {
+        const frames = this.frames();
+        const next = frames[(this.frameIndex() + 1) % frames.length];
+        if (!this.isPlaying() || this.map?.getSource(next.key) == null || !this.map.isSourceLoaded(next.key)) {
+            return false;
+        }
+        return this.frameIndex() !== frames.length - 1 || Date.now() - this.frameShownAt >= HOLD_LAST_MILLISECONDS;
+    }
+
+    /** The raw reflectivity tiles of a frame, smoothed to the resolution of its radar */
     private getFrameDetails(frame: WeatherMapsFrame, weatherMaps: WeatherMaps, language: string): RainRadarFrameDetails {
         return {
             key: `rain-radar-${frame.time}`,
             time: new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit" }).format(new Date(frame.time * 1000)),
-            tiles: [`${weatherMaps.host}${frame.path}/512/{z}/{x}/{y}/2/1_1.png`]
+            tiles: [`${weatherMaps.host}${frame.path}/512/{z}/{x}/{y}/255/1_0.png`]
         };
     }
 }
