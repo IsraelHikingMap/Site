@@ -1,4 +1,4 @@
-import { inject, Service } from "@angular/core";
+import { computed, inject, Service } from "@angular/core";
 import { Location } from "@angular/common";
 import { HttpParams } from "@angular/common/http";
 import { NavigationEnd, Router } from "@angular/router";
@@ -12,7 +12,7 @@ import { DataContainerService } from "./data-container.service";
 import { ShareUrlsService } from "./share-urls.service";
 import { LayersService } from "./layers.service";
 import { SetFileUrlAndBaseLayerAction, SetShareUrlAction, SetUrlAction } from "../reducers/in-memory.reducer";
-import type { ApplicationState, LatLngAltTime, LayerData, RoutingType } from "../models";
+import type { ApplicationState, LatLngAltTime, LayerData, LocationState, RoutingType } from "../models";
 
 export type PoiRouteUrlInfo = {
     source: string;
@@ -76,6 +76,29 @@ export class HashService {
     private readonly shareUrlsService = inject(ShareUrlsService);
     private readonly layersService = inject(LayersService);
     private readonly store = inject(Store);
+    private readonly inMemoryState = this.store.selectSignal((s: ApplicationState) => s.inMemoryState);
+    private readonly selectedBaseLayerKey = this.store.selectSignal((s: ApplicationState) => s.layersState.selectedBaseLayerKey);
+    private readonly locationState = this.store.selectSignal((s: ApplicationState) => s.locationState);
+
+    /**
+     * The address of what the map shows - the opened file, the share or the location - for a link to keep pointing at
+     * it as it changes.
+     */
+    public readonly href = computed(() => {
+        const inMemoryState = this.inMemoryState();
+        if (inMemoryState.fileUrl != null) {
+            const urlTree = this.router.createUrlTree([RouteStrings.URL, inMemoryState.fileUrl], {
+                queryParams: {
+                    [HashService.BASE_LAYER]: this.selectedBaseLayerKey()
+                }
+            });
+            return Urls.baseAddress + urlTree.toString();
+        }
+        if (inMemoryState.shareUrl != null) {
+            return this.shareUrlsService.getFullUrlFromShareId(inMemoryState.shareUrl.id);
+        }
+        return this.toMapAddress(this.locationState());
+    });
 
     constructor() {
         this.router.events.pipe(
@@ -208,28 +231,17 @@ export class HashService {
         this.router.navigate(mapUrlSegments, { replaceUrl: true });
     }
 
-    public getHref(): string {
-        const inMemoryState = this.store.selectSnapshot((s: ApplicationState) => s.inMemoryState);
-        if (inMemoryState.fileUrl != null) {
-            const urlTree = this.router.createUrlTree([RouteStrings.URL, inMemoryState.fileUrl], {
-                queryParams: {
-                    [HashService.BASE_LAYER]: this.store.selectSnapshot((s: ApplicationState) => s.layersState).selectedBaseLayerKey
-                }
-            });
-            return Urls.baseAddress + urlTree.toString();
-        }
-        if (inMemoryState.shareUrl != null) {
-            return this.shareUrlsService.getFullUrlFromShareId(inMemoryState.shareUrl.id);
-        }
-        return this.getMapAddress();
+    public getMapAddress() {
+        return this.toMapAddress(this.store.selectSnapshot((s: ApplicationState) => s.locationState));
     }
 
-    public getMapAddress() {
-        const location = this.store.selectSnapshot((s: ApplicationState) => s.locationState);
-        const urlTree = this.router.createUrlTree([RouteStrings.MAP,
+    private toMapAddress(location: LocationState) {
+        const urlTree = this.router.createUrlTree(
+            [RouteStrings.MAP,
             (location.zoom + 1).toFixed(HashService.ZOOM_PERSICION),
             location.latitude.toFixed(HashService.HIGH_PERSICION),
-            location.longitude.toFixed(HashService.HIGH_PERSICION)]);
+            location.longitude.toFixed(HashService.HIGH_PERSICION)]
+        );
         return Urls.baseAddress + urlTree.toString();
     }
 
