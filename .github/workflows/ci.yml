@@ -212,6 +212,8 @@ jobs:
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: |
             adb install apk/app-release.apk
+            # The e2e build is not signed with the key mapeak.com verifies, so its links are handed to the app the way a user would choose it
+            adb shell pm set-app-links-user-selection --user 0 --package com.mapeak true mapeak.com
             IsraelHiking.Web/e2e/settle-android-emulator.sh
             maestro test IsraelHiking.Web/e2e/mobile/flows/android.yaml
         env:
