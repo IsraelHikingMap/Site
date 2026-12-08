@@ -11,10 +11,6 @@ on:
   pull_request:
   workflow_dispatch:
 
-env:
-  # Read by the installer of maestro
-  MAESTRO_VERSION: 2.12.1
-
 jobs:
   backend-and-frontend-tests:
     runs-on: ubuntu-latest
@@ -45,28 +41,17 @@ jobs:
         run: |
           cd IsraelHiking.Web
           npx ng lint
-      - name: Setup Java
-        uses: actions/setup-java@v6.3.0
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-      - name: Install Maestro
-        run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
       - name: Run web end to end tests
         run: |
           cd IsraelHiking.Web
           npm run build:web-e2e
           npm run e2e:web
-        env:
-          MAESTRO_CLI_NO_ANALYTICS: 1
       - name: Upload web end to end results
         if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-web
-          path: ~/.maestro/tests
+          path: IsraelHiking.Web/e2e/web/results
       - name: Codecov upload
         if: always()
         uses: codecov/codecov-action@v7.1.1
