@@ -284,6 +284,13 @@ export class MapService {
         this.currentMap.flyTo({ center: latLng, zoom });
     }
 
+    /** Moves the map at once to where the user is looking on another map over it, such as the rain radar's */
+    public async jumpTo(latLng: LatLngAltTime, zoom: number) {
+        await this.initializationPromise;
+        this.store.dispatch(new SetFollowingPausedAction(true));
+        this.currentMap.jumpTo({ center: latLng, zoom });
+    }
+
     public async moveToWithCurrentZoom(center: LatLngAltTime, bearing: number, duration: number) {
         if (!this.currentMap) {
             return;

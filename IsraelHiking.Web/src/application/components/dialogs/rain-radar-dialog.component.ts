@@ -120,11 +120,13 @@ export class RainRadarDialogComponent {
         this.displayFrame(index);
     }
 
+    /** Takes the main map along behind the dialog, so it is already there with its tiles loaded when the dialog closes */
     public mapMoved() {
         if (this.map == null) {
             return;
         }
         const center = this.map.getCenter();
+        this.mapService.jumpTo(center, this.map.getZoom());
         this.mapCenters.next([center.lng, center.lat]);
     }
 
@@ -155,26 +157,24 @@ export class RainRadarDialogComponent {
         }
     }
 
-    /** Swaps in the frames of the area in view, keeping the layers of the frames both share, and starts from the newest */
+    /**
+     * Swaps in the frames of the area in view, keeping the layers of the frames both share. The frame on screen stays when
+     * it is one of them, so the rain does not blink while the tiles of another frame load.
+     */
     private replaceFrames(frames: RainRadarFrameDetails[]) {
         const current = this.frames();
         if (frames.length === current.length && frames.every((frame, index) => frame.key === current[index].key)) {
             return;
         }
+        const shown = this.frame();
         const keys = new Set(frames.map(frame => frame.key));
-        for (const frame of current) {
-            if (this.map?.getLayer(frame.key) == null) {
-                continue;
-            }
-            if (keys.has(frame.key)) {
-                this.map.setPaintProperty(frame.key, "color-relief-opacity", 0);
-            } else {
-                this.map.removeLayer(frame.key);
-                this.map.removeSource(frame.key);
-            }
+        for (const frame of current.filter(frame => !keys.has(frame.key) && this.map?.getLayer(frame.key) != null)) {
+            this.map.removeLayer(frame.key);
+            this.map.removeSource(frame.key);
         }
+        const shownIndex = frames.findIndex(frame => frame.key === shown?.key);
         this.frames.set(frames);
-        this.frameIndex.set(frames.length - 1);
+        this.frameIndex.set(shownIndex >= 0 ? shownIndex : frames.length - 1);
         this.addRadarLayers();
     }
 
