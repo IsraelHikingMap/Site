@@ -3,13 +3,6 @@ appId: com.mapeak
 env:
   POINT_ON_MAP: ".*My point.*"
 ---
-# The dialog focuses the title, and on iOS the bar above the keyboard that opens for it covers the delete button
-- runFlow:
-    when:
-      platform: iOS
-      visible: "Done"
-    commands:
-      - tapOn: "Done"
 # The dialog grows when the image of the point is loaded, which moves its buttons
 - waitForAnimationToEnd
 - runFlow:

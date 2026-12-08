@@ -1,0 +1,5 @@
+# Taps on a button with an icon, whose aria-label Maestro exposes as its id on the web.
+appId: com.mapeak
+---
+- tapOn:
+    id: ${BUTTON}

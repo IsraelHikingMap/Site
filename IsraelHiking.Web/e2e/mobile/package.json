@@ -1,0 +1,22 @@
+{
+  "name": "mapeak-mobile-e2e",
+  "private": true,
+  "description": "End to end tests of the Android and iOS apps, run with Appium against a build that was synced with MAPEAK_E2E=true",
+  "type": "module",
+  "scripts": {
+    "android": "PLATFORM=android wdio run wdio.conf.ts",
+    "ios": "PLATFORM=ios wdio run wdio.conf.ts"
+  },
+  "devDependencies": {
+    "@wdio/appium-service": "10.2.0",
+    "@wdio/cli": "10.2.0",
+    "@wdio/local-runner": "10.2.0",
+    "@wdio/mocha-framework": "10.2.0",
+    "@wdio/spec-reporter": "10.2.0",
+    "appium": "4.0.2",
+    "appium-uiautomator2-driver": "10.7.0",
+    "appium-xcuitest-driver": "13.8.6",
+    "tsx": "4.23.15",
+    "webdriverio": "10.2.0"
+  }
+}

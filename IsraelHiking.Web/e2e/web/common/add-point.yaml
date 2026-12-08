@@ -1,8 +1,8 @@
 # Adds a point with a title and saves it.
 appId: com.mapeak
 ---
-# A slow emulator drops a tap now and then, on the button or on the map. The button is a toggle, so a dropped tap on the
-# map costs two rounds: one that turns adding points off and one that turns it back on.
+# A tap is lost now and then, on the button or on the map. The button is a toggle, so a lost tap on the map costs two
+# rounds: one that turns adding points off and one that turns it back on.
 - retry:
     maxRetries: 3
     commands:
@@ -16,8 +16,6 @@ appId: com.mapeak
       - extendedWaitUntil:
           visible: "Title"
           timeout: 10000
-# The keyboard moves the title when it opens
-- waitForAnimationToEnd
 - tapOn: "Title"
 - inputText: "My point"
 - extendedWaitUntil:
@@ -25,17 +23,6 @@ appId: com.mapeak
       text: "My point"
       above: "Description"
     timeout: 10000
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - hideKeyboard
-# The keyboard covers the save button
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn: "Done"
 - runFlow:
     file: tap-button.yaml
     env:

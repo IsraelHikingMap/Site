@@ -22,7 +22,7 @@ env:
       - extendedWaitUntil:
           visible: ${NON_ZERO_STATISTIC}
           timeout: 15000
-# The emulator is slow to draw the new route and can miss the tap that opens the routes, which toggles them
+# The tap that opens the routes is lost now and then, and it toggles them
 - retry:
     maxRetries: 3
     commands:
