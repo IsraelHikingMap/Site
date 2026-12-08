@@ -227,8 +227,8 @@ export class ResourcesService {
     public batteryOptimization: string;
     public automaticRecordingUpload: string;
     public automaticRecordingUploadHint: string;
-    public gotLostWarnings: string;
-    public gotLostWarningsHint: string;
+    public offCourseWarnings: string;
+    public offCourseWarningsHint: string;
     public navigateWithWaze: string;
     public navigateWithGoogleMaps: string;
     public mapeakPro: string;
@@ -535,7 +535,7 @@ export class ResourcesService {
     }
 
     private async setLanguageInternal(language: Language): Promise<void> {
-        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796655079556");
+        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796714679086");
         this.about = this.gettextCatalog.getString("About");
         this.legend = this.gettextCatalog.getString("Legend");
         this.clear = this.gettextCatalog.getString("Clear");
@@ -713,8 +713,8 @@ export class ResourcesService {
         this.automaticRecordingUpload = this.gettextCatalog.getString("Automatic upload of recording");
         this.automaticRecordingUploadHint = this.gettextCatalog.getString("Allows you to automatically upload a recorded " +
             "route when you finish recording");
-        this.gotLostWarnings = this.gettextCatalog.getString("Got lost warnings");
-        this.gotLostWarningsHint = this.gettextCatalog.getString("Lets you know when your planned route " +
+        this.offCourseWarnings = this.gettextCatalog.getString("Off course warnings");
+        this.offCourseWarningsHint = this.gettextCatalog.getString("Lets you know when your planned route " +
             "is more than 50 meters from your current position");
         this.navigateWithWaze = this.gettextCatalog.getString("Navigate with Waze");
         this.navigateWithGoogleMaps = this.gettextCatalog.getString("Navigate with Google Maps");
