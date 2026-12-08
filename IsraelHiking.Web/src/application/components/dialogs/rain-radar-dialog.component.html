@@ -1,7 +1,7 @@
 <div class="relative h-full w-full" [dir]="resources.direction">
   <mgl-map [mapStyle]="style" [center]="center" [zoom]="zoom" [attributionControl]="false" (mapLoad)="mapLoaded($event)"
     (moveEnd)="mapMoved()">
-    <layers [allowOffline]="true"></layers>
+    <layers [allowOffline]="false" [muted]="true"></layers>
     <routes-path [routesGeoJson]="routesGeoJson"></routes-path>
     <location-marker></location-marker>
   </mgl-map>
