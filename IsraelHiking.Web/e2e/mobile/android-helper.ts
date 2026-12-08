@@ -60,12 +60,22 @@ export class AndroidHelper implements AppHelper {
         });
     }
 
-    /** Taking a photo asks for the camera permission, which a wrong R8 configuration crashes on. */
+    /**
+     * Taking a photo asks for the camera permission, which a wrong R8 configuration crashes on. A tap on the shutter
+     * while the camera is still starting takes no photo, and the done button only shows once one is taken.
+     */
     public async takePhoto() {
         await this.session.inNativeContext(async () => {
             await this.session.tap(this.session.driver.$("android=new UiSelector().text(\"While using the app\")"));
-            await this.session.tap(this.session.driver.$("id=com.android.camera2:id/shutter_button"));
-            await this.session.tap(this.session.driver.$("id=com.android.camera2:id/done_button"));
+            const shutter = this.session.driver.$("id=com.android.camera2:id/shutter_button");
+            const done = this.session.driver.$("id=com.android.camera2:id/done_button");
+            await this.session.driver.waitUntil(async () => {
+                if (!(await done.isDisplayed())) {
+                    await this.session.tap(shutter);
+                }
+                return await done.waitForDisplayed({ timeout: 10000 }).catch(() => false);
+            }, { timeout: 90000 });
+            await this.session.tap(done);
         });
     }
 
