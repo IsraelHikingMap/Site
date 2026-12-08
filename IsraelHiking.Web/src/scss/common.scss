@@ -89,6 +89,11 @@ html {
     }
 }
 
+/* A dialog that covers the whole screen, given as its panelClass, which has no rounded corners to show. */
+.full-screen-dialog {
+    @include mat.dialog-overrides((container-shape: 0));
+}
+
 /* A count on a badge in the brand color, used where the badge marks something to look at rather than an error. */
 .brand-badge {
     @include mat.badge-overrides((background-color: var(--brand-color), text-color: #003018));

@@ -154,6 +154,10 @@ export class LocationService {
         return this.store.selectSnapshot((s: ApplicationState) => s.gpsState).tracking === "tracking";
     }
 
+    public getLocation(): LocationWithBearing | null {
+        return this.locationWithBearing;
+    }
+
     public getLocationCenter(): LatLngAltTime | null {
         return this.locationWithBearing?.center;
     }

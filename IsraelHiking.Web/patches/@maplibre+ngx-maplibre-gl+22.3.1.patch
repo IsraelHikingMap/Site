@@ -1,0 +1,86 @@
+diff --git a/node_modules/@maplibre/ngx-maplibre-gl/fesm2022/maplibre-ngx-maplibre-gl.mjs b/node_modules/@maplibre/ngx-maplibre-gl/fesm2022/maplibre-ngx-maplibre-gl.mjs
+index d63a7c4..74dd1b8 100644
+--- a/node_modules/@maplibre/ngx-maplibre-gl/fesm2022/maplibre-ngx-maplibre-gl.mjs
++++ b/node_modules/@maplibre/ngx-maplibre-gl/fesm2022/maplibre-ngx-maplibre-gl.mjs
+@@ -2987,6 +2987,18 @@ class RasterDemSourceComponent {
+         /** Dynamic input */
+         this.encoding = input(/* @ts-ignore */
+         ...(ngDevMode ? [undefined, { debugName: "encoding" }] : /* istanbul ignore next */ []));
++        /** Dynamic input */
++        this.redFactor = input(/* @ts-ignore */
++        ...(ngDevMode ? [undefined, { debugName: "redFactor" }] : /* istanbul ignore next */ []));
++        /** Dynamic input */
++        this.greenFactor = input(/* @ts-ignore */
++        ...(ngDevMode ? [undefined, { debugName: "greenFactor" }] : /* istanbul ignore next */ []));
++        /** Dynamic input */
++        this.blueFactor = input(/* @ts-ignore */
++        ...(ngDevMode ? [undefined, { debugName: "blueFactor" }] : /* istanbul ignore next */ []));
++        /** Dynamic input */
++        this.baseShift = input(/* @ts-ignore */
++        ...(ngDevMode ? [undefined, { debugName: "baseShift" }] : /* istanbul ignore next */ []));
+         this.sourceDirective.loadSource$
+             .pipe(tap(() => this.sourceDirective.addSource(this.getRasterDEMSourceSpecification())), takeUntilDestroyed())
+             .subscribe();
+@@ -3002,7 +3014,11 @@ class RasterDemSourceComponent {
+             (changes.maxzoom && !changes.maxzoom.isFirstChange()) ||
+             (changes.tileSize && !changes.tileSize.isFirstChange()) ||
+             (changes.attribution && !changes.attribution.isFirstChange()) ||
+-            (changes.encoding && !changes.encoding.isFirstChange())) {
++            (changes.encoding && !changes.encoding.isFirstChange()) ||
++            (changes.redFactor && !changes.redFactor.isFirstChange()) ||
++            (changes.greenFactor && !changes.greenFactor.isFirstChange()) ||
++            (changes.blueFactor && !changes.blueFactor.isFirstChange()) ||
++            (changes.baseShift && !changes.baseShift.isFirstChange())) {
+             this.sourceDirective.refresh();
+         }
+     }
+@@ -3017,10 +3033,14 @@ class RasterDemSourceComponent {
+             tileSize: this.tileSize(),
+             attribution: this.attribution(),
+             encoding: this.encoding(),
++            redFactor: this.redFactor(),
++            greenFactor: this.greenFactor(),
++            blueFactor: this.blueFactor(),
++            baseShift: this.baseShift(),
+         };
+     }
+     static { this.ɵfac = i0.ɵɵngDeclareFactory({ minVersion: "12.0.0", version: "22.0.8", ngImport: i0, type: RasterDemSourceComponent, deps: [], target: i0.ɵɵFactoryTarget.Component }); }
+-    static { this.ɵcmp = i0.ɵɵngDeclareComponent({ minVersion: "17.1.0", version: "22.0.8", type: RasterDemSourceComponent, isStandalone: true, selector: "mgl-raster-dem-source", inputs: { url: { classPropertyName: "url", publicName: "url", isSignal: true, isRequired: false, transformFunction: null }, tiles: { classPropertyName: "tiles", publicName: "tiles", isSignal: true, isRequired: false, transformFunction: null }, bounds: { classPropertyName: "bounds", publicName: "bounds", isSignal: true, isRequired: false, transformFunction: null }, minzoom: { classPropertyName: "minzoom", publicName: "minzoom", isSignal: true, isRequired: false, transformFunction: null }, maxzoom: { classPropertyName: "maxzoom", publicName: "maxzoom", isSignal: true, isRequired: false, transformFunction: null }, tileSize: { classPropertyName: "tileSize", publicName: "tileSize", isSignal: true, isRequired: false, transformFunction: null }, attribution: { classPropertyName: "attribution", publicName: "attribution", isSignal: true, isRequired: false, transformFunction: null }, encoding: { classPropertyName: "encoding", publicName: "encoding", isSignal: true, isRequired: false, transformFunction: null } }, usesOnChanges: true, hostDirectives: [{ directive: SourceDirective, inputs: ["id", "id"] }], ngImport: i0, template: '', isInline: true }); }
++    static { this.ɵcmp = i0.ɵɵngDeclareComponent({ minVersion: "17.1.0", version: "22.0.8", type: RasterDemSourceComponent, isStandalone: true, selector: "mgl-raster-dem-source", inputs: { url: { classPropertyName: "url", publicName: "url", isSignal: true, isRequired: false, transformFunction: null }, tiles: { classPropertyName: "tiles", publicName: "tiles", isSignal: true, isRequired: false, transformFunction: null }, bounds: { classPropertyName: "bounds", publicName: "bounds", isSignal: true, isRequired: false, transformFunction: null }, minzoom: { classPropertyName: "minzoom", publicName: "minzoom", isSignal: true, isRequired: false, transformFunction: null }, maxzoom: { classPropertyName: "maxzoom", publicName: "maxzoom", isSignal: true, isRequired: false, transformFunction: null }, tileSize: { classPropertyName: "tileSize", publicName: "tileSize", isSignal: true, isRequired: false, transformFunction: null }, attribution: { classPropertyName: "attribution", publicName: "attribution", isSignal: true, isRequired: false, transformFunction: null }, encoding: { classPropertyName: "encoding", publicName: "encoding", isSignal: true, isRequired: false, transformFunction: null }, redFactor: { classPropertyName: "redFactor", publicName: "redFactor", isSignal: true, isRequired: false, transformFunction: null }, greenFactor: { classPropertyName: "greenFactor", publicName: "greenFactor", isSignal: true, isRequired: false, transformFunction: null }, blueFactor: { classPropertyName: "blueFactor", publicName: "blueFactor", isSignal: true, isRequired: false, transformFunction: null }, baseShift: { classPropertyName: "baseShift", publicName: "baseShift", isSignal: true, isRequired: false, transformFunction: null } }, usesOnChanges: true, hostDirectives: [{ directive: SourceDirective, inputs: ["id", "id"] }], ngImport: i0, template: '', isInline: true }); }
+ }
+ i0.ɵɵngDeclareClassMetadata({ minVersion: "12.0.0", version: "22.0.8", ngImport: i0, type: RasterDemSourceComponent, decorators: [{
+             type: Component,
+@@ -3029,7 +3049,7 @@ i0.ɵɵngDeclareClassMetadata({ minVersion: "12.0.0", version: "22.0.8", ngImpor
+                     template: '',
+                     hostDirectives: [{ directive: SourceDirective, inputs: ['id'] }],
+                 }]
+-        }], ctorParameters: () => [], propDecorators: { url: [{ type: i0.Input, args: [{ isSignal: true, alias: "url", required: false }] }], tiles: [{ type: i0.Input, args: [{ isSignal: true, alias: "tiles", required: false }] }], bounds: [{ type: i0.Input, args: [{ isSignal: true, alias: "bounds", required: false }] }], minzoom: [{ type: i0.Input, args: [{ isSignal: true, alias: "minzoom", required: false }] }], maxzoom: [{ type: i0.Input, args: [{ isSignal: true, alias: "maxzoom", required: false }] }], tileSize: [{ type: i0.Input, args: [{ isSignal: true, alias: "tileSize", required: false }] }], attribution: [{ type: i0.Input, args: [{ isSignal: true, alias: "attribution", required: false }] }], encoding: [{ type: i0.Input, args: [{ isSignal: true, alias: "encoding", required: false }] }] } });
++        }], ctorParameters: () => [], propDecorators: { url: [{ type: i0.Input, args: [{ isSignal: true, alias: "url", required: false }] }], tiles: [{ type: i0.Input, args: [{ isSignal: true, alias: "tiles", required: false }] }], bounds: [{ type: i0.Input, args: [{ isSignal: true, alias: "bounds", required: false }] }], minzoom: [{ type: i0.Input, args: [{ isSignal: true, alias: "minzoom", required: false }] }], maxzoom: [{ type: i0.Input, args: [{ isSignal: true, alias: "maxzoom", required: false }] }], tileSize: [{ type: i0.Input, args: [{ isSignal: true, alias: "tileSize", required: false }] }], attribution: [{ type: i0.Input, args: [{ isSignal: true, alias: "attribution", required: false }] }], encoding: [{ type: i0.Input, args: [{ isSignal: true, alias: "encoding", required: false }] }], redFactor: [{ type: i0.Input, args: [{ isSignal: true, alias: "redFactor", required: false }] }], greenFactor: [{ type: i0.Input, args: [{ isSignal: true, alias: "greenFactor", required: false }] }], blueFactor: [{ type: i0.Input, args: [{ isSignal: true, alias: "blueFactor", required: false }] }], baseShift: [{ type: i0.Input, args: [{ isSignal: true, alias: "baseShift", required: false }] }] } });
+ 
+ /**
+  * `mgl-raster-source` - a raster source component
+diff --git a/node_modules/@maplibre/ngx-maplibre-gl/types/maplibre-ngx-maplibre-gl.d.ts b/node_modules/@maplibre/ngx-maplibre-gl/types/maplibre-ngx-maplibre-gl.d.ts
+index b897c67..9a199ca 100644
+--- a/node_modules/@maplibre/ngx-maplibre-gl/types/maplibre-ngx-maplibre-gl.d.ts
++++ b/node_modules/@maplibre/ngx-maplibre-gl/types/maplibre-ngx-maplibre-gl.d.ts
+@@ -1478,11 +1478,19 @@ declare class RasterDemSourceComponent implements OnChanges {
+     readonly attribution: _angular_core.InputSignal<string | undefined>;
+     /** Dynamic input */
+     readonly encoding: _angular_core.InputSignal<"terrarium" | "mapbox" | "custom" | undefined>;
++    /** Dynamic input */
++    readonly redFactor: _angular_core.InputSignal<number | undefined>;
++    /** Dynamic input */
++    readonly greenFactor: _angular_core.InputSignal<number | undefined>;
++    /** Dynamic input */
++    readonly blueFactor: _angular_core.InputSignal<number | undefined>;
++    /** Dynamic input */
++    readonly baseShift: _angular_core.InputSignal<number | undefined>;
+     constructor();
+     ngOnChanges(changes: SimpleChanges): void;
+     getRasterDEMSourceSpecification(): RasterDEMSourceSpecification;
+     static ɵfac: _angular_core.ɵɵFactoryDeclaration<RasterDemSourceComponent, never>;
+-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<RasterDemSourceComponent, "mgl-raster-dem-source", never, { "url": { "alias": "url"; "required": false; "isSignal": true; }; "tiles": { "alias": "tiles"; "required": false; "isSignal": true; }; "bounds": { "alias": "bounds"; "required": false; "isSignal": true; }; "minzoom": { "alias": "minzoom"; "required": false; "isSignal": true; }; "maxzoom": { "alias": "maxzoom"; "required": false; "isSignal": true; }; "tileSize": { "alias": "tileSize"; "required": false; "isSignal": true; }; "attribution": { "alias": "attribution"; "required": false; "isSignal": true; }; "encoding": { "alias": "encoding"; "required": false; "isSignal": true; }; }, {}, never, never, true, [{ directive: typeof SourceDirective; inputs: { "id": "id"; }; outputs: {}; }]>;
++    static ɵcmp: _angular_core.ɵɵComponentDeclaration<RasterDemSourceComponent, "mgl-raster-dem-source", never, { "url": { "alias": "url"; "required": false; "isSignal": true; }; "tiles": { "alias": "tiles"; "required": false; "isSignal": true; }; "bounds": { "alias": "bounds"; "required": false; "isSignal": true; }; "minzoom": { "alias": "minzoom"; "required": false; "isSignal": true; }; "maxzoom": { "alias": "maxzoom"; "required": false; "isSignal": true; }; "tileSize": { "alias": "tileSize"; "required": false; "isSignal": true; }; "attribution": { "alias": "attribution"; "required": false; "isSignal": true; }; "encoding": { "alias": "encoding"; "required": false; "isSignal": true; }; "redFactor": { "alias": "redFactor"; "required": false; "isSignal": true; }; "greenFactor": { "alias": "greenFactor"; "required": false; "isSignal": true; }; "blueFactor": { "alias": "blueFactor"; "required": false; "isSignal": true; }; "baseShift": { "alias": "baseShift"; "required": false; "isSignal": true; }; }, {}, never, never, true, [{ directive: typeof SourceDirective; inputs: { "id": "id"; }; outputs: {}; }]>;
+ }
+ 
+ /**
