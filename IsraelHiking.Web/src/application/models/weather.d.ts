@@ -28,3 +28,30 @@ export type WeatherForecast = {
     sourceUrl: string;
     days: WeatherForecastDay[];
 };
+
+/** A radar image of the whole world at one time, in seconds since the epoch, as the radar server lists it */
+export type RadarFrame = {
+    time: number;
+    path: string;
+};
+
+/**
+ * The radar frames mapeak's radar server (LibreWXR) lists in RainViewer's weather maps format, a frame a minute up to the
+ * newest data of any region, and the host their tiles are served from
+ */
+export type RadarFrames = {
+    host: string;
+    radar: {
+        past: RadarFrame[];
+    };
+};
+
+/**
+ * When the radar last saw the rain around a point change, and the region whose radar draws it there. Each region scans and
+ * publishes at its own pace, so this is where the frames of the area in view end - the frames listed after it would only
+ * repeat it.
+ */
+export type LatestRadarScan = {
+    region: string;
+    time: number;
+};

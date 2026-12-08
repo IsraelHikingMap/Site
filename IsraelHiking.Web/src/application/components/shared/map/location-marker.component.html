@@ -1,0 +1,27 @@
+<mgl-geojson-source id="location-source" [data]="locationFeatures()"></mgl-geojson-source>
+@if (locationFeatures().features.length > 0) {
+<mgl-layer [id]="resources.locationIcon" type="symbol" source="location-source" [filter]="['==', '$type', 'Point']"
+  [layout]="{
+                'icon-image': 'gps-arrow',
+                'icon-size': 0.5,
+                'icon-rotate': ['get', 'heading'],
+                'icon-rotation-alignment': 'map',
+                'icon-ignore-placement': true,
+                'icon-allow-overlap': true
+            }" (layerClick)="markerClick.emit()">
+</mgl-layer>
+<mgl-layer id="location-circle" type="fill" source="location-source" [filter]="['==', '$type', 'Polygon']" [paint]="{
+                'fill-color': '#136AEC',
+                'fill-outline-color': '#136AEC',
+                'fill-opacity': 0.2
+            }"
+  [before]="resources.endOfDrapedLayers">
+</mgl-layer>
+<mgl-layer id="location-circle-stroke" type="line" source="location-source" [filter]="['==', '$type', 'Polygon']"
+  [paint]="{
+                'line-color': '#136AEC',
+                'line-width': 2
+            }"
+  [before]="resources.endOfDrapedLayers">
+</mgl-layer>
+}

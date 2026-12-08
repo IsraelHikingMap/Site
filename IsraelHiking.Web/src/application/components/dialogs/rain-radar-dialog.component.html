@@ -1,0 +1,48 @@
+<div class="relative h-full w-full" [dir]="resources.direction">
+  <mgl-map [mapStyle]="style" [center]="center" [zoom]="zoom" [attributionControl]="false" (mapLoad)="mapLoaded($event)"
+    (moveEnd)="mapMoved()">
+    <layers [allowOffline]="false" [muted]="true"></layers>
+    <routes-path [routesGeoJson]="routesGeoJson"></routes-path>
+    <location-marker></location-marker>
+    @for (frame of frames(); track frame.key) {
+    <mgl-raster-dem-source [id]="frame.key" [tiles]="frame.tiles" [tileSize]="512" [maxzoom]="radarDataMaxZoom"
+      encoding="custom" [redFactor]="radarValueEncoding.redFactor" [greenFactor]="radarValueEncoding.greenFactor"
+      [blueFactor]="radarValueEncoding.blueFactor" [baseShift]="radarValueEncoding.baseShift"></mgl-raster-dem-source>
+    <mgl-layer [id]="frame.key" type="color-relief" [source]="frame.key" [before]="resources.endOfOverlaysDrapedLayers"
+      [paint]="$index === frameIndex() ? shownFramePaint : hiddenFramePaint"></mgl-layer>
+    }
+    <map-overlay>
+      <zoom
+        class="absolute end-3 top-[calc(4.25rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] pointer-events-auto max-md:hidden"></zoom>
+    </map-overlay>
+  </mgl-map>
+  <div
+    class="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-row items-center gap-2 px-3 pt-[calc(0.75rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))]">
+    <div class="rounded-full bg-surface px-4 py-2 text-base text-on-surface shadow-md">{{resources.rainRadar}}</div>
+    <span class="flex-1"></span>
+    <button mat-icon-button type="button" mat-dialog-close class="pointer-events-auto bg-surface! text-on-surface! shadow-md"
+      [attr.aria-label]="resources.close">
+      <i class="fa icon-close"></i>
+    </button>
+  </div>
+  <div
+    class="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-start gap-1 px-3 pb-[calc(0.75rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))]">
+    <div class="pointer-events-auto flex flex-row flex-wrap items-center gap-1">
+      <osm-attribution></osm-attribution>
+      <div class="rounded-full bg-surface/40 px-2 text-on-surface/70">
+        <a class="no-underline text-inherit text-xs" [href]="radarDataSourcesUrl" target="_blank">{{resources.radarDataSources}}</a>
+      </div>
+    </div>
+    @if (frame()) {
+    <div class="pointer-events-auto flex w-full max-w-xl flex-row items-center gap-1 self-center rounded-full bg-surface pe-4 text-on-surface shadow-md">
+      <button mat-icon-button type="button" (click)="togglePlaying()" [attr.aria-label]="isPlaying() ? resources.pause : resources.play">
+        <i class="fa" [class.icon-pause]="isPlaying()" [class.icon-play]="!isPlaying()"></i>
+      </button>
+      <mat-slider class="min-w-0 flex-1" min="0" [max]="frames().length - 1" step="1">
+        <input matSliderThumb #thumb [value]="frameIndex()" (input)="selectFrame(thumb.valueAsNumber)" />
+      </mat-slider>
+      <span class="text-sm" dir="ltr">{{frame().time}}</span>
+    </div>
+    }
+  </div>
+</div>

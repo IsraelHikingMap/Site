@@ -446,6 +446,10 @@
   content: "\e961";
 }
 
+.icon-pause:before {
+  content: "\e997";
+}
+
 .icon-peak:before {
   content: "\e962";
 }
@@ -456,6 +460,10 @@
 
 .icon-picnic:before {
   content: "\e964";
+}
+
+.icon-play:before {
+  content: "\e998";
 }
 
 .icon-playground:before {

@@ -35,7 +35,7 @@
     "@garmin/fitsdk": "^21.223.0",
     "@mapbox/polyline": "^1.2.1",
     "@maplibre/maplibre-gl-style-spec": "^27.1.0",
-    "@maplibre/ngx-maplibre-gl": "^22.3.1",
+    "@maplibre/ngx-maplibre-gl": "^22.3.3",
     "@ngxs/store": "^22.0.0",
     "@revenuecat/purchases-capacitor": "^15.1.0",
     "@revenuecat/purchases-capacitor-ui": "^15.1.0",
