@@ -1,7 +1,7 @@
-<a [href]="getHref()" [target]="target" class="block cursor-pointer no-underline"
-  matTooltip="{{getTooltipText()}}" matTooltipPosition="above" analyticsOn="click" analyticsCategory="Mapeak-Link"
+<a [href]="href()" [target]="target" class="block cursor-pointer no-underline"
+  matTooltip="{{tooltipText()}}" matTooltipPosition="above" analyticsOn="click" analyticsCategory="Mapeak-Link"
   analyticsLabel="Mapeak-Link click">
-  @if (!isIFrameMobile()) {
+  @if (!isIFrameMobile) {
   <img src="content/logo.png" height="64" class="logo" class="rounded-full bg-[#fffa]" />
   } @else {
   <div class="flex flex-col items-center text-[#082254] text-[17px] text-center">
