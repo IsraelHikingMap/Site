@@ -1,10 +1,12 @@
 @if (today()) {
-<div class="flex flex-row items-center rounded-full bg-surface p-1 pe-3 shadow-md" (click)="toggleForecast()"
+<button type="button" matRipple
+  class="flex cursor-pointer flex-row items-center rounded-full border-0 bg-surface p-1 pe-3 font-[inherit] text-on-surface shadow-md"
+  [attr.aria-label]="resources.weatherForecast" (click)="toggleForecast()"
   analyticsOn="click" analyticsCategory="Weather" analyticsLabel="Toggle weather forecast">
-  <button mat-icon-button [attr.aria-label]="resources.weatherForecast">
+  <span class="flex size-10 items-center justify-center">
     <img [src]="today().iconUrl" alt="" class="size-7" />
-  </button>
+  </span>
   <span class="mx-1" dir="ltr">{{today().high}}</span>
   <span class="mx-1 opacity-60" dir="ltr">{{today().low}}</span>
-</div>
+</button>
 }

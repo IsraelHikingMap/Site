@@ -19,6 +19,10 @@ export class Urls {
     public static readonly offlineArea = Urls.offlineFiles + "/area";
     public static readonly subscribed = Urls.files + "/subscribed";
     public static readonly weather = Urls.apiBase + "weather";
+    public static readonly radarFrames = Urls.baseAddress + "/radar/public/weather-maps.json";
+    public static readonly latestRadarScan = Urls.baseAddress + "/radar/v2/radar/latest";
+    /** The radar server's list of the services its data comes from, with the credit each of them requires */
+    public static readonly radarDataSources = "https://github.com/Mapeak-com/LibreWXR/tree/mapeak#data-sources";
     public static readonly search = Urls.apiBase + "search/";
     public static readonly missingParts = Urls.apiBase + "osm/";
     public static readonly uploadDataContainer = Urls.apiBase + "osm/trace/route/";

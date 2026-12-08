@@ -1,5 +1,12 @@
 # Agent instructions
 
+## Product
+
+mapeak is a global app. Many of its users are in Israel because it started as Israel Hiking Map, but a
+feature is designed for the whole world first. A data source, a service or a layout that only works for
+Israel can improve what Israel gets, never be the base of it - an answer that leaves the rest of the
+world with nothing is not an answer.
+
 ## Code style
 
 ### Comments
@@ -70,9 +77,20 @@ the helpers of the test file - the callbacks handed to `describe` and `it` stay 
 
 Build the UI with the tailwind utility classes that are already set up in `src/scss/import-tailwind.css`,
 and reach for a component `.scss` file only for what they cannot express - a keyframe animation, a
-selector into a third party component's internals, a value that has to be computed. A utility class in
-the template is visible next to the markup it styles and disappears with it, while a rule in a stylesheet
-outlives the element it was written for and no one dares delete it.
+value that has to be computed. A utility class in the template is visible next to the markup it styles
+and disappears with it, while a rule in a stylesheet outlives the element it was written for and no one
+dares delete it.
+
+### Angular Material
+
+Change how a Material component looks through its public API only: its inputs, the config it is opened
+with such as a dialog's `width`, `maxHeight` and `panelClass`, the `mat.<component>-overrides` mixins
+(scoped to a class in `src/scss/common.scss` when only some instances need it, like `.error-button`),
+and the `--mat-sys-*` system variables. Do not select Material's own elements by their class names -
+`.mat-mdc-*`, `.mdc-*`, `.mat-expansion-panel-body` - in a stylesheet or in a tailwind variant such as
+`[&_.mat-mdc-dialog-container]:max-h-none`. Those classes are the component's internals: a Material
+release can rename or restructure them without a breaking change note, and the rule then silently stops
+matching, while the public API is kept or migrated by `ng update`.
 
 ## Generated files
 
