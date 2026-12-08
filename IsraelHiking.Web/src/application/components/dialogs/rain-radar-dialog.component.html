@@ -4,6 +4,10 @@
     <layers [allowOffline]="false" [muted]="true"></layers>
     <routes-path [routesGeoJson]="routesGeoJson"></routes-path>
     <location-marker></location-marker>
+    <map-overlay>
+      <zoom
+        class="absolute end-3 top-[calc(4.25rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] pointer-events-auto max-md:hidden"></zoom>
+    </map-overlay>
   </mgl-map>
   <div
     class="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-row items-center gap-2 px-3 pt-[calc(0.75rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))]">
@@ -16,8 +20,12 @@
   </div>
   <div
     class="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-start gap-1 px-3 pb-[calc(0.75rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))]">
-    <a [href]="radarDataSourcesUrl" target="_blank"
-      class="pointer-events-auto rounded bg-surface/80 px-1.5 text-xs text-on-surface">{{resources.radarDataSources}}</a>
+    <div class="pointer-events-auto flex flex-row flex-wrap items-center gap-1">
+      <osm-attribution></osm-attribution>
+      <div class="rounded-full bg-surface/40 px-2 text-on-surface/70">
+        <a class="no-underline text-inherit text-xs" [href]="radarDataSourcesUrl" target="_blank">{{resources.radarDataSources}}</a>
+      </div>
+    </div>
     @if (frame()) {
     <div class="pointer-events-auto flex w-full max-w-xl flex-row items-center gap-1 self-center rounded-full bg-surface pe-4 text-on-surface shadow-md">
       <button mat-icon-button type="button" (click)="togglePlaying()" [attr.aria-label]="isPlaying() ? resources.pause : resources.play">

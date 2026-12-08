@@ -11,6 +11,9 @@ import type { Map, StyleSpecification } from "maplibre-gl";
 import type { ExpressionSpecification } from "@maplibre/maplibre-gl-style-spec";
 
 import { LayersComponent } from "../shared/map/layers.component";
+import { MapOverlayComponent } from "../shared/map/map-overlay.component";
+import { ZoomComponent } from "../shared/zoom.component";
+import { OsmAttributionComponent } from "../shared/osm-attribution.component";
 import { RoutesPathComponent } from "../shared/map/routes-path.component";
 import { LocationMarkerComponent } from "../shared/map/location-marker.component";
 import { ResourcesService } from "../../services/resources.service";
@@ -55,7 +58,7 @@ export type RainRadarFrameDetails = {
     selector: "rain-radar-dialog",
     templateUrl: "./rain-radar-dialog.component.html",
     host: { class: "block h-full" },
-    imports: [Dir, MatDialogClose, MatIconButton, MatSlider, MatSliderThumb, MapComponent, LayersComponent, RoutesPathComponent, LocationMarkerComponent]
+    imports: [Dir, MatDialogClose, MatIconButton, MatSlider, MatSliderThumb, MapComponent, LayersComponent, RoutesPathComponent, LocationMarkerComponent, MapOverlayComponent, ZoomComponent, OsmAttributionComponent]
 })
 export class RainRadarDialogComponent {
     public readonly resources = inject(ResourcesService);
