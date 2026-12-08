@@ -12,6 +12,7 @@ import type { ExpressionSpecification } from "@maplibre/maplibre-gl-style-spec";
 
 import { LayersComponent } from "../shared/map/layers.component";
 import { RoutesPathComponent } from "../shared/map/routes-path.component";
+import { LocationMarkerComponent } from "../shared/map/location-marker.component";
 import { ResourcesService } from "../../services/resources.service";
 import { DefaultStyleService } from "../../services/default-style.service";
 import { SelectedRouteService } from "../../services/selected-route.service";
@@ -53,7 +54,7 @@ export type RainRadarFrameDetails = {
     selector: "rain-radar-dialog",
     templateUrl: "./rain-radar-dialog.component.html",
     host: { class: "block h-full" },
-    imports: [Dir, MatDialogClose, MatIconButton, MatSlider, MatSliderThumb, MapComponent, LayersComponent, RoutesPathComponent]
+    imports: [Dir, MatDialogClose, MatIconButton, MatSlider, MatSliderThumb, MapComponent, LayersComponent, RoutesPathComponent, LocationMarkerComponent]
 })
 export class RainRadarDialogComponent {
     public readonly resources = inject(ResourcesService);

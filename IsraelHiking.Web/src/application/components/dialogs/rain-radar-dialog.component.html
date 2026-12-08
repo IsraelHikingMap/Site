@@ -2,6 +2,7 @@
   <mgl-map [mapStyle]="style" [center]="center" [zoom]="zoom" [attributionControl]="false" (mapLoad)="mapLoaded($event)">
     <layers [allowOffline]="true"></layers>
     <routes-path [routesGeoJson]="routesGeoJson"></routes-path>
+    <location-marker></location-marker>
   </mgl-map>
   <div
     class="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-row items-center gap-2 px-3 pt-[calc(0.75rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))]">
