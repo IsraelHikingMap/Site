@@ -5,8 +5,6 @@ import { firstValueFrom } from "rxjs";
 import { timeout } from "rxjs/operators";
 import { validate as validateUuid } from "uuid";
 import { Store } from "@ngxs/store";
-import { VectorTile } from "@mapbox/vector-tile";
-import { PbfReader } from "pbf";
 import type { Immutable } from "immer";
 import type { FilterSpecification } from "maplibre-gl";
 
@@ -57,11 +55,6 @@ export type SelectableCategory = Category & {
 
 @Service()
 export class PoiService {
-    /** The zooms the points tiles are made for - the map shows no points below the first and overzooms past the last */
-    private static readonly POINTS_TILES_MIN_ZOOM = 10;
-    private static readonly POINTS_TILES_MAX_ZOOM = 14;
-    private static readonly POINTS_TILES_LAYERS = ["global_points", "external"];
-
     private poisCache: GeoJSON.Feature[] = [];
     private queueIsProcessing = false;
 
@@ -197,41 +190,6 @@ export class PoiService {
      */
     public getPoisFromTiles(layers: string[], filter?: FilterSpecification): GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] {
         return this.convertFeaturesToPoints(this.mapService.getFeaturesFromTiles(layers, filter));
-    }
-
-    /**
-     * Gets the POIs with an image in the four points tiles closest to a location, at the zoom the map reads them for
-     * the given zoom. The tiles are read rather than the map, which holds a tile zoomed in past its own zoom cut down to
-     * what is on screen.
-     */
-    public async getPoisWithImageAround(latlng: LatLngAltTime, zoom: number): Promise<GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]> {
-        if (zoom < PoiService.POINTS_TILES_MIN_ZOOM) {
-            return [];
-        }
-        const tileZoom = Math.min(Math.floor(zoom), PoiService.POINTS_TILES_MAX_ZOOM);
-        const tile = SpatialHelper.toTile(latlng, tileZoom);
-        const left = Math.round(tile.x) - 1;
-        const top = Math.round(tile.y) - 1;
-        const tiles = [[left, top], [left + 1, top], [left, top + 1], [left + 1, top + 1]];
-        const features = await Promise.all(tiles.map(([x, y]) => this.getFeaturesWithImageFromTile(x, y, tileZoom)));
-        return this.convertFeaturesToPoints(features.flat());
-    }
-
-    /** A tile that can not be read, such as one the server does not have, has no features */
-    private async getFeaturesWithImageFromTile(x: number, y: number, z: number): Promise<GeoJSON.Feature[]> {
-        const url = Urls.globalPointsTiles.replace("{z}", z.toString()).replace("{x}", x.toString()).replace("{y}", y.toString());
-        try {
-            const { data } = await this.databaseService.getSliceTile(url);
-            const tile = new VectorTile(new PbfReader(new Uint8Array(data)));
-            return PoiService.POINTS_TILES_LAYERS
-                .map(name => tile.layers[name])
-                .filter(layer => layer != null)
-                .flatMap(layer => Array.from({ length: layer.length }, (_, index) => layer.feature(index)))
-                .filter(feature => feature.properties.image)
-                .map(feature => feature.toGeoJSON(x, y, z));
-        } catch {
-            return [];
-        }
     }
 
     /** Places every POI on a point, keeping each one once although more than one tile can hold it */

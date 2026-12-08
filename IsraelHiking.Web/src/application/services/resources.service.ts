@@ -112,7 +112,6 @@ export class ResourcesService {
     public searchPlaceHolder: string;
     public searchLandingPlaceHolder: string;
     public recentSearchResults: string;
-    public nearbySearchResults: string;
     public close: string;
     public layerNamePlaceHolder: string;
     public language: string;
@@ -527,7 +526,7 @@ export class ResourcesService {
     }
 
     private async setLanguageInternal(language: Language): Promise<void> {
-        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796714679086");
+        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796734378442");
         this.about = this.gettextCatalog.getString("About");
         this.legend = this.gettextCatalog.getString("Legend");
         this.clear = this.gettextCatalog.getString("Clear");
@@ -588,7 +587,6 @@ export class ResourcesService {
         this.searchPlaceHolder = this.gettextCatalog.getString("Type to search...");
         this.searchLandingPlaceHolder = this.gettextCatalog.getString("Where do you want to go?");
         this.recentSearchResults = this.gettextCatalog.getString("Recent");
-        this.nearbySearchResults = this.gettextCatalog.getString("Nearby");
         this.close = this.gettextCatalog.getString("Close");
         this.layerNamePlaceHolder = this.gettextCatalog.getString("The name to be displayed in the maps or overlays list");
         this.language = this.gettextCatalog.getString("Language");

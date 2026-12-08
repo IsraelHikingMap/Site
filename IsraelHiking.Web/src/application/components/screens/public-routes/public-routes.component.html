@@ -1,9 +1,9 @@
-<mat-toolbar [dir]="resources.direction" class="app-toolbar group pointer-events-none fixed z-50 gap-2 bg-transparent! [--toolbar-side-gap:10px]!">
+<mat-toolbar [dir]="resources.direction" class="app-toolbar pointer-events-none fixed z-50 gap-2 bg-transparent! [--toolbar-side-gap:10px]!">
     <div class="flex min-w-0 flex-grow items-center">
-        <search useMapCenter isExpandable [placeholder]="resources.searchPlaceHolder"
-            (resultSelected)="moveToSearchResult($event)" class="pointer-events-auto block w-full"></search>
+        <search useMapCenter [placeholder]="resources.searchPlaceHolder"
+            (resultSelected)="moveToSearchResult($event)" class="pointer-events-auto block w-full md:max-w-sm"></search>
     </div>
-    <main-menu class="max-md:group-has-[.search-expanded]:hidden pointer-events-auto flex shrink-0 items-center gap-1 rounded-full bg-surface p-1 shadow-md"></main-menu>
+    <main-menu class="pointer-events-auto flex shrink-0 items-center gap-1 rounded-full bg-surface p-1 shadow-md"></main-menu>
 </mat-toolbar>
 <div class="flex flex-row relative h-dvh relative" [dir]="resources.direction">
     <div class="hidden max-md:block fixed bottom-safe left-1/2 -translate-x-1/2 z-20">

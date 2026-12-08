@@ -1,35 +1,13 @@
-@if (isFullScreen() && hasResults()) {
-<div class="pointer-events-auto fixed inset-0 -z-10 bg-surface md:hidden"></div>
-}
 <div matAutocompleteOrigin #searchOrigin="matAutocompleteOrigin"
-  class="box-border flex h-12 w-full items-center rounded-full bg-surface text-on-surface shadow-md"
-  [class.search-expanded]="isFullScreen()">
+  class="box-border flex h-12 w-full items-center rounded-full bg-surface text-on-surface shadow-md">
 <mat-form-field class="search-input-container w-full" subscriptSizing="dynamic">
-  @if (isFullScreen()) {
-  <button matPrefix mat-icon-button class="ms-1 md:hidden!" (click)="collapse($event)" [attr.aria-label]="resources.back">
-    <i class="fa" [ngClass]="resources.direction === 'rtl' ? 'icon-arrow-right' : 'icon-arrow-left'"></i>
-  </button>
-  }
-  <i matPrefix class="fa icon-search ms-3 me-3 opacity-60" [class.max-md:hidden!]="isFullScreen()"></i>
+  <i matPrefix class="fa icon-search ms-3 me-3 opacity-60"></i>
   <input type="text" matInput #searchFromInput class="control-container-item" enterkeyhint="search" [formControl]="searchFrom"
     [matAutocomplete]="autoFrom" [matAutocompleteConnectedTo]="searchOrigin" [placeholder]="placeholder()" [dir]="resources.getDirection(searchTerm())"
-    (focus)="isExpanded.set(true); selectSearchTermOnFocus(); showNearbyResultsOnceTheirImagesLoad()" (blur)="collapseWhenDone()">
+    (focus)="selectSearchTermOnFocus()">
   <mat-autocomplete positionY="below" [autoActiveFirstOption]="!isShowingSuggestions()" #autoFrom="matAutocomplete"
-    [class]="isExpandable() ?'search-results-panel search-results-full-screen mt-2' : 'search-results-panel mt-2'"
-    (opened)="fitResultsToSearch()" (closed)="collapseWhenDone()" [displayWith]="displayResults">
+    class="search-results-panel mt-2" [displayWith]="displayResults">
     @if (isShowingSuggestions()) {
-    @if (nearbyResults().length > 0) {
-    <mat-optgroup [label]="resources.nearbySearchResults">
-      <!-- A group projects only options, so the row the tiles scroll in is projected as one -->
-      <div ngProjectAs="mat-option" class="flex gap-2 overflow-x-auto px-3 pb-2">
-        @for (result of nearbyResults(); track result.source + result.id) {
-        <mat-option [value]="result" class="nearby-search-option w-30 flex-none items-start! rounded-xl p-1!" [dir]="resources.getDirection(result.title)">
-          <poi-tile [result]="result" [imageUrl]="getNearbyImageUrl(result)" [distance]="getDistanceFromMapCenter(result)"></poi-tile>
-        </mat-option>
-        }
-      </div>
-    </mat-optgroup>
-    }
     @if (recentResults().length > 0) {
     <mat-optgroup [label]="resources.recentSearchResults">
       @for (result of recentResults(); track result.source + result.id) {
@@ -56,4 +34,3 @@
   }
 </mat-form-field>
 </div>
-

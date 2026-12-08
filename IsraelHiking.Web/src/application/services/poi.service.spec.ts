@@ -5,7 +5,6 @@ import { HttpTestingController, provideHttpClientTesting } from "@angular/common
 import { provideStore, Store } from "@ngxs/store";
 import { featureFilter } from "@maplibre/maplibre-gl-style-spec";
 import { v4 as uuidv4 } from "uuid";
-import { fromGeojsonVt } from "@maplibre/vt-pbf";
 import type { GeoJSONFeature } from "maplibre-gl";
 
 import { ResourcesService } from "./resources.service";
@@ -31,14 +30,6 @@ import { LayersReducer } from "../reducers/layers.reducer";
 import { AddToPoiQueueAction, OfflineReducer } from "../reducers/offline.reducer";
 import { ConfigurationReducer } from "../reducers/configuration.reducer";
 import type { ApplicationState, LatLngAltTime } from "../models";
-
-/** Encodes the given points, all at the middle of the tile, the way the server makes the points tiles */
-function createPointsTile(layers: Record<string, { id: number; tags: Record<string, string> }[]>): ArrayBuffer {
-    const tileLayers = Object.fromEntries(Object.entries(layers).map(([name, features]) =>
-        [name, { features: features.map(feature => ({ ...feature, type: 1, geometry: [[2048, 2048]] })) }]));
-    const bytes = fromGeojsonVt(tileLayers as unknown as Parameters<typeof fromGeojsonVt>[0]);
-    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-}
 
 describe("Poi Service", () => {
     beforeEach(() => {
@@ -235,55 +226,6 @@ describe("Poi Service", () => {
             expect(poiService.getPoisGeoJson().features.length).toBe(2);
             expect(poiService.getPoisGeoJson().features.every((f) => f.geometry.type === "Point")).toBeTruthy();
             expect(poiService.getPoisGeoJson().features[1].geometry.coordinates).toEqual([1, 1]);
-        }
-    ));
-
-    it("Should get the POIs with an image of the four points tiles closest to a location, skipping a tile that can not be read",
-        inject([PoiService, DatabaseService], async (poiService: PoiService, databaseService: DatabaseService) => {
-            const spring = { id: 111, tags: { "name:en": "Spring", image: "https://upload.wikimedia.org/spring.jpg" } };
-            const centerTile = createPointsTile({
-                global_points: [spring, { id: 121, tags: { "name:en": "Bench" } }],
-                external: [{ id: 1, tags: { identifier: "Q42", poiSource: "Wikidata", "name:en": "Ruin", image: "https://upload.wikimedia.org/ruin.jpg" } }]
-            });
-            const neighborTile = createPointsTile({ global_points: [spring] });
-            const getSliceTile = vi.fn(async (url: string) => {
-                if (url.endsWith("/14/9784/6653.mvt")) {
-                    return { data: centerTile };
-                }
-                if (url.endsWith("/14/9785/6653.mvt")) {
-                    return { data: neighborTile };
-                }
-                throw new Error("Not on the server");
-            });
-            databaseService.getSliceTile = getSliceTile;
-
-            const pois = await poiService.getPoisWithImageAround({ lat: 32, lng: 35 }, 16.5);
-
-            // The center is closer to the tiles east and north of its own, and a place on the edge of two tiles is in both
-            expect(getSliceTile.mock.calls.map(([url]) => url.split("/").slice(-3).join("/"))).toEqual([
-                "14/9784/6652.mvt", "14/9785/6652.mvt", "14/9784/6653.mvt", "14/9785/6653.mvt"
-            ]);
-            expect(pois.map(poi => poi.properties.poiId)).toEqual(["OSM_node_11", "Wikidata_Q42"]);
-            expect(pois[0].properties.poiGeolocation.lng).toBeCloseTo(9784.5 / 16384 * 360 - 180, 6);
-        }));
-
-    it("Should read the points tiles of the zoom the map shows them at", inject([PoiService, DatabaseService],
-        async (poiService: PoiService, databaseService: DatabaseService) => {
-            const getSliceTile = vi.fn(async (_url: string) => ({ data: createPointsTile({}) }));
-            databaseService.getSliceTile = getSliceTile;
-
-            await poiService.getPoisWithImageAround({ lat: 32, lng: 35 }, 12.7);
-
-            expect(getSliceTile.mock.calls.every(([url]) => url.includes("/global_points/12/"))).toBeTruthy();
-        }
-    ));
-
-    it("Should read no points tiles when zoomed out below the zoom they are made for", inject([PoiService, DatabaseService],
-        async (poiService: PoiService, databaseService: DatabaseService) => {
-            databaseService.getSliceTile = vi.fn();
-
-            expect(await poiService.getPoisWithImageAround({ lat: 32, lng: 35 }, 9.9)).toEqual([]);
-            expect(databaseService.getSliceTile).not.toHaveBeenCalled();
         }
     ));
 

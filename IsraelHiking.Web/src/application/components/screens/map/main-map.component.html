@@ -1,5 +1,5 @@
 <ng-progress ngProgressHttp [ngStyle]="{'z-index':1500}"></ng-progress>
-<mat-toolbar [dir]="resources.direction" class="app-toolbar group pointer-events-none fixed z-50 gap-2 bg-transparent! [--toolbar-side-gap:10px]!">
+<mat-toolbar [dir]="resources.direction" class="app-toolbar pointer-events-none fixed z-50 gap-2 bg-transparent! [--toolbar-side-gap:10px]!">
     <div class="flex min-w-0 flex-grow items-center">
         @if (isIFrame()) {
         <div class="pointer-events-auto flex items-center gap-2 rounded-full bg-surface pe-4 shadow-md">
@@ -7,11 +7,11 @@
             <span>MAPEAK</span>
         </div>
         } @else {
-        <search useMapCenter isExpandable showRecentResults showNearbyResults [placeholder]="resources.searchPlaceHolder"
-            (resultSelected)="openSearchResult($event)" class="pointer-events-auto block w-full"></search>
+        <search useMapCenter showRecentResults [placeholder]="resources.searchPlaceHolder"
+            (resultSelected)="openSearchResult($event)" class="pointer-events-auto block w-full md:max-w-sm"></search>
         }
     </div>
-    <main-menu class="max-md:group-has-[.search-expanded]:hidden pointer-events-auto flex shrink-0 items-center gap-1 rounded-full bg-surface p-1 shadow-md"></main-menu>
+    <main-menu class="pointer-events-auto flex shrink-0 items-center gap-1 rounded-full bg-surface p-1 shadow-md"></main-menu>
 </mat-toolbar>
 <div class="flex flex-row w-full h-dvh">
   <mgl-map [zoom]="location.zoom" [center]="[location.longitude, location.latitude]" [mapStyle]="initialStyle"
