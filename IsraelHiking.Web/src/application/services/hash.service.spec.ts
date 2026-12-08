@@ -296,7 +296,7 @@ describe("HashService", () => {
                 }
             });
 
-            const href = service.getHref();
+            const href = service.href();
 
             expect(href).toBe(Urls.baseAddress + "map/2.00/2.000000/3.000000");
         }
@@ -311,7 +311,7 @@ describe("HashService", () => {
                 }
             });
 
-            const href = service.getHref();
+            const href = service.href();
 
             expect(href).toBe("share-address");
         }
@@ -328,7 +328,7 @@ describe("HashService", () => {
                     selectedBaseLayerKey: "base-layer"
                 }
             });
-            const href = service.getHref();
+            const href = service.href();
 
             expect(href).toBe(Urls.baseAddress + "file-address?base-layer");
         }

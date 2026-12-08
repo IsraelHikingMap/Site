@@ -17,5 +17,9 @@ xcrun simctl delete mapeak-e2e 2> /dev/null || true
 DEVICE=$(xcrun simctl create mapeak-e2e "iPhone 17")
 xcrun simctl boot "$DEVICE"
 retry xcrun simctl bootstatus "$DEVICE"
+# A link with the app's scheme is otherwise held behind an "Open in Mapeak?" prompt, and even once it is answered the
+# simulator only hands the link to the app about a minute later
+retry xcrun simctl spawn "$DEVICE" defaults write com.apple.launchservices.schemeapproval \
+  "com.apple.CoreSimulator.CoreSimulatorBridge-->mapeak" -string "com.mapeak"
 retry xcrun simctl addmedia "$DEVICE" mobile/flows/image-with-exif.jpg
 retry xcrun simctl install "$DEVICE" ../ios/.e2e-build/Build/Products/Release-iphonesimulator/App.app

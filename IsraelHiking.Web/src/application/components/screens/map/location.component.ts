@@ -9,6 +9,7 @@ import { Store } from "@ngxs/store";
 import { BatteryOptimization } from "@capawesome-team/capacitor-android-battery-optimization";
 
 import { GpsLocationOverlayComponent } from "./overlays/gps-location-overlay.component";
+import { LocationMarkerComponent } from "../../shared/map/location-marker.component";
 import { AnalyticsDirective } from "../../../directives/analytics.directive";
 import { ResourcesService } from "../../../services/resources.service";
 import { ToastService } from "../../../services/toast.service";
@@ -16,7 +17,6 @@ import { SelectedRouteService } from "../../../services/selected-route.service";
 import { SpatialHelper } from "../../../services/spatial.helper";
 import { RecordedRouteService } from "../../../services/recorded-route.service";
 import { CENTER_ANIMATION_DURATION_MILLISECONDS, LocationService } from "../../../services/location.service";
-import { MapService } from "../../../services/map.service";
 import { RunningContextService } from "../../../services/running-context.service";
 import { ToggleDistanceAction, SetFollowingPausedAction, SetFollowingAction } from "../../../reducers/in-memory.reducer";
 import { StopShowingBatteryConfirmationAction, ToggleKeepNorthUpAction } from "../../../reducers/configuration.reducer";
@@ -28,10 +28,9 @@ import type { LatLngAltTime, ApplicationState } from "../../../models";
     selector: "location",
     templateUrl: "./location.component.html",
     styleUrls: ["./location.component.scss"],
-    imports: [MatMiniFabButton, MatIconButton, AnalyticsDirective, MatTooltip, MatProgressSpinner, SourceDirective, GeoJSONSourceComponent, LayerComponent, PopupComponent, GpsLocationOverlayComponent]
+    imports: [MatMiniFabButton, MatIconButton, AnalyticsDirective, MatTooltip, MatProgressSpinner, SourceDirective, GeoJSONSourceComponent, LayerComponent, PopupComponent, GpsLocationOverlayComponent, LocationMarkerComponent]
 })
 export class LocationComponent {
-    public readonly locationFeatures = signal<GeoJSON.FeatureCollection<GeoJSON.Geometry>>({ type: "FeatureCollection", features: [] });
     public readonly distanceFeatures = signal<GeoJSON.FeatureCollection<GeoJSON.Geometry>>({ type: "FeatureCollection", features: [] });
     public readonly locationLatLng = signal<LatLngAltTime>(null);
     public readonly showDistance = signal(false);
@@ -42,7 +41,6 @@ export class LocationComponent {
     private readonly locationService = inject(LocationService);
     private readonly selectedRouteService = inject(SelectedRouteService);
     private readonly recordedRouteService = inject(RecordedRouteService);
-    private readonly mapService = inject(MapService);
     private readonly runningContextService = inject(RunningContextService);
     private readonly store = inject(Store);
     private readonly gpsState = this.store.selectSignal((s: ApplicationState) => s.gpsState);
@@ -62,25 +60,14 @@ export class LocationComponent {
     public readonly isAddingRecordingPoi = computed(() => this.recordedRouteState().isAddingPoi);
 
     constructor() {
-        this.clearLocationFeatureCollection();
-
-        this.locationService.changed.pipe(takeUntilDestroyed()).subscribe(location => {
-            if (location == null) {
-                this.clearLocationFeatureCollection();
-                return;
-            }
-            this.updateLocationFeatureCollection(location.center, location.accuracy, location.bearing);
-        });
+        this.locationService.changed.pipe(takeUntilDestroyed()).subscribe(() => this.updateDistanceFeatureCollection());
 
         this.store.select((state: ApplicationState) => state.inMemoryState.distance).pipe(takeUntilDestroyed()).subscribe(distance => {
             this.showDistance.set(distance);
             this.updateDistanceFeatureCollection();
         });
 
-        this.mapComponent.mapLoad.subscribe(async () => {
-            const fullUrl = this.mapService.getFullUrl("content/gps-arrow.png");
-            const image = await this.mapComponent.mapInstance.loadImage(fullUrl);
-            this.mapComponent.mapInstance.addImage("gps-arrow", image.data);
+        this.mapComponent.mapLoad.subscribe(() => {
             this.bearing.set(this.mapComponent.mapInstance.getBearing());
             this.mapComponent.mapInstance.on("rotate", () => {
                 this.bearing.set(this.mapComponent.mapInstance.getBearing());
@@ -211,33 +198,6 @@ export class LocationComponent {
             this.store.dispatch(new ChangeRouteStateAction(selectedRoute.id, "ReadOnly"));
         }
         this.store.dispatch(new ToggleAddRecordingPoiAction());
-    }
-
-    private clearLocationFeatureCollection() {
-        this.locationFeatures.set({
-            type: "FeatureCollection",
-            features: []
-        });
-        this.clearDistanceFeatureCollection();
-    }
-
-    private updateLocationFeatureCollection(center: LatLngAltTime, radius: number, heading: number) {
-        const features: GeoJSON.Feature<GeoJSON.Geometry>[] = [{
-            type: "Feature",
-            properties: { heading },
-            geometry: {
-                type: "Point",
-                coordinates: SpatialHelper.toCoordinate(center)
-            }
-        }];
-        if (radius != null) {
-            features.push(SpatialHelper.getCirclePolygonFeature(center, radius));
-        }
-        this.locationFeatures.set({
-            type: "FeatureCollection",
-            features
-        });
-        this.updateDistanceFeatureCollection();
     }
 
     private clearDistanceFeatureCollection() {

@@ -227,8 +227,8 @@ export class ResourcesService {
     public batteryOptimization: string;
     public automaticRecordingUpload: string;
     public automaticRecordingUploadHint: string;
-    public gotLostWarnings: string;
-    public gotLostWarningsHint: string;
+    public offCourseWarnings: string;
+    public offCourseWarningsHint: string;
     public navigateWithWaze: string;
     public navigateWithGoogleMaps: string;
     public mapeakPro: string;
@@ -259,6 +259,10 @@ export class ResourcesService {
     public resetData: string;
     public seeAlso: string;
     public weatherForecast: string;
+    public rainRadar: string;
+    public play: string;
+    public pause: string;
+    public radarDataSources: string;
     public screenOn: string;
     public screenOff: string;
     public screenDark: string;
@@ -531,7 +535,7 @@ export class ResourcesService {
     }
 
     private async setLanguageInternal(language: Language): Promise<void> {
-        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796634867265");
+        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796735037438");
         this.about = this.gettextCatalog.getString("About");
         this.legend = this.gettextCatalog.getString("Legend");
         this.clear = this.gettextCatalog.getString("Clear");
@@ -709,8 +713,8 @@ export class ResourcesService {
         this.automaticRecordingUpload = this.gettextCatalog.getString("Automatic upload of recording");
         this.automaticRecordingUploadHint = this.gettextCatalog.getString("Allows you to automatically upload a recorded " +
             "route when you finish recording");
-        this.gotLostWarnings = this.gettextCatalog.getString("Got lost warnings");
-        this.gotLostWarningsHint = this.gettextCatalog.getString("Lets you know when your planned route " +
+        this.offCourseWarnings = this.gettextCatalog.getString("Off course warnings");
+        this.offCourseWarningsHint = this.gettextCatalog.getString("Lets you know when your planned route " +
             "is more than 50 meters from your current position");
         this.navigateWithWaze = this.gettextCatalog.getString("Navigate with Waze");
         this.navigateWithGoogleMaps = this.gettextCatalog.getString("Navigate with Google Maps");
@@ -741,6 +745,10 @@ export class ResourcesService {
         this.resetData = this.gettextCatalog.getString("Reset Data");
         this.seeAlso = this.gettextCatalog.getString("See Also");
         this.weatherForecast = this.gettextCatalog.getString("Weather Forecast");
+        this.rainRadar = this.gettextCatalog.getString("Rain Radar");
+        this.play = this.gettextCatalog.getString("Play");
+        this.pause = this.gettextCatalog.getString("Pause");
+        this.radarDataSources = this.gettextCatalog.getString("Radar data sources");
         this.screenOn = this.gettextCatalog.getString("Keep screen on");
         this.screenOff = this.gettextCatalog.getString("Allow turning off the screen");
         this.screenDark = this.gettextCatalog.getString("Darken the screen");

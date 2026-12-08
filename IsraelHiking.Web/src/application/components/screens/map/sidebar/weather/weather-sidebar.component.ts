@@ -1,10 +1,12 @@
 import { Component, computed, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { MatIconButton } from "@angular/material/button";
+import { MatButton, MatIconButton } from "@angular/material/button";
+import { MatDialog } from "@angular/material/dialog";
 import { MatAccordion, MatExpansionPanel, MatExpansionPanelHeader } from "@angular/material/expansion";
 import { Store } from "@ngxs/store";
 
 import { BottomSheetHeaderComponent } from "../../../../shared/bottom-sheet-header.component";
+import { RainRadarDialogComponent } from "../../../../dialogs/rain-radar-dialog.component";
 import { ResourcesService } from "../../../../../services/resources.service";
 import { SidebarService } from "../../../../../services/sidebar.service";
 import { WeatherService } from "../../../../../services/weather.service";
@@ -59,7 +61,7 @@ export type WeatherDayDetails = {
 @Component({
     selector: "weather-sidebar",
     templateUrl: "./weather-sidebar.component.html",
-    imports: [MatIconButton, MatAccordion, MatExpansionPanel, MatExpansionPanelHeader, BottomSheetHeaderComponent]
+    imports: [MatButton, MatIconButton, MatAccordion, MatExpansionPanel, MatExpansionPanelHeader, BottomSheetHeaderComponent]
 })
 export class WeatherSidebarComponent {
     public readonly resources = inject(ResourcesService);
@@ -67,10 +69,12 @@ export class WeatherSidebarComponent {
     private readonly sidebarService = inject(SidebarService);
     private readonly weatherService = inject(WeatherService);
     private readonly store = inject(Store);
+    private readonly matDialog = inject(MatDialog);
 
     private readonly language = this.store.selectSignal((state: ApplicationState) => state.configuration.language);
 
     public readonly forecast = toSignal(this.weatherService.forecast$);
+    public readonly rainIconUrl = this.weatherService.getIconUrl("rain");
 
     public readonly days = computed(() => {
         const forecast = this.forecast();
@@ -79,6 +83,10 @@ export class WeatherSidebarComponent {
 
     public close() {
         this.sidebarService.hide();
+    }
+
+    public showRainRadar() {
+        RainRadarDialogComponent.openDialog(this.matDialog);
     }
 
     /** Scrolls the hours of a coming day to its morning, which today does not need as it starts at the current hour */

@@ -35,6 +35,12 @@
         </div>
         }
       </div>
+      @if (first) {
+      <button mat-stroked-button type="button" class="mt-2 w-full" (click)="showRainRadar()">
+        <img [src]="rainIconUrl" alt="" class="size-6" />
+        {{resources.rainRadar}}
+      </button>
+      }
     </mat-expansion-panel>
     }
   </mat-accordion>

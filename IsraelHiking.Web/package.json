@@ -36,7 +36,7 @@
     "@mapbox/polyline": "^1.2.1",
     "@mapbox/vector-tile": "^3.0.0",
     "@maplibre/maplibre-gl-style-spec": "^27.1.0",
-    "@maplibre/ngx-maplibre-gl": "^22.3.1",
+    "@maplibre/ngx-maplibre-gl": "^22.3.3",
     "@ngxs/store": "^22.0.0",
     "@revenuecat/purchases-capacitor": "^15.1.0",
     "@revenuecat/purchases-capacitor-ui": "^15.1.0",
