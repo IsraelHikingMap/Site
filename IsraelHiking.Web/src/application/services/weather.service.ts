@@ -5,7 +5,7 @@ import { Store } from "@ngxs/store";
 import { getPosition } from "suncalc";
 
 import { Urls } from "../urls";
-import type { ApplicationState, WeatherCondition, WeatherForecast, WeatherForecastPeriod, WeatherMaps } from "../models";
+import type { ApplicationState, RadarLatest, WeatherCondition, WeatherForecast, WeatherForecastPeriod, WeatherMaps } from "../models";
 
 /** The conditions drawn with the sun by day and with the moon by night */
 const SKY_CONDITIONS: WeatherCondition[] = ["clear", "partly-cloudy"];
@@ -39,6 +39,11 @@ export class WeatherService {
 
     public getWeatherMaps(): Promise<WeatherMaps> {
         return firstValueFrom(this.httpClient.get<WeatherMaps>(Urls.weatherMaps).pipe(timeout(10000)));
+    }
+
+    public getRadarLatest(latitude: number, longitude: number): Promise<RadarLatest> {
+        const params = { lat: latitude.toFixed(4), lon: longitude.toFixed(4) };
+        return firstValueFrom(this.httpClient.get<RadarLatest>(Urls.radarLatest, { params }).pipe(timeout(10000)));
     }
 
     /** Whether the sun is up when a period starts, the hour it is listed under, at the place the forecast is for */

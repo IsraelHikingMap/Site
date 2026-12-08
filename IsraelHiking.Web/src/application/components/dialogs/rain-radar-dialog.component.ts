@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
 import { Dir } from "@angular/cdk/bidi";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
@@ -6,7 +6,7 @@ import { MatDialog, MatDialogClose } from "@angular/material/dialog";
 import { MatSlider, MatSliderThumb } from "@angular/material/slider";
 import { MapComponent } from "@maplibre/ngx-maplibre-gl";
 import { Store } from "@ngxs/store";
-import { filter, interval } from "rxjs";
+import { filter, interval, Subject, switchMap } from "rxjs";
 import type { Map, StyleSpecification } from "maplibre-gl";
 import type { ExpressionSpecification } from "@maplibre/maplibre-gl-style-spec";
 
@@ -22,7 +22,7 @@ import { ToastService } from "../../services/toast.service";
 import { Urls } from "../../urls";
 import type { ApplicationState, WeatherMaps, WeatherMapsFrame } from "../../models";
 
-/** How far back the radar frames go, enough to see which way the rain is heading */
+/** How far back from the latest radar scan of the area in view the frames go, enough to see which way the rain is heading */
 const RADAR_SECONDS = 30 * 60;
 
 /** How long each frame is shown - the server lists a frame a minute, moving the rain between its radar scans */
@@ -48,7 +48,8 @@ export type RainRadarFrameDetails = {
 
 /**
  * The rain of the last half hour around the map center, played in a loop over the base map and the user's routes, so they can
- * tell whether it is coming their way.
+ * tell whether it is coming their way. The half hour ends at the latest radar scan of the area in view, since each region
+ * scans and publishes at its own pace, and follows the map as it moves.
  */
 @Component({
     selector: "rain-radar-dialog",
@@ -75,7 +76,8 @@ export class RainRadarDialogComponent {
     private readonly mapService = inject(MapService);
     private readonly toastService = inject(ToastService);
     private readonly store = inject(Store);
-    private readonly destroyRef = inject(DestroyRef);
+
+    private readonly mapCenters = new Subject<[number, number]>();
 
     private map: Map;
     private frameShownAt = 0;
@@ -90,7 +92,11 @@ export class RainRadarDialogComponent {
             type: "FeatureCollection",
             features: routes.filter(route => route.state !== "Hidden").flatMap(route => this.selectedRouteService.createFeaturesForRoute(route))
         };
-        this.loadFrames();
+        this.mapCenters.pipe(switchMap(center => this.getFramesAt(center)), filter(frames => frames != null), takeUntilDestroyed())
+            .subscribe(frames => this.replaceFrames(frames));
+        interval(FRAME_MILLISECONDS).pipe(filter(() => this.canAdvance()), takeUntilDestroyed())
+            .subscribe(() => this.displayFrame((this.frameIndex() + 1) % this.frames().length));
+        this.mapCenters.next(this.center);
     }
 
     /** Covers the whole screen, without the rounded corners of a dialog */
@@ -114,6 +120,14 @@ export class RainRadarDialogComponent {
         this.displayFrame(index);
     }
 
+    public mapMoved() {
+        if (this.map == null) {
+            return;
+        }
+        const center = this.map.getCenter();
+        this.mapCenters.next([center.lng, center.lat]);
+    }
+
     public mapLoaded(map: Map) {
         this.map = map;
         this.mapService.setTransformRequest(map);
@@ -121,34 +135,61 @@ export class RainRadarDialogComponent {
         this.addRadarLayers();
     }
 
-    private async loadFrames() {
+    /** The frames of the half hour that ends at the latest radar scan at a point, the newest listed one where no radar reaches */
+    private async getFramesAt([longitude, latitude]: [number, number]): Promise<RainRadarFrameDetails[] | null> {
         try {
-            const weatherMaps = await this.weatherService.getWeatherMaps();
+            const [weatherMaps, latest] = await Promise.all([
+                this.weatherService.getWeatherMaps(),
+                this.weatherService.getRadarLatest(latitude, longitude).catch((): null => null)
+            ]);
             const language = this.store.selectSnapshot((state: ApplicationState) => state.configuration.language).code;
             const past = weatherMaps.radar.past;
-            const since = past[past.length - 1].time - RADAR_SECONDS;
-            const frames = past.filter(frame => frame.time >= since).map(frame => this.getFrameDetails(frame, weatherMaps, language));
-            this.frames.set(frames);
-            this.frameIndex.set(frames.length - 1);
-            this.addRadarLayers();
-            interval(FRAME_MILLISECONDS).pipe(filter(() => this.canAdvance()), takeUntilDestroyed(this.destroyRef))
-                .subscribe(() => this.displayFrame((this.frameIndex() + 1) % this.frames().length));
+            const end = latest?.time ?? past[past.length - 1].time;
+            return past.filter(frame => frame.time >= end - RADAR_SECONDS && frame.time <= end)
+                .map(frame => this.getFrameDetails(frame, weatherMaps, language));
         } catch (ex) {
-            this.toastService.error(ex, this.resources.unexpectedErrorPleaseTryAgainLater);
+            if (this.frames().length === 0) {
+                this.toastService.error(ex, this.resources.unexpectedErrorPleaseTryAgainLater);
+            }
+            return null;
         }
     }
 
+    /** Swaps in the frames of the area in view, keeping the layers of the frames both share, and starts from the newest */
+    private replaceFrames(frames: RainRadarFrameDetails[]) {
+        const current = this.frames();
+        if (frames.length === current.length && frames.every((frame, index) => frame.key === current[index].key)) {
+            return;
+        }
+        const keys = new Set(frames.map(frame => frame.key));
+        for (const frame of current) {
+            if (this.map?.getLayer(frame.key) == null) {
+                continue;
+            }
+            if (keys.has(frame.key)) {
+                this.map.setPaintProperty(frame.key, "color-relief-opacity", 0);
+            } else {
+                this.map.removeLayer(frame.key);
+                this.map.removeSource(frame.key);
+            }
+        }
+        this.frames.set(frames);
+        this.frameIndex.set(frames.length - 1);
+        this.addRadarLayers();
+    }
+
     /**
-     * Adds a layer per frame once both the map and the frames are there. The tiles carry the raw reflectivity, read as a
-     * DEM so the map interpolates the values themselves before coloring them, which keeps the rain smooth at any zoom.
-     * ngx-maplibre's raster-dem source does not take the factors of a custom encoding, so the sources go through the map.
+     * Adds a layer for each frame that has none yet, once both the map and the frames are there. The tiles carry the raw
+     * reflectivity, read as a DEM so the map interpolates the values themselves before coloring them, which keeps the rain
+     * smooth at any zoom. ngx-maplibre's raster-dem source does not take the factors of a custom encoding, so the sources go
+     * through the map.
      */
     private addRadarLayers() {
         const frames = this.frames();
-        if (this.map == null || frames.length === 0 || this.map.getSource(frames[0].key) != null) {
+        if (this.map == null || frames.length === 0) {
             return;
         }
-        for (const frame of frames) {
+        for (const frame of frames.filter(frame => this.map.getSource(frame.key) == null)) {
             this.map.addSource(frame.key, {
                 type: "raster-dem",
                 tiles: frame.tiles,
@@ -198,6 +239,9 @@ export class RainRadarDialogComponent {
      */
     private canAdvance(): boolean {
         const frames = this.frames();
+        if (frames.length === 0) {
+            return false;
+        }
         const next = frames[(this.frameIndex() + 1) % frames.length];
         if (!this.isPlaying() || this.map?.getSource(next.key) == null || !this.map.isSourceLoaded(next.key)) {
             return false;

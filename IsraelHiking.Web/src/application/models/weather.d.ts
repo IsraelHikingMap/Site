@@ -36,12 +36,21 @@ export type WeatherMapsFrame = {
 };
 
 /**
- * The radar frames mapeak's radar server (LibreWXR) lists in RainViewer's weather maps format, a frame a minute, and the
- * host their tiles are served from
+ * The radar frames mapeak's radar server (LibreWXR) lists in RainViewer's weather maps format, a frame a minute up to the
+ * newest data of any region, and the host their tiles are served from
  */
 export type WeatherMaps = {
     host: string;
     radar: {
         past: WeatherMapsFrame[];
     };
+};
+
+/**
+ * The latest radar scan of the region that draws the rain at a point. Each region scans and publishes at its own pace, so
+ * this is where the frames of the area in view end, while the frames listed after it still wait for its next scan.
+ */
+export type RadarLatest = {
+    region: string;
+    time: number;
 };
