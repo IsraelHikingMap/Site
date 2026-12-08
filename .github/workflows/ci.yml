@@ -51,7 +51,7 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-web
-          path: IsraelHiking.Web/e2e/web/results
+          path: IsraelHiking.Web/e2e/results
       - name: Codecov upload
         if: always()
         uses: codecov/codecov-action@v7.1.1
@@ -178,13 +178,13 @@ jobs:
             adb install IsraelHiking.Web/android/app/build/outputs/apk/release/app-release.apk
             adb push IsraelHiking.Web/e2e/mobile/image-with-exif.jpg /sdcard/Pictures/image-with-exif.jpg
             adb shell content call --uri content://media/ --method scan_volume --arg external_primary
-            npm --prefix IsraelHiking.Web/e2e/mobile run android
+            npm --prefix IsraelHiking.Web run e2e:android
       - name: Upload android end to end results
         if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-android
-          path: IsraelHiking.Web/e2e/mobile/results
+          path: IsraelHiking.Web/e2e/results
 
   build-docker: 
     runs-on: ubuntu-latest
@@ -319,10 +319,10 @@ jobs:
         run: |
           set -o pipefail
           UDID=$(IsraelHiking.Web/e2e/start-ios-simulator.sh | tail -n 1)
-          UDID=$UDID npm --prefix IsraelHiking.Web/e2e/mobile run ios
+          UDID=$UDID npm --prefix IsraelHiking.Web run e2e:ios
       - name: Upload ios end to end results
         if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-ios
-          path: IsraelHiking.Web/e2e/mobile/results
+          path: IsraelHiking.Web/e2e/results
