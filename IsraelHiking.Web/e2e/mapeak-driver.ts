@@ -139,7 +139,7 @@ export class MapeakDriver {
                     await this.button("Next").click();
                 }
                 return changed;
-            }, { timeout: 60000, interval: 5000 }).toBe(true);
+            }, { timeout: 180000, interval: 5000 }).toBe(true);
         }
         await this.button("Close").click();
     }

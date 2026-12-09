@@ -181,6 +181,7 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             adb push IsraelHiking.Web/e2e/mobile/image-with-exif.jpg /sdcard/Pictures/image-with-exif.jpg
             adb shell content call --uri content://media/ --method scan_volume --arg external_primary
+            IsraelHiking.Web/e2e/wait-for-play-services.sh
             npm --prefix IsraelHiking.Web run e2e:android || { adb logcat -d > IsraelHiking.Web/e2e/results/logcat.txt; adb logcat -d -b crash > IsraelHiking.Web/e2e/results/crash.txt; exit 1; }
       - name: Upload android end to end results
         if: failure()
