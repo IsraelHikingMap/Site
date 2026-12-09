@@ -14,15 +14,16 @@
     <map-overlay>
       <wind-particles></wind-particles>
       <zoom
-        class="absolute end-3 top-[calc(4.25rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] pointer-events-auto max-md:hidden"></zoom>
+        class="absolute end-3 top-[calc(4.25rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] pointer-events-auto max-md:hidden">
+      </zoom>
     </map-overlay>
   </mgl-map>
   <div
     class="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-row items-center gap-2 px-3 pt-[calc(0.75rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))]">
     <div class="rounded-full bg-surface px-4 py-2 text-base text-on-surface shadow-md">{{resources.rainRadar}}</div>
     <span class="flex-1"></span>
-    <button mat-icon-button type="button" mat-dialog-close class="pointer-events-auto bg-surface! text-on-surface! shadow-md"
-      [attr.aria-label]="resources.close">
+    <button mat-icon-button type="button" mat-dialog-close
+      class="pointer-events-auto bg-surface! text-on-surface! shadow-md" [attr.aria-label]="resources.close">
       <i class="fa icon-close"></i>
     </button>
   </div>
@@ -31,21 +32,25 @@
     <div class="pointer-events-auto flex flex-row flex-wrap items-center gap-1">
       <osm-attribution></osm-attribution>
       <div class="rounded-full bg-surface/40 px-2 text-on-surface/70">
-        <a class="no-underline text-inherit text-xs" [href]="radarDataSourcesUrl" target="_blank">{{resources.radarDataSources}}</a>
+        <a class="no-underline text-inherit text-xs" [href]="radarDataSourcesUrl"
+          target="_blank">{{resources.radarDataSources}}</a>
       </div>
     </div>
     @if (frame()) {
-    <div class="pointer-events-auto flex w-full max-w-xl flex-row items-center gap-1 self-center rounded-full bg-surface pe-4 text-on-surface shadow-md">
-      <button mat-icon-button type="button" (click)="togglePlaying()" [attr.aria-label]="isPlaying() ? resources.pause : resources.play">
+    <div
+      class="pointer-events-auto flex w-full max-w-xl flex-row items-center gap-1 self-center rounded-full bg-surface pe-4 text-on-surface shadow-md">
+      <button mat-icon-button type="button" (click)="togglePlaying()"
+        [attr.aria-label]="isPlaying() ? resources.pause : resources.play">
         <i class="fa" [class.icon-pause]="isPlaying()" [class.icon-play]="!isPlaying()"></i>
       </button>
       <div class="relative flex min-w-0 flex-1">
         <mat-slider class="min-w-0 flex-1" min="0" [max]="frames().length - 1" step="1">
           <input matSliderThumb #thumb [value]="frameIndex()" (input)="selectFrame(thumb.valueAsNumber)" />
         </mat-slider>
-        @if (forecastStart() != null) {
+        @if (forecastStart() !== null) {
         <div class="pointer-events-none absolute inset-y-0 inset-x-[11px]">
-          <div class="absolute top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-on-surface ltr:-translate-x-1/2 rtl:translate-x-1/2"
+          <div
+            class="absolute top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-on-surface ltr:-translate-x-1/2 rtl:translate-x-1/2"
             [style.inset-inline-start.%]="forecastStart()"></div>
         </div>
         }
