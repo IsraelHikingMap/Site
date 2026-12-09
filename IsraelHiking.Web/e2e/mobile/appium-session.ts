@@ -104,22 +104,23 @@ export class AppiumSession {
      * new session, so the session is started again once when the web view does not show up.
      */
     public async switchToWebView() {
-        const webView = await this.findWebView(60000).catch(async () => {
+        await this.trySwitchToWebView(60000).catch(async () => {
             await this.stop();
             await this.start();
-            return this.findWebView(120000);
+            await this.trySwitchToWebView(120000);
         });
-        await this.driver.switchContext(webView);
     }
 
-    private async findWebView(timeout: number) {
-        let webView: string;
+    /**
+     * A web view whose page is busy, such as while the app resizes an image, does not answer the driver for a while and
+     * is not there to switch to even though it was just listed, so the switch is tried again until it works.
+     */
+    private async trySwitchToWebView(timeout: number) {
         await this.driver.waitUntil(async () => {
             const contexts = (await this.driver.getContexts()).map(context => typeof context === "string" ? context : context.id);
-            webView = contexts.filter(context => context.startsWith("WEBVIEW")).pop();
-            return webView != null;
+            const webView = contexts.filter(context => context.startsWith("WEBVIEW")).pop();
+            return webView != null && await this.driver.switchContext(webView).then(() => true, () => false);
         }, { timeout, interval: 1000 });
-        return webView;
     }
 
     /**
