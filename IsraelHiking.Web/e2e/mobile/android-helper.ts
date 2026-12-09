@@ -1,3 +1,5 @@
+import type { ChainablePromiseElement } from "webdriverio";
+
 import type { AppHelper } from "../app-helper";
 import { AppiumSession } from "./appium-session";
 
@@ -34,27 +36,9 @@ export class AndroidHelper implements AppHelper {
     public async launch() {
         await this.session.driver.execute("mobile: clearApp", { appId: "com.mapeak" });
         await this.session.activateApp();
-        await this.tapPermission("While using the app", 120000);
-        await this.tapPermission("Allow");
+        await this.tap(this.byText("While using the app"), 120000);
+        await this.tap(this.byText("Allow"));
         await this.session.switchToWebView();
-    }
-
-    /**
-     * Taps a button of a permission prompt. Another app of an emulator that is still busy after it booted can stop
-     * responding, and the dialog of the system that says so covers the prompt - it is told to wait, as a user would.
-     * The dialog of mapeak itself is left in place, to fail the test.
-     */
-    private async tapPermission(text: string, timeout = 30000) {
-        const button = this.session.driver.$(`android=new UiSelector().text("${text}")`);
-        const otherAppNotResponding = this.session.driver.$("android=new UiSelector().textMatches(\"^(?!Mapeak ).* isn.t responding$\")");
-        const wait = this.session.driver.$("android=new UiSelector().text(\"Wait\")");
-        await this.session.driver.waitUntil(async () => {
-            if (await otherAppNotResponding.isDisplayed()) {
-                await wait.click();
-            }
-            return await button.isDisplayed();
-        }, { timeout, interval: 1000 });
-        await button.click();
     }
 
     /** The link is handed to the app itself, since the e2e build is not signed with the key mapeak.com verifies. */
@@ -70,11 +54,11 @@ export class AndroidHelper implements AppHelper {
             const add = this.session.driver.$("android=new UiSelector().textStartsWith(\"Add\")");
             await this.session.driver.waitUntil(async () => {
                 if (!(await add.isDisplayed())) {
-                    await this.session.tap(photo);
+                    await this.tap(photo);
                 }
                 return await add.waitForDisplayed({ timeout: 5000 }).catch(() => false);
             }, { timeout: 60000 });
-            await this.session.tap(add);
+            await this.tap(add);
         });
     }
 
@@ -84,16 +68,16 @@ export class AndroidHelper implements AppHelper {
      */
     public async takePhoto() {
         await this.session.inNativeContext(async () => {
-            await this.tapPermission("While using the app");
+            await this.tap(this.byText("While using the app"));
             const shutter = this.session.driver.$("id=com.android.camera2:id/shutter_button");
             const done = this.session.driver.$("id=com.android.camera2:id/done_button");
             await this.session.driver.waitUntil(async () => {
                 if (!(await done.isDisplayed())) {
-                    await this.session.tap(shutter);
+                    await this.tap(shutter);
                 }
                 return await done.waitForDisplayed({ timeout: 10000 }).catch(() => false);
             }, { timeout: 90000 });
-            await this.session.tap(done);
+            await this.tap(done);
         });
     }
 
@@ -101,7 +85,7 @@ export class AndroidHelper implements AppHelper {
     public async expectSavedFile(fileName: string, save: () => Promise<void>) {
         await save();
         await this.session.inNativeContext(async () => {
-            await this.session.driver.$(`android=new UiSelector().textContains("${fileName}")`).waitForDisplayed();
+            await this.waitForDisplayed(this.session.driver.$(`android=new UiSelector().textContains("${fileName}")`));
             await this.session.driver.back();
         });
     }
@@ -114,6 +98,7 @@ export class AndroidHelper implements AppHelper {
     public async returnToApp() {
         await this.session.inNativeContext(async () => {
             await this.session.driver.waitUntil(async () => {
+                await this.dismissOtherAppNotResponding();
                 const activity = await this.session.driver.getCurrentActivity();
                 if (activity.endsWith("LoadingActivity")) {
                     await this.session.driver.back();
@@ -121,5 +106,33 @@ export class AndroidHelper implements AppHelper {
                 return activity.endsWith(".MainActivity");
             }, { timeout: 30000, interval: 1000 });
         });
+    }
+
+    private byText(text: string) {
+        return this.session.driver.$(`android=new UiSelector().text("${text}")`);
+    }
+
+    private async tap(element: ChainablePromiseElement, timeout?: number) {
+        await this.waitForDisplayed(element, timeout);
+        await element.click();
+    }
+
+    private async waitForDisplayed(element: ChainablePromiseElement, timeout = 30000) {
+        await this.session.driver.waitUntil(async () => {
+            await this.dismissOtherAppNotResponding();
+            return await element.isDisplayed();
+        }, { timeout, interval: 1000, timeoutMsg: `${element.selector} was not displayed after ${timeout}ms` });
+    }
+
+    /**
+     * Another app of an emulator that is still busy after it booted can stop responding, and the dialog of the system
+     * that says so covers whatever screen is open - it is told to wait, as a user would. The dialog of mapeak itself is
+     * left in place, to fail the test.
+     */
+    private async dismissOtherAppNotResponding() {
+        const otherAppNotResponding = this.session.driver.$("android=new UiSelector().textMatches(\"^(?!Mapeak ).* isn.t responding$\")");
+        if (await otherAppNotResponding.isDisplayed()) {
+            await this.byText("Wait").click();
+        }
     }
 }
