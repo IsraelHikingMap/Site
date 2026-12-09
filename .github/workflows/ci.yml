@@ -176,11 +176,12 @@ jobs:
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: |
             adb install IsraelHiking.Web/android/app/build/outputs/apk/release/app-release.apk
+            adb logcat -G 16M
             # Right after it boots the emulator is too busy for its own apps, whose not responding dialogs would cover the tested one
             adb shell settings put global hide_error_dialogs 1
             adb push IsraelHiking.Web/e2e/mobile/image-with-exif.jpg /sdcard/Pictures/image-with-exif.jpg
             adb shell content call --uri content://media/ --method scan_volume --arg external_primary
-            npm --prefix IsraelHiking.Web run e2e:android
+            npm --prefix IsraelHiking.Web run e2e:android || { adb logcat -d > IsraelHiking.Web/e2e/results/logcat.txt; adb logcat -d -b crash > IsraelHiking.Web/e2e/results/crash.txt; exit 1; }
       - name: Upload android end to end results
         if: failure()
         uses: actions/upload-artifact@v7.0.2
@@ -273,6 +274,12 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
+
+      # The default Xcode of the runner is older than the newest simulator runtime on it, which it can not build WebDriverAgent for
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
 
       - name: Setup node
         uses: actions/setup-node@v7.2.0
