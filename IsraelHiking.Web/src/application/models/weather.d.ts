@@ -37,12 +37,13 @@ export type RadarFrame = {
 
 /**
  * The radar frames mapeak's radar server (LibreWXR) lists in RainViewer's weather maps format, a frame a minute up to the
- * newest data of any region, and the host their tiles are served from
+ * newest data of any region and then its forecast, and the host their tiles are served from
  */
 export type RadarFrames = {
     host: string;
     radar: {
         past: RadarFrame[];
+        nowcast: RadarFrame[];
     };
 };
 
@@ -54,4 +55,23 @@ export type RadarFrames = {
 export type LatestRadarScan = {
     region: string;
     time: number;
+};
+
+/**
+ * The 10 m wind of the current hour, as the radar server (LibreWXR) publishes it from ECMWF's forecast: a PNG at `path`
+ * with `width` x `height` points every `resolution` degrees from `west` and `north`, holding the eastward wind (u) in its
+ * red channel and the northward wind (v) in its green one, both mapped from `min`..`max` m/s to 0..255.
+ */
+export type WindData = {
+    time: number;
+    run: number;
+    width: number;
+    height: number;
+    west: number;
+    north: number;
+    resolution: number;
+    min: number;
+    max: number;
+    host: string;
+    path: string;
 };

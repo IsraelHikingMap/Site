@@ -58,7 +58,7 @@
       - 8002:8002
     restart: always
   gpsbabel:
-    image: israelhikingmap/gpsbabelwebapi
+    image: ghcr.io/israelhikingmap/gpsbabelwebapi
     container_name: gpsbabel
     ports:
       - 11987:80

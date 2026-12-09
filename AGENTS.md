@@ -81,6 +81,9 @@ function declaration is hoisted, so the helpers can sit below the tests that rea
 pushing the first `it` down the file, and it carries its own name into a stack trace. This is about
 the helpers of the test file - the callbacks handed to `describe` and `it` stay arrow functions.
 
+Do not add a spec for a component. The unit tests cover services and the logic they hold, while a component
+is checked by running the app, where its template, its map and its layout are the real ones.
+
 ## UI
 
 Build the UI with the tailwind utility classes that are already set up in `src/scss/import-tailwind.css`,
