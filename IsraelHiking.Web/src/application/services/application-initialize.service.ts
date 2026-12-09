@@ -1,7 +1,9 @@
 import { ErrorHandler, inject, Service } from "@angular/core";
+import { Meta } from "@angular/platform-browser";
 import { MatDialog } from "@angular/material/dialog";
 import { Store } from "@ngxs/store";
 
+import { Urls } from "../urls";
 import { UseAppDialogComponent } from "../components/dialogs/use-app-dialog.component";
 import { FacebookWarningDialogComponent } from "../components/dialogs/facebook-warning-dialog.component";
 import { IntroDialogComponent } from "../components/dialogs/intro-dialog.component";
@@ -36,6 +38,7 @@ import type { ApplicationState } from "../models";
 export class ApplicationInitializeService {
 
     private readonly dialog = inject(MatDialog);
+    private readonly meta = inject(Meta);
     private readonly errorHandler = inject(ErrorHandler);
     private readonly resources = inject(ResourcesService);
     private readonly loggingService = inject(LoggingService);
@@ -64,9 +67,9 @@ export class ApplicationInitializeService {
     private readonly store = inject(Store);
 
     /**
-     * Opens whichever dialog the user is due, at most one of them.
+     * Opens the dialogs the user is due, one after the other.
      * The use app and privacy dialogs are both anchored to the bottom of the screen without a
-     * backdrop, so opening two of them would leave one covering the other.
+     * backdrop, so opening them together would leave one covering the other.
      */
     private openStartupDialog() {
         if (typeof window === "undefined" || this.runningContextService.isIFrame) {
@@ -80,13 +83,32 @@ export class ApplicationInitializeService {
             return;
         }
         if (isShowOnboarding) {
-            PrivacyDialogComponent.openDialog(this.dialog, this.runningContextService, this.resources);
-        } else if (this.runningContextService.isMobile) {
-            if (this.runningContextService.isFacebook) {
-                FacebookWarningDialogComponent.openDialog(this.dialog);
-            } else {
-                UseAppDialogComponent.openDialog(this.dialog);
-            }
+            PrivacyDialogComponent.openDialog(this.dialog, this.runningContextService, this.resources)
+                .afterClosed().subscribe(() => this.openUseAppDialog());
+        } else {
+            this.openUseAppDialog();
+        }
+    }
+
+    /**
+     * Points Safari's app banner, declared in index.html, at the page that was opened, so that its "Open" button opens
+     * the app on that page and not on its home screen.
+     */
+    private setAppBannerArgument() {
+        if (typeof window === "undefined" || this.runningContextService.isCapacitor) {
+            return;
+        }
+        this.meta.updateTag({ name: "apple-itunes-app", content: `app-id=${Urls.IOS_APP_ID}, app-argument=${window.location.href}` });
+    }
+
+    private openUseAppDialog() {
+        if (!this.runningContextService.isMobile) {
+            return;
+        }
+        if (this.runningContextService.isFacebook) {
+            FacebookWarningDialogComponent.openDialog(this.dialog);
+        } else {
+            UseAppDialogComponent.openDialog(this.dialog);
         }
     }
 
@@ -105,6 +127,7 @@ export class ApplicationInitializeService {
     }
 
     public async initialize() {
+        this.setAppBannerArgument();
         try {
             const timeToBootstrap = Math.round(performance.now());
             await this.loggingService.initialize();

@@ -1,8 +1,0 @@
-url: http://localhost:4173/map/13.00/31.7734/35.2106
----
-- runFlow: ../common/open-site.yaml
-- runFlow:
-    file: ../../common/open-route-link.yaml
-    env:
-      LINK: "http://localhost:4173/route?points=31.7683,35.2137;31.7780,35.2354&name=Linked-route"
-      ROUTE_NAME: "Linked-route"

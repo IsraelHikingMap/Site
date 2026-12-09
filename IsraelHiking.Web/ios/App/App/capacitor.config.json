@@ -6,9 +6,12 @@
 		"errorPath": "/"
 	},
 	"ios": {
-		"preferredContentMode": "mobile"
+		"preferredContentMode": "mobile",
+		"webContentsDebuggingEnabled": false
 	},
-	"android": {},
+	"android": {
+		"webContentsDebuggingEnabled": false
+	},
 	"plugins": {
 		"CapacitorShareTarget": {
 			"appGroupId": "group.com.mapeak"

@@ -21,6 +21,7 @@ export class Urls {
     public static readonly weather = Urls.apiBase + "weather";
     public static readonly radarFrames = Urls.baseAddress + "/radar/public/weather-maps.json";
     public static readonly latestRadarScan = Urls.baseAddress + "/radar/v2/radar/latest";
+    public static readonly wind = Urls.baseAddress + "/radar/v2/wind.json";
     /** The radar server's list of the services its data comes from, with the credit each of them requires */
     public static readonly radarDataSources = "https://github.com/Mapeak-com/LibreWXR/tree/mapeak#data-sources";
     public static readonly search = Urls.apiBase + "search/";
@@ -85,7 +86,8 @@ export class Urls {
     public static readonly SATELLITE_STYLE_ADDRESS = "https://mapeak.com/styles/mapeak-satellite.json";
 
     public static readonly ANDROID_APP_URL = "https://play.google.com/store/apps/details?id=com.mapeak";
-    public static readonly IOS_APP_URL = "https://apps.apple.com/us/app/mapeak/id6751947875";
+    public static readonly IOS_APP_ID = "6751947875";
+    public static readonly IOS_APP_URL = `https://apps.apple.com/us/app/mapeak/id${Urls.IOS_APP_ID}`;
 
     /**
      * Tells whether an address belongs to our own API, as opposed to a third party service that is only

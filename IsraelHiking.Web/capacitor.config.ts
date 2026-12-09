@@ -8,9 +8,12 @@ const config: CapacitorConfig = {
     errorPath: "/"
   },
   ios: {
-    preferredContentMode: "mobile"
+    preferredContentMode: "mobile",
+    webContentsDebuggingEnabled: process.env.MAPEAK_E2E === "true"
   },
-  android: {},
+  android: {
+    webContentsDebuggingEnabled: process.env.MAPEAK_E2E === "true"
+  },
   plugins: {
     CapacitorShareTarget: {
       appGroupId: "group.com.mapeak"

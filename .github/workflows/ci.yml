@@ -11,10 +11,6 @@ on:
   pull_request:
   workflow_dispatch:
 
-env:
-  # Read by the installer of maestro
-  MAESTRO_VERSION: 2.12.1
-
 jobs:
   backend-and-frontend-tests:
     runs-on: ubuntu-latest
@@ -45,28 +41,17 @@ jobs:
         run: |
           cd IsraelHiking.Web
           npx ng lint
-      - name: Setup Java
-        uses: actions/setup-java@v6.3.0
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-      - name: Install Maestro
-        run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
       - name: Run web end to end tests
         run: |
           cd IsraelHiking.Web
           npm run build:web-e2e
           npm run e2e:web
-        env:
-          MAESTRO_CLI_NO_ANALYTICS: 1
       - name: Upload web end to end results
         if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-web
-          path: ~/.maestro/tests
+          path: IsraelHiking.Web/e2e/results
       - name: Codecov upload
         if: always()
         uses: codecov/codecov-action@v7.1.1
@@ -132,8 +117,10 @@ jobs:
           name: Mapeak_signed_${{ needs.version.outputs.version_string }}.apk
           path: IsraelHiking.Web/android/app/build/outputs/apk/release/app-release.apk
 
-  build-android-e2e:
+  android-end-to-end-tests:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_SERIAL: emulator-5554
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
@@ -165,44 +152,21 @@ jobs:
           cd IsraelHiking.Web
           npm ci
           npm run build:mobile-e2e
-          npx cap sync android
+          MAPEAK_E2E=true npx cap sync android
       - name: Build Android for end to end tests
         run: |
           cd IsraelHiking.Web/android
           bundle exec fastlane build_e2e
-      - name: Upload the app for end to end tests
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: android-e2e-apk
-          path: IsraelHiking.Web/android/app/build/outputs/apk/release/app-release.apk
-
-  # The app is built in a job of its own: when the build ran on the same runner, the emulator died right after the app started
-  android-end-to-end-tests:
-    needs: build-android-e2e
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7.0.1
-      - name: Download the app for end to end tests
-        uses: actions/download-artifact@v8.0.2
-        with:
-          name: android-e2e-apk
-          path: apk
-      - name: Install Maestro
-        run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
+      - name: Install the end to end tests
+        run: npm ci --prefix IsraelHiking.Web/e2e/mobile
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      # The emulator of the runner sometimes fails to download, crashes or gets stuck, so the tests get a second chance on a new one
       - name: Run Android end to end tests
-        id: android-e2e
-        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2.38.0
-        with: &android-e2e
+        with:
           api-level: 33
           target: google_apis
           arch: x86_64
@@ -211,28 +175,18 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: |
-            adb install apk/app-release.apk
-            # The e2e build is not signed with the key mapeak.com verifies, so its links are handed to the app the way a user would choose it
-            adb shell pm set-app-links-user-selection --user 0 --package com.mapeak true mapeak.com
-            IsraelHiking.Web/e2e/settle-android-emulator.sh
-            maestro test IsraelHiking.Web/e2e/mobile/flows/android.yaml
-        env:
-          MAESTRO_CLI_NO_ANALYTICS: 1
-      - name: Run Android end to end tests again
-        if: steps.android-e2e.outcome == 'failure'
-        uses: reactivecircus/android-emulator-runner@v2.38.0
-        with: *android-e2e
-        env:
-          MAESTRO_CLI_NO_ANALYTICS: 1
-      # The emulator catches its own crashes and writes them here instead of leaving a trace in the kernel log
+            adb install IsraelHiking.Web/android/app/build/outputs/apk/release/app-release.apk
+            adb logcat -G 16M
+            adb push IsraelHiking.Web/e2e/mobile/image-with-exif.jpg /sdcard/Pictures/image-with-exif.jpg
+            adb shell content call --uri content://media/ --method scan_volume --arg external_primary
+            IsraelHiking.Web/e2e/wait-for-play-services.sh
+            npm --prefix IsraelHiking.Web run e2e:android || { adb logcat -d > IsraelHiking.Web/e2e/results/logcat.txt; adb logcat -d -b crash > IsraelHiking.Web/e2e/results/crash.txt; exit 1; }
       - name: Upload android end to end results
-        if: failure() || steps.android-e2e.outcome == 'failure'
+        if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-android
-          path: |
-            ~/.maestro/tests
-            /tmp/android-runner/emu-crash-*
+          path: IsraelHiking.Web/e2e/results
 
   build-docker: 
     runs-on: ubuntu-latest
@@ -320,6 +274,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
 
+      # The default Xcode of the runner is older than the newest simulator runtime on it, which it can not build WebDriverAgent for
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
       - name: Setup node
         uses: actions/setup-node@v7.2.0
         with:
@@ -337,7 +297,7 @@ jobs:
           cd IsraelHiking.Web
           npm ci
           npm run build:mobile-e2e
-          npx cap sync ios
+          MAPEAK_E2E=true npx cap sync ios
 
       - name: Restore Swift package cache
         uses: actions/cache/restore@v6
@@ -360,28 +320,27 @@ jobs:
         env:
           FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 180
           FASTLANE_XCODEBUILD_SETTINGS_RETRIES: 5
-      - name: Setup Java
-        uses: actions/setup-java@v6.3.0
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-      - name: Install Maestro
+      - name: Install the end to end tests
+        run: npm ci --prefix IsraelHiking.Web/e2e/mobile
+      - name: Start the iOS simulator
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
+          set -o pipefail
+          UDID=$(IsraelHiking.Web/e2e/start-ios-simulator.sh | tail -n 1)
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      # The same build Appium starts the tests of WebDriverAgent with, which it then finds built instead of taking up the time of the first test
+      - name: Build WebDriverAgent
+        working-directory: IsraelHiking.Web/e2e/mobile
+        run: |
+          xcodebuild build-for-testing -project "$(find node_modules -name WebDriverAgent.xcodeproj | head -n 1)" \
+            -scheme WebDriverAgentRunner -destination "id=$UDID" \
+            IPHONEOS_DEPLOYMENT_TARGET=$(xcrun --sdk iphonesimulator --show-sdk-version) \
+            GCC_TREAT_WARNINGS_AS_ERRORS=0 COMPILER_INDEX_STORE_ENABLE=NO APPIUM_XCODEBUILD_WDA_MARKER=1 -quiet
       - name: Run iOS end to end tests
-        timeout-minutes: 60
-        run: |
-          # The simulator of the runner sometimes gets stuck, so the tests get a second chance on a new one
-          run_tests() {
-            IsraelHiking.Web/e2e/start-ios-simulator.sh && maestro test IsraelHiking.Web/e2e/mobile/flows/ios.yaml
-          }
-          run_tests || run_tests
-        env:
-          MAESTRO_CLI_NO_ANALYTICS: 1
+        timeout-minutes: 30
+        run: npm --prefix IsraelHiking.Web run e2e:ios
       - name: Upload ios end to end results
         if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-ios
-          path: ~/.maestro/tests
+          path: IsraelHiking.Web/e2e/results
