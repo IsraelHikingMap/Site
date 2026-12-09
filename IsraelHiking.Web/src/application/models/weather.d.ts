@@ -55,3 +55,22 @@ export type LatestRadarScan = {
     region: string;
     time: number;
 };
+
+/**
+ * The 10 m wind of the current hour, as the radar server (LibreWXR) publishes it from ECMWF's forecast: a PNG at `path`
+ * with `width` x `height` points every `resolution` degrees from `west` and `north`, holding the eastward wind (u) in its
+ * red channel and the northward wind (v) in its green one, both mapped from `min`..`max` m/s to 0..255.
+ */
+export type WindData = {
+    time: number;
+    run: number;
+    width: number;
+    height: number;
+    west: number;
+    north: number;
+    resolution: number;
+    min: number;
+    max: number;
+    host: string;
+    path: string;
+};

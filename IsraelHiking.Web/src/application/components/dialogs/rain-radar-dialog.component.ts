@@ -16,6 +16,7 @@ import { ZoomComponent } from "../shared/zoom.component";
 import { OsmAttributionComponent } from "../shared/osm-attribution.component";
 import { RoutesPathComponent } from "../shared/map/routes-path.component";
 import { LocationMarkerComponent } from "../shared/map/location-marker.component";
+import { WindParticlesComponent } from "../shared/map/wind-particles.component";
 import { ResourcesService } from "../../services/resources.service";
 import { DefaultStyleService } from "../../services/default-style.service";
 import { SelectedRouteService } from "../../services/selected-route.service";
@@ -67,15 +68,16 @@ export type RainRadarFrameDetails = {
 };
 
 /**
- * The rain of the last half hour around the map center, played in a loop over the base map and the user's routes, so they can
- * tell whether it is coming their way. The half hour ends at the latest radar scan of the area in view, since each region
- * scans and publishes at its own pace, and follows the map as it moves.
+ * The rain of the last half hour around the map center, played in a loop over the base map and the user's routes, with the
+ * wind of the current hour moving over it, so they can tell whether it is coming their way. The half hour ends at the
+ * latest radar scan of the area in view, since each region scans and publishes at its own pace, and follows the map as
+ * it moves.
  */
 @Component({
     selector: "rain-radar-dialog",
     templateUrl: "./rain-radar-dialog.component.html",
     host: { class: "block h-full" },
-    imports: [Dir, MatDialogClose, MatIconButton, MatSlider, MatSliderThumb, MapComponent, LayersComponent, RoutesPathComponent, LocationMarkerComponent, MapOverlayComponent, ZoomComponent, OsmAttributionComponent, RasterDemSourceComponent, LayerComponent]
+    imports: [Dir, MatDialogClose, MatIconButton, MatSlider, MatSliderThumb, MapComponent, LayersComponent, RoutesPathComponent, LocationMarkerComponent, WindParticlesComponent, MapOverlayComponent, ZoomComponent, OsmAttributionComponent, RasterDemSourceComponent, LayerComponent]
 })
 export class RainRadarDialogComponent {
     public readonly resources = inject(ResourcesService);

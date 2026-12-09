@@ -21,6 +21,7 @@ export class Urls {
     public static readonly weather = Urls.apiBase + "weather";
     public static readonly radarFrames = Urls.baseAddress + "/radar/public/weather-maps.json";
     public static readonly latestRadarScan = Urls.baseAddress + "/radar/v2/radar/latest";
+    public static readonly wind = Urls.baseAddress + "/radar/v2/wind.json";
     /** The radar server's list of the services its data comes from, with the credit each of them requires */
     public static readonly radarDataSources = "https://github.com/Mapeak-com/LibreWXR/tree/mapeak#data-sources";
     public static readonly search = Urls.apiBase + "search/";
