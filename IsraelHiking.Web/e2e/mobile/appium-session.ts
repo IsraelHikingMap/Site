@@ -99,16 +99,27 @@ export class AppiumSession {
 
     /**
      * Switches to the web view of the app, waiting for it to be there. A web view of an app that was started again is
-     * a new one, and on iOS it is named after the new process, so the last one listed is taken.
+     * a new one, and on iOS it is named after the new process, so the last one listed is taken. The connection of the
+     * driver to the Web Inspector of a simulator can stop reporting apps for minutes, and it is only made again with a
+     * new session, so the session is started again once when the web view does not show up.
      */
     public async switchToWebView() {
+        const webView = await this.findWebView(60000).catch(async () => {
+            await this.stop();
+            await this.start();
+            return this.findWebView(120000);
+        });
+        await this.driver.switchContext(webView);
+    }
+
+    private async findWebView(timeout: number) {
         let webView: string;
         await this.driver.waitUntil(async () => {
             const contexts = (await this.driver.getContexts()).map(context => typeof context === "string" ? context : context.id);
             webView = contexts.filter(context => context.startsWith("WEBVIEW")).pop();
             return webView != null;
-        }, { timeout: 120000, interval: 1000 });
-        await this.driver.switchContext(webView);
+        }, { timeout, interval: 1000 });
+        return webView;
     }
 
     /**
