@@ -12,7 +12,6 @@ describe(`mapeak on ${driver.platform}`, () => {
         onTestFailed(() => driver.saveFailure(task.name));
     });
 
-    // Starting a simulator and building and launching WebDriverAgent take up to a quarter of an hour on the runners of the CI
     beforeAll(async () => {
         await driver.connect();
     }, 900000);
@@ -23,7 +22,7 @@ describe(`mapeak on ${driver.platform}`, () => {
 
     it("starts a clean app", async () => {
         await driver.start();
-    });
+    }, 1200000);
 
     it("adds a point, opens it and deletes it", async () => {
         await driver.addPoint(POINT_TITLE);

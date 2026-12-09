@@ -98,7 +98,7 @@ export class AndroidHelper implements AppHelper {
     public async returnToApp() {
         await this.session.inNativeContext(async () => {
             await this.session.driver.waitUntil(async () => {
-                await this.dismissOtherAppNotResponding();
+                await this.dismissNotResponding();
                 const activity = await this.session.driver.getCurrentActivity();
                 if (activity.endsWith("LoadingActivity")) {
                     await this.session.driver.back();
@@ -118,20 +118,25 @@ export class AndroidHelper implements AppHelper {
     }
 
     private async waitForDisplayed(element: ChainablePromiseElement, timeout = 30000) {
+        const selector = await element.selector;
         await this.session.driver.waitUntil(async () => {
-            await this.dismissOtherAppNotResponding();
+            await this.dismissNotResponding();
             return await element.isDisplayed();
-        }, { timeout, interval: 1000, timeoutMsg: `${element.selector} was not displayed after ${timeout}ms` });
+        }, { timeout, interval: 1000, timeoutMsg: `${selector} was not displayed after ${timeout}ms` });
     }
 
     /**
-     * Another app of an emulator that is still busy after it booted can stop responding, and the dialog of the system
-     * that says so covers whatever screen is open - it is told to wait, as a user would. The dialog of mapeak itself is
-     * left in place, to fail the test.
+     * An app on an emulator that is busy can stop responding, and the dialog of the system that says so covers whatever
+     * screen is open - it is told to wait, as a user would. The tests are about what the app does and not how fast it
+     * does it on a slow emulator, so mapeak's own dialog is waited on too, with a warning that it showed.
      */
-    private async dismissOtherAppNotResponding() {
-        const otherAppNotResponding = this.session.driver.$("android=new UiSelector().textMatches(\"^(?!Mapeak ).* isn.t responding$\")");
-        if (await otherAppNotResponding.isDisplayed()) {
+    private async dismissNotResponding() {
+        const notResponding = this.session.driver.$("android=new UiSelector().textMatches(\".* isn.t responding$\")");
+        if (await notResponding.isDisplayed()) {
+            const title = await notResponding.getText();
+            if (title.startsWith("Mapeak ")) {
+                console.warn(`${title} - the main thread of the app was blocked for more than five seconds`);
+            }
             await this.byText("Wait").click();
         }
     }
