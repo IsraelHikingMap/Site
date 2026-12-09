@@ -323,12 +323,22 @@ jobs:
           FASTLANE_XCODEBUILD_SETTINGS_RETRIES: 5
       - name: Install the end to end tests
         run: npm ci --prefix IsraelHiking.Web/e2e/mobile
-      - name: Run iOS end to end tests
-        timeout-minutes: 30
+      - name: Start the iOS simulator
         run: |
           set -o pipefail
           UDID=$(IsraelHiking.Web/e2e/start-ios-simulator.sh | tail -n 1)
-          UDID=$UDID npm --prefix IsraelHiking.Web run e2e:ios
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      # The same build Appium starts the tests of WebDriverAgent with, which it then finds built instead of taking up the time of the first test
+      - name: Build WebDriverAgent
+        working-directory: IsraelHiking.Web/e2e/mobile
+        run: |
+          xcodebuild build-for-testing -project "$(find node_modules -name WebDriverAgent.xcodeproj | head -n 1)" \
+            -scheme WebDriverAgentRunner -destination "id=$UDID" \
+            IPHONEOS_DEPLOYMENT_TARGET=$(xcrun --sdk iphonesimulator --show-sdk-version) \
+            GCC_TREAT_WARNINGS_AS_ERRORS=0 COMPILER_INDEX_STORE_ENABLE=NO APPIUM_XCODEBUILD_WDA_MARKER=1 -quiet
+      - name: Run iOS end to end tests
+        timeout-minutes: 30
+        run: npm --prefix IsraelHiking.Web run e2e:ios
       - name: Upload ios end to end results
         if: failure()
         uses: actions/upload-artifact@v7.0.2
