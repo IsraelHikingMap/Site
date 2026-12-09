@@ -177,8 +177,6 @@ jobs:
           script: |
             adb install IsraelHiking.Web/android/app/build/outputs/apk/release/app-release.apk
             adb logcat -G 16M
-            # Right after it boots the emulator is too busy for its own apps, whose not responding dialogs would cover the tested one
-            adb shell settings put global hide_error_dialogs 1
             adb push IsraelHiking.Web/e2e/mobile/image-with-exif.jpg /sdcard/Pictures/image-with-exif.jpg
             adb shell content call --uri content://media/ --method scan_volume --arg external_primary
             IsraelHiking.Web/e2e/wait-for-play-services.sh
