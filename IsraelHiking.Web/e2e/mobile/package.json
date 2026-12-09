@@ -1,0 +1,12 @@
+{
+  "name": "mapeak-mobile-e2e",
+  "private": true,
+  "description": "The Appium side of the end to end tests of the apps, see e2e/mobile/appium-helper.ts",
+  "type": "module",
+  "devDependencies": {
+    "appium": "4.0.2",
+    "appium-uiautomator2-driver": "10.7.0",
+    "appium-xcuitest-driver": "13.8.6",
+    "webdriverio": "10.2.0"
+  }
+}
