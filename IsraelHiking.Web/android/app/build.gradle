@@ -25,6 +25,7 @@ android {
     buildTypes {
         release {
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             ndk {
                 debugSymbolLevel = "SYMBOL_TABLE"
@@ -60,6 +61,8 @@ dependencies {
     implementation "io.github.rallista:valhalla-models-config:$valhallaModelsVersion"
     implementation "com.squareup.moshi:moshi-kotlin:$moshiVersion"
     implementation "org.apache.commons:commons-compress:$commonsCompressVersion"
+    implementation "androidx.credentials:credentials:$androidxCredentialsVersion"
+    implementation "androidx.credentials:credentials-play-services-auth:$androidxCredentialsVersion"
 }
 
 apply from: 'capacitor.build.gradle'

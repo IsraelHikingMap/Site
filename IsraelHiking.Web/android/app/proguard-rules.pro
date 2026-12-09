@@ -3,3 +3,7 @@
 # names are renamed rather than kept, so they carry nothing but the line number.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# R8 merges this helper into one class with WorkManager's, which a BOOT_COMPLETED receiver reaches,
+# and play console then reports the dataSync foreground service it starts as started on boot.
+-keep class androidx.core.app.ServiceCompat$Api34Impl { *; }

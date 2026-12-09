@@ -29,6 +29,7 @@ import { HashService } from "./hash.service";
 import { AnalyticsService } from "./analytics.service";
 import { SelectedRouteService } from "./selected-route.service";
 import { CarService } from "./car.service";
+import { AuthorizationService } from "./authorization.service";
 import type { ApplicationState } from "../models";
 
 @Service()
@@ -59,6 +60,7 @@ export class ApplicationInitializeService {
     private readonly analyticsService = inject(AnalyticsService);
     private readonly selectedRouteService = inject(SelectedRouteService);
     private readonly carService = inject(CarService);
+    private readonly authorizationService = inject(AuthorizationService);
     private readonly store = inject(Store);
 
     /**
@@ -121,6 +123,7 @@ export class ApplicationInitializeService {
             this.hashService.initialize();
             this.dragAndDropService.initialize();
             this.carService.initialize();
+            this.authorizationService.initialize();
             this.openStartupDialog();
             this.selectedRouteService.initialize();
             this.poiService.initialize(); // do not wait for it to complete
