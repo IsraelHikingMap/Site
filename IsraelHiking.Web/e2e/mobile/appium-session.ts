@@ -113,13 +113,15 @@ export class AppiumSession {
 
     /**
      * Saves what the device showed when a test failed: the screenshot of the native context, since the one of a web
-     * view leaves out a screen of the system that covers it, and the page of both contexts.
+     * view leaves out a screen of the system that covers it, the page of both contexts, and the log of the device,
+     * which tells why an app that crashed is gone.
      */
     public async saveFailure(name: string) {
         if (!this.driver) {
             return;
         }
         mkdirSync(RESULTS_DIR, { recursive: true });
+        await this.saveDeviceLog(name);
         const webView = await this.driver.getContext();
         await this.driver.switchContext("NATIVE_APP");
         await this.driver.saveScreenshot(join(RESULTS_DIR, `${name}.png`));
@@ -127,6 +129,15 @@ export class AppiumSession {
         if (typeof webView === "string" && webView.startsWith("WEBVIEW")) {
             await this.driver.switchContext(webView);
             writeFileSync(join(RESULTS_DIR, `${name}.web.html`), await this.driver.getPageSource());
+        }
+    }
+
+    private async saveDeviceLog(name: string) {
+        const types = await this.driver.getLogTypes();
+        for (const type of types.filter(logType => logType === "logcat" || logType === "syslog")) {
+            const entries = await this.driver.getLogs(type) as { timestamp: number, message: string }[];
+            writeFileSync(join(RESULTS_DIR, `${name}.${type}.txt`),
+                entries.map(entry => `${new Date(entry.timestamp).toISOString()} ${entry.message}`).join("\n"));
         }
     }
 }
