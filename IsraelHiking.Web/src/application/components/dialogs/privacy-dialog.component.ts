@@ -58,7 +58,7 @@ export class PrivacyDialogComponent {
                 options.position.left = PrivacyDialogComponent.DESKTOP_MARGIN;
             }
         }
-        dialog.open(PrivacyDialogComponent, options);
+        return dialog.open(PrivacyDialogComponent, options);
     }
 
     public close() {

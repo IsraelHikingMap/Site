@@ -5,7 +5,7 @@
     </div>
     <div mat-dialog-actions>
         <div class="flex flex-row w-full">
-            <a mat-flat-button [href]="appAddress" class="w-full" mat-dialog-close analyticsOn="click"
+            <a mat-flat-button [href]="appAddress()" class="w-full" mat-dialog-close analyticsOn="click"
                 analyticsCategory="Application" analyticsLabel="Got to application store"><i
                     class="fa fa-lg icon-mobile"></i> {{resources.startDownload}}</a>
         </div>
