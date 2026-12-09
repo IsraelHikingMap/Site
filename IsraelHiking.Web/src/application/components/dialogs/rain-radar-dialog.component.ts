@@ -182,7 +182,8 @@ export class RainRadarDialogComponent {
 
     /**
      * Swaps in the frames of the area in view, the layers of the frames both share staying on the map. The frame on screen
-     * stays when it is one of them, so the rain does not blink while the tiles of another frame load.
+     * stays when it is one of them, so the rain does not blink while the tiles of another frame load. Otherwise the loop starts
+     * from the oldest frame, which is the first one the map requests tiles for, so it plays as soon as they arrive.
      */
     private replaceFrames(frames: RainRadarFrameDetails[]) {
         const current = this.frames();
@@ -191,7 +192,7 @@ export class RainRadarDialogComponent {
         }
         const shownIndex = frames.findIndex(frame => frame.key === this.frame()?.key);
         this.frames.set(frames);
-        this.displayFrame(shownIndex >= 0 ? shownIndex : frames.length - 1);
+        this.displayFrame(shownIndex >= 0 ? shownIndex : 0);
     }
 
     private displayFrame(index: number) {
