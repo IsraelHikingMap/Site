@@ -32,8 +32,8 @@ const TIMELINE_SECONDS = 30 * 60;
 /** How long each frame is shown - the server lists a frame a minute, moving the rain between its radar scans */
 const FRAME_MILLISECONDS = 200;
 
-/** How long the newest frame stays before the loop starts over, so the rain of now can be read */
-const HOLD_LAST_MILLISECONDS = 1500;
+/** How long the latest scan of the area stays before its forecast plays, so the last rain the radar saw can be read */
+const HOLD_LATEST_MILLISECONDS = 1500;
 
 /** The zoom the radar values are read at, above it the map interpolates the values so the rain stays smooth, not blocky */
 const RADAR_DATA_MAX_ZOOM = 8;
@@ -65,13 +65,14 @@ export type RainRadarFrameDetails = {
     key: string;
     time: string;
     tiles: string[];
+    isForecast: boolean;
 };
 
 /**
- * The rain of the last half hour around the map center, played in a loop over the base map and the user's routes, with the
- * wind of the current hour moving over it, so they can tell whether it is coming their way. The half hour ends at the
- * latest radar scan of the area in view, since each region scans and publishes at its own pace, and follows the map as
- * it moves.
+ * The rain of the last half hour around the map center and the server's forecast of the next minutes, played in a loop over
+ * the base map and the user's routes, with the wind of the current hour moving over it, so they can tell whether it is
+ * coming their way. The half hour ends at the latest radar scan of the area in view, since each region scans and publishes
+ * at its own pace, where the forecast takes over, and follows the map as it moves.
  */
 @Component({
     selector: "rain-radar-dialog",
@@ -95,6 +96,13 @@ export class RainRadarDialogComponent {
     public readonly frameIndex = signal(0);
     public readonly isPlaying = signal(true);
     public readonly frame = computed(() => this.frames()[this.frameIndex()]);
+    public readonly latestScanIndex = computed(() => this.frames().filter(frame => !frame.isForecast).length - 1);
+    /** Where on the timeline the forecast starts, in percent, marked so it is not taken for what the radar saw */
+    public readonly forecastStart = computed(() => {
+        const frames = this.frames();
+        const latest = this.latestScanIndex();
+        return latest < 0 || latest === frames.length - 1 ? null : latest / (frames.length - 1) * 100;
+    });
 
     private readonly defaultStyleService = inject(DefaultStyleService);
     private readonly selectedRouteService = inject(SelectedRouteService);
@@ -162,7 +170,11 @@ export class RainRadarDialogComponent {
         this.mapService.addArrowToMap(map);
     }
 
-    /** The frames of the half hour that ends at the latest radar scan at a point, the newest listed one where no radar reaches */
+    /**
+     * The frames of the half hour that ends at the latest radar scan at a point - the newest listed one where no radar
+     * reaches - followed by its forecast. A listed moment past the area's latest scan is forecast even when it is listed as
+     * past, since the server forecasts each region from its own latest scan.
+     */
     private async getFramesAt([longitude, latitude]: [number, number]): Promise<RainRadarFrameDetails[] | null> {
         try {
             const [radarFrames, latest] = await Promise.all([
@@ -172,8 +184,8 @@ export class RainRadarDialogComponent {
             const language = this.store.selectSnapshot((state: ApplicationState) => state.configuration.language).code;
             const past = radarFrames.radar.past;
             const end = latest?.time ?? past[past.length - 1].time;
-            return past.filter(frame => frame.time >= end - TIMELINE_SECONDS && frame.time <= end)
-                .map(frame => this.getFrameDetails(frame, radarFrames, language));
+            return [...past, ...radarFrames.radar.nowcast].filter(frame => frame.time >= end - TIMELINE_SECONDS)
+                .map(frame => this.getFrameDetails(frame, radarFrames, language, end));
         } catch (ex) {
             if (this.frames().length === 0) {
                 this.toastService.error(ex, this.resources.unexpectedErrorPleaseTryAgainLater);
@@ -204,7 +216,7 @@ export class RainRadarDialogComponent {
 
     /**
      * Waits for the tiles of the next frame only, or the timeline would run ahead of the rain it shows, and holds the
-     * newest frame a little longer. Waiting for every frame's tiles froze the animation on each zoom.
+     * latest scan a little longer. Waiting for every frame's tiles froze the animation on each zoom.
      */
     private canAdvance(): boolean {
         const frames = this.frames();
@@ -215,15 +227,16 @@ export class RainRadarDialogComponent {
         if (!this.isPlaying() || this.map?.getSource(next.key) == null || !this.map.isSourceLoaded(next.key)) {
             return false;
         }
-        return this.frameIndex() !== frames.length - 1 || Date.now() - this.frameShownAt >= HOLD_LAST_MILLISECONDS;
+        return this.frameIndex() !== this.latestScanIndex() || Date.now() - this.frameShownAt >= HOLD_LATEST_MILLISECONDS;
     }
 
     /** The raw reflectivity tiles of a frame, smoothed to the resolution of its radar */
-    private getFrameDetails(frame: RadarFrame, radarFrames: RadarFrames, language: string): RainRadarFrameDetails {
+    private getFrameDetails(frame: RadarFrame, radarFrames: RadarFrames, language: string, latestScan: number): RainRadarFrameDetails {
         return {
             key: `rain-radar-${frame.time}`,
             time: new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit" }).format(new Date(frame.time * 1000)),
-            tiles: [`${radarFrames.host}${frame.path}/512/{z}/{x}/{y}/255/1_0.png`]
+            tiles: [`${radarFrames.host}${frame.path}/512/{z}/{x}/{y}/255/1_0.png`],
+            isForecast: frame.time > latestScan
         };
     }
 }

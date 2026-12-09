@@ -23,7 +23,8 @@ export class MapeakDriver {
 
     /**
      * Opens a clean app and goes through what a new user is shown first - the introduction in the apps and the
-     * privacy notice on the web - up to the map at {@link LOCATION}.
+     * privacy notice on the web - up to the map at {@link LOCATION}. Reaching the web view of a fresh app can take a new
+     * Appium session on iOS, which on the runners of the CI takes minutes.
      */
     public async start() {
         await this.helper.launch();
@@ -40,6 +41,10 @@ export class MapeakDriver {
         await this.waitForMapAtLocation();
     }
 
+    /**
+     * Connects to the browser or the device. Starting a simulator and building and launching WebDriverAgent take up to
+     * a quarter of an hour on the runners of the CI.
+     */
     public async connect() {
         await this.helper.connect();
     }

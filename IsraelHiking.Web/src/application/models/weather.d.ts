@@ -37,12 +37,13 @@ export type RadarFrame = {
 
 /**
  * The radar frames mapeak's radar server (LibreWXR) lists in RainViewer's weather maps format, a frame a minute up to the
- * newest data of any region, and the host their tiles are served from
+ * newest data of any region and then its forecast, and the host their tiles are served from
  */
 export type RadarFrames = {
     host: string;
     radar: {
         past: RadarFrame[];
+        nowcast: RadarFrame[];
     };
 };
 
