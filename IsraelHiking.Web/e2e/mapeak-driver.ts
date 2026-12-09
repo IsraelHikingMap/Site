@@ -121,16 +121,21 @@ export class MapeakDriver {
 
     /**
      * Goes through the pages of the introduction up to the last one, which has a close button instead of the next
-     * one. The page only changes once the app handled the click, so the next click waits for the text of the page to
-     * change.
+     * one. A click while the dialog is still opening is lost, so next is clicked again for as long as the text of the
+     * page stays the same.
      */
     private async pageThroughIntroduction() {
         const page = this.element("//*[@mat-dialog-content]");
         while (!(await this.button("Close").exists())) {
             await this.declineUpdate();
             const text = await page.text();
-            await this.button("Next").click();
-            await expect.poll(() => page.text()).not.toBe(text);
+            await expect.poll(async () => {
+                const changed = await page.text() !== text;
+                if (!changed) {
+                    await this.button("Next").click();
+                }
+                return changed;
+            }, { timeout: 60000, interval: 5000 }).toBe(true);
         }
         await this.button("Close").click();
     }
