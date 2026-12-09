@@ -112,9 +112,10 @@ export class AndroidHelper implements AppHelper {
         return this.session.driver.$(`android=new UiSelector().text("${text}")`);
     }
 
+    /** A dialog of the system can be drawn again between finding a button and tapping it, so the tap is tried again. */
     private async tap(element: ChainablePromiseElement, timeout?: number) {
         await this.waitForDisplayed(element, timeout);
-        await element.click();
+        await this.session.driver.waitUntil(() => element.click().then(() => true, () => false), { timeout: 10000, interval: 1000 });
     }
 
     private async waitForDisplayed(element: ChainablePromiseElement, timeout = 30000) {
