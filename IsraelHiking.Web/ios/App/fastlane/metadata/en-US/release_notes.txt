@@ -1,4 +1,8 @@
+- Weather forecast and rain radar right on the map
 - Redesigned route finder: clearer map, difficulty colors and a highlighted selected route
+- Search remembers your recent places and shows photos and distances
+- Photos of the places in grouped points on the map
 - Nicer image gallery, with full screen view
 - Share a route straight from the save dialog
+- Open routes created by AI assistants straight in the app
 - Various bug fixes and performance improvements

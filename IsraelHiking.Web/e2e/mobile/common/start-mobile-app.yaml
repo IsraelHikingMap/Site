@@ -31,11 +31,16 @@ env:
       notVisible: "Close"
     commands:
       - tapOn: "Next"
-- tapOn: "Close"
-# The map can be seen behind the introduction
-- extendedWaitUntil:
-    notVisible: "Close"
-    timeout: 30000
+# A slow emulator drops a tap now and then, and the map can be seen behind the introduction
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "Close"
+          optional: true
+      - extendedWaitUntil:
+          notVisible: "Close"
+          timeout: 10000
 - extendedWaitUntil:
     visible: "Edit Point"
     timeout: 30000
