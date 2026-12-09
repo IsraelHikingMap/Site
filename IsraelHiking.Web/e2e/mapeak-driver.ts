@@ -109,8 +109,10 @@ export class MapeakDriver {
         await this.helper.expectSavedFile(fileName, () => this.button("GPX version 1.1 (.gpx)").click());
     }
 
+    /** A link that starts the app waits for it to load, which on the slow simulators of the CI takes most of a minute. */
     public async openRouteLink(name: string) {
         await this.helper.openLink(`/route?points=31.7683,35.2137;31.7780,35.2354&name=${name}`);
+        await this.button("Edit Point").waitForDisplayed(120000);
     }
 
     /** Expects a route in the private routes by its name, which is all there is to expect of one from the routing server. */
