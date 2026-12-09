@@ -39,12 +39,12 @@ function startAppium(): ChildProcess {
 }
 
 async function waitFor(address: string) {
-    for (let attempt = 0; attempt < 60; attempt++) {
+    for (let attempt = 0; attempt < 300; attempt++) {
         const response = await fetch(address).catch((): Response => null);
         if (response?.ok) {
             return;
         }
         await new Promise(resolve => setTimeout(resolve, 1000));
     }
-    throw new Error(`${address} did not answer within a minute`);
+    throw new Error(`${address} did not answer within five minutes`);
 }

@@ -19,6 +19,7 @@ export class AndroidHelper implements AppHelper {
         "appium:newCommandTimeout": 600
     }, { appId: "com.mapeak" });
 
+    public connect = () => this.session.start();
     public element = (xpath: string) => this.session.element(xpath);
     public clickOnMap = (x: number, y: number) => this.session.clickOnMap(x, y);
     public address = () => this.session.address();
@@ -31,7 +32,6 @@ export class AndroidHelper implements AppHelper {
      * the app down. The notifications of the background location are asked for right after the location itself.
      */
     public async launch() {
-        await this.session.start();
         await this.session.driver.execute("mobile: clearApp", { appId: "com.mapeak" });
         await this.session.activateApp();
         await this.session.tap(this.session.driver.$("android=new UiSelector().text(\"While using the app\")"), 120000);

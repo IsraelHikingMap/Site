@@ -40,6 +40,10 @@ export class MapeakDriver {
         await this.waitForMapAtLocation();
     }
 
+    public async connect() {
+        await this.helper.connect();
+    }
+
     public async stop() {
         await this.helper.stop();
     }

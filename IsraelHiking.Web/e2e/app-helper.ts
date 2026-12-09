@@ -19,6 +19,12 @@ export const LOCATION = { latitude: 31.7734, longitude: 35.2106 };
 export interface AppHelper {
     readonly platform: "web" | "android" | "ios";
 
+    /**
+     * Connects to the browser or the device the app runs on, which on a slow machine takes minutes the tests should
+     * not be timed by.
+     */
+    connect(): Promise<void>;
+
     /** Opens a clean app at {@link LOCATION}, granting what the platform asks for before the app shows. */
     launch(): Promise<void>;
 

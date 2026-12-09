@@ -21,6 +21,7 @@ export class IosHelper implements AppHelper {
         "appium:newCommandTimeout": 600
     }, { bundleId: "com.mapeak" });
 
+    public connect = () => this.session.start();
     public element = (xpath: string) => this.session.element(xpath);
     public clickOnMap = (x: number, y: number) => this.session.clickOnMap(x, y);
     public address = () => this.session.address();
@@ -29,7 +30,6 @@ export class IosHelper implements AppHelper {
     public stop = () => this.session.stop();
 
     public async launch() {
-        await this.session.start();
         await this.session.activateApp();
         await this.session.tap(this.session.driver.$("-ios predicate string:label == \"Allow While Using App\""), 120000);
         await this.session.switchToWebView();

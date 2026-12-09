@@ -11,8 +11,11 @@ export class PlaywrightHelper implements AppHelper {
     private browser: Browser;
     private page: Page;
 
-    public async launch() {
+    public async connect() {
         this.browser = await chromium.launch();
+    }
+
+    public async launch() {
         const context = await this.browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
         this.page = await context.newPage();
         await this.page.goto(`${WEB_ADDRESS}/map/13.00/${LOCATION.latitude}/${LOCATION.longitude}`);

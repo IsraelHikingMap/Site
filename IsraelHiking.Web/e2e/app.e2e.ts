@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
 import { createHelper } from "./create-helper";
 import { MapeakDriver } from "./mapeak-driver";
@@ -11,6 +11,11 @@ describe(`mapeak on ${driver.platform}`, () => {
     beforeEach(({ task, onTestFailed }) => {
         onTestFailed(() => driver.saveFailure(task.name));
     });
+
+    // Starting a simulator and building and launching WebDriverAgent take up to a quarter of an hour on the runners of the CI
+    beforeAll(async () => {
+        await driver.connect();
+    }, 900000);
 
     afterAll(async () => {
         await driver.stop();
