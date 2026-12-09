@@ -3,7 +3,9 @@ import { AppiumSession } from "./appium-session";
 
 /**
  * Drives the app on the simulator whose udid is in UDID, which start-ios-simulator.sh made for the tests. Its web view
- * is listed by the name of the executable of the app, and not by its bundle id.
+ * is listed by the name of the executable of the app, and not by its bundle id. The accessibility of a busy simulator
+ * can stop answering WebDriverAgent for minutes, so a request to it is given up on after a minute and a half for the
+ * next one to try again, instead of holding up every command after it.
  */
 export class IosHelper implements AppHelper {
     public readonly platform = "ios";
@@ -18,6 +20,7 @@ export class IosHelper implements AppHelper {
         "appium:wdaLaunchTimeout": 600000,
         "appium:wdaConnectionTimeout": 600000,
         "appium:showXcodeLog": true,
+        "appium:commandTimeouts": { default: 90000 },
         "appium:newCommandTimeout": 600
     }, { bundleId: "com.mapeak" });
 
