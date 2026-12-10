@@ -55,6 +55,9 @@
         </div>
         }
       </div>
+      @if (forecastStart() !== null) {
+      <span class="text-sm text-brand" [class.invisible]="!frame().isForecast">{{resources.forecast}}</span>
+      }
       <span class="text-sm" [class.text-brand]="frame().isForecast" dir="ltr">{{frame().time}}</span>
     </div>
     }
