@@ -128,8 +128,8 @@ export class RainRadarDialogComponent {
         };
         this.mapCenters.pipe(switchMap(center => this.getFramesAt(center)), filter(frames => frames != null), takeUntilDestroyed())
             .subscribe(frames => this.replaceFrames(frames));
-        interval(FRAME_MILLISECONDS).pipe(filter(() => this.canAdvance()), takeUntilDestroyed())
-            .subscribe(() => this.displayFrame((this.frameIndex() + 1) % this.frames().length));
+        interval(FRAME_MILLISECONDS).pipe(filter(() => this.isPlaying() && this.frames().length > 0), takeUntilDestroyed())
+            .subscribe(() => this.playNextFrame());
         this.mapCenters.next(this.center);
     }
 
@@ -215,19 +215,35 @@ export class RainRadarDialogComponent {
     }
 
     /**
+     * Restarts from the oldest frame when the frame on screen waits for tiles, as after a zoom, since the map requests the
+     * oldest frame's tiles first - staying put would wait for the frames before it as well.
+     */
+    private playNextFrame() {
+        if (!this.isFrameLoaded(this.frame())) {
+            if (this.frameIndex() !== 0) {
+                this.displayFrame(0);
+            }
+            return;
+        }
+        if (this.canAdvance()) {
+            this.displayFrame((this.frameIndex() + 1) % this.frames().length);
+        }
+    }
+
+    /**
      * Waits for the tiles of the next frame only, or the timeline would run ahead of the rain it shows, and holds the
      * latest scan a little longer. Waiting for every frame's tiles froze the animation on each zoom.
      */
     private canAdvance(): boolean {
         const frames = this.frames();
-        if (frames.length === 0) {
-            return false;
-        }
-        const next = frames[(this.frameIndex() + 1) % frames.length];
-        if (!this.isPlaying() || this.map?.getSource(next.key) == null || !this.map.isSourceLoaded(next.key)) {
+        if (!this.isFrameLoaded(frames[(this.frameIndex() + 1) % frames.length])) {
             return false;
         }
         return this.frameIndex() !== this.latestScanIndex() || Date.now() - this.frameShownAt >= HOLD_LATEST_MILLISECONDS;
+    }
+
+    private isFrameLoaded(frame: RainRadarFrameDetails): boolean {
+        return this.map?.getSource(frame.key) != null && this.map.isSourceLoaded(frame.key);
     }
 
     /** The raw reflectivity tiles of a frame, smoothed to the resolution of its radar */
