@@ -112,6 +112,11 @@ export class ResourcesService {
     public searchPlaceHolder: string;
     public searchLandingPlaceHolder: string;
     public recentSearchResults: string;
+    public nearby: string;
+    public zoomInToSeePlaces: string;
+    public selectACategory: string;
+    public selectMoreCategoriesOrMoveTheMap: string;
+    public noPlacesWithPhotosAround: string;
     public close: string;
     public layerNamePlaceHolder: string;
     public language: string;
@@ -592,6 +597,11 @@ export class ResourcesService {
         this.searchPlaceHolder = this.gettextCatalog.getString("Type to search...");
         this.searchLandingPlaceHolder = this.gettextCatalog.getString("Where do you want to go?");
         this.recentSearchResults = this.gettextCatalog.getString("Recent");
+        this.nearby = this.gettextCatalog.getString("Nearby");
+        this.zoomInToSeePlaces = this.gettextCatalog.getString("Zoom in to see places...");
+        this.selectACategory = this.gettextCatalog.getString("Select a category above...");
+        this.selectMoreCategoriesOrMoveTheMap = this.gettextCatalog.getString("Select more categories or move the map to see places...");
+        this.noPlacesWithPhotosAround = this.gettextCatalog.getString("No places with photos around, move the map...");
         this.close = this.gettextCatalog.getString("Close");
         this.layerNamePlaceHolder = this.gettextCatalog.getString("The name to be displayed in the maps or overlays list");
         this.language = this.gettextCatalog.getString("Language");

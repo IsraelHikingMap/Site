@@ -1,6 +1,6 @@
 import { EventEmitter, Service } from "@angular/core";
 
-export type SidebarView = "layers" | "public-poi" | "private-routes" | "weather" | "";
+export type SidebarView = "layers" | "public-poi" | "private-routes" | "weather" | "nearby" | "";
 
 @Service()
 export class SidebarService {

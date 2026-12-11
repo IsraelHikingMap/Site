@@ -1,0 +1,10 @@
+<mat-chip-listbox multiple="true" [attr.aria-label]="resources.legendPoi">
+  @for (category of categories; track category) {
+  <mat-chip-option [selected]="isCategoryVisible(category)"
+    (selectionChange)="$event.isUserInput && toggleCategory(category)" analyticsOn="click"
+    analyticsCategory="Layers" analyticsLabel="Toggle category visibility {{category.name}}">
+    <i class="fa me-1" [ngClass]="category.icon" [style.color]="category.color"></i>
+    {{resources.translate(category.name)}}
+  </mat-chip-option>
+  }
+</mat-chip-listbox>
