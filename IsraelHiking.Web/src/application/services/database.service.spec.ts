@@ -9,7 +9,8 @@ import { DatabaseService } from "./database.service";
 import { LoggingService } from "./logging.service";
 import { RunningContextService } from "./running-context.service";
 import { PmTilesService } from "./pmtiles.service";
-import type { Trace } from "../models";
+import { initialState } from "../reducers/initial-state";
+import type { ApplicationState, Trace } from "../models";
 
 const DATABASE_NAMES = ["State", "UploadQueue", "Images", "ShareUrls", "Traces"];
 
@@ -59,6 +60,27 @@ describe("DatabaseService", () => {
         await service.deleteAllData();
 
         expect(reset).toHaveBeenCalled();
+    }));
+
+    it("Should open an iframe in the language its address asks for", inject([DatabaseService, Store, RunningContextService], async (service: DatabaseService, store: Store, runningContextService: RunningContextService) => {
+        (runningContextService as { isIFrame: boolean }).isIFrame = true;
+        window.history.replaceState(null, "", "/share/1234?language=de");
+
+        await service.initialize();
+
+        expect(store.selectSnapshot((s: ApplicationState) => s.configuration).language.code).toBe("de");
+        window.history.replaceState(null, "", "/");
+    }));
+
+    it("Should keep the default language of an iframe whose address asks for an unknown one", inject([DatabaseService, Store, RunningContextService], async (service: DatabaseService, store: Store, runningContextService: RunningContextService) => {
+        (runningContextService as { isIFrame: boolean }).isIFrame = true;
+        window.history.replaceState(null, "", "/share/1234?language=xx");
+        const defaultLanguage = initialState.configuration.language;
+
+        await service.initialize();
+
+        expect(store.selectSnapshot((s: ApplicationState) => s.configuration).language).toBe(defaultLanguage);
+        window.history.replaceState(null, "", "/");
     }));
 
     it("Should answer a slice tile the server does not have with a 404 and not as being offline",
