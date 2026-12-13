@@ -1,4 +1,4 @@
-FROM node:26.13 AS build-node
+FROM node:26.15 AS build-node
 
 WORKDIR /angular
 COPY ./IsraelHiking.Web/ ./
