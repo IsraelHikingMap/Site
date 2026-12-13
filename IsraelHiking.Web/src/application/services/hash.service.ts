@@ -117,7 +117,7 @@ export class HashService {
                 }
             } else if (this.router.url.startsWith(RouteStrings.ROUTE_SHARE + "/")) {
                 if (segments.length >= 2) {
-                    this.dataContainerService.setShareUrlAfterNavigation(segments[1].path);
+                    this.dataContainerService.setShareUrlAfterNavigation(segments[1].path, queryParams[RouteStrings.LANGUAGE]);
                 }
             } else if (this.router.url.startsWith(RouteStrings.ROUTE_URL + "/")) {
                 this.dataContainerService.setFileUrlAfterNavigation(segments[1].path,

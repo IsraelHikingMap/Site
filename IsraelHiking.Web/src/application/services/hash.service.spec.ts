@@ -354,6 +354,20 @@ describe("HashService", () => {
         }
     ));
 
+    it("Should pass the language of a share url", inject([Router, DataContainerService, HashService],
+        (routerMock: Router, dataContainerService: DataContainerService) => {
+            dataContainerService.setShareUrlAfterNavigation = vi.fn();
+            (routerMock as { url: string }).url = RouteStrings.ROUTE_SHARE + "/1234?language=de";
+            routerMock.parseUrl = () => ({
+                root: { children: { primary: { segments: [{ path: RouteStrings.SHARE }, { path: "1234" }] } } },
+                queryParams: { language: "de" }
+            }) as unknown as UrlTree;
+            (routerMock.events as Subject<NavigationEnd>).next(new NavigationEnd(1, routerMock.url, routerMock.url));
+
+            expect(dataContainerService.setShareUrlAfterNavigation).toHaveBeenCalledWith("1234", "de");
+        }
+    ));
+
     it("Should set file in case of file url", inject([Router, DataContainerService, HashService],
         (routerMock: Router, dataContainerService: DataContainerService) => {
             dataContainerService.setFileUrlAfterNavigation = vi.fn();
