@@ -17,7 +17,6 @@ import { BulkReplaceRoutesAction } from "../reducers/routes.reducer";
 import { SetFileUrlAndBaseLayerAction } from "../reducers/in-memory.reducer";
 import { SetSelectedRouteAction } from "../reducers/route-editing.reducer";
 import { editableCopy } from "../reducers/editable-copy";
-import { AVAILABLE_LANGUAGES } from "../reducers/initial-state";
 import type { DataContainer, ApplicationState, LatLngAltTime, RouteData, RouteDataWithoutState, RoutingType } from "../models";
 
 @Service()
@@ -103,12 +102,11 @@ export class DataContainerService {
         }
     }
 
-    public async setShareUrlAfterNavigation(shareId: string, language?: string) {
+    public async setShareUrlAfterNavigation(shareId: string) {
         let shareUrl = this.shareUrlsService.getSelectedShareUrl();
         if (shareUrl && shareUrl.id === shareId) {
             return;
         }
-        await this.setIFrameLanguage(language);
         try {
             shareUrl = await this.shareUrlsService.setShareUrlById(shareId);
             this.setData(shareUrl.dataContainer, this.runningContextService.isCapacitor);
@@ -120,14 +118,6 @@ export class DataContainerService {
         } catch (ex) {
             this.shareUrlsService.setShareUrl(null);
             this.toastService.error(ex, this.resources.unableToLoadFromUrl);
-        }
-    }
-
-    /** Sets the language a share embedded in an iframe asks for, as the iframe hides the menu to choose one from. */
-    private async setIFrameLanguage(language: string | undefined) {
-        const languageCode = AVAILABLE_LANGUAGES.find(l => l.code.split("-")[0] === language)?.code;
-        if (languageCode && this.runningContextService.isIFrame) {
-            await this.resources.setLanguage(languageCode);
         }
     }
 

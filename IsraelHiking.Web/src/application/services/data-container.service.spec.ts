@@ -46,12 +46,7 @@ describe("DataContainerService", () => {
                         openFromUrl: () => { }
                     }
                 },
-                {
-                    provide: ResourcesService,
-                    useValue: {
-                        setLanguage: () => { }
-                    }
-                },
+                { provide: ResourcesService, useValue: {} },
                 {
                     provide: ToastService,
                     useValue: {
@@ -189,36 +184,6 @@ describe("DataContainerService", () => {
         expect(shareUrlsService.setShareUrlById).toHaveBeenCalledWith("123");
         expect(toastService.info).not.toHaveBeenCalled();
         expect(layerService.selectBaseLayer).toHaveBeenCalled();
-    }));
-
-    it("should set the language of a share opened in an iframe", inject([DataContainerService, ShareUrlsService, ResourcesService, RunningContextService], async (service: DataContainerService, shareUrlsService: ShareUrlsService, resources: ResourcesService, runningContextService: RunningContextService) => {
-        (runningContextService as { isIFrame: boolean }).isIFrame = true;
-        vi.spyOn(shareUrlsService, "getSelectedShareUrl").mockReturnValue(null);
-        vi.spyOn(resources, "setLanguage");
-
-        await service.setShareUrlAfterNavigation("123", "en");
-
-        expect(resources.setLanguage).toHaveBeenCalledWith("en-US");
-    }));
-
-    it("should not set the language of a share opened outside an iframe", inject([DataContainerService, ShareUrlsService, ResourcesService, RunningContextService], async (service: DataContainerService, shareUrlsService: ShareUrlsService, resources: ResourcesService, runningContextService: RunningContextService) => {
-        (runningContextService as { isIFrame: boolean }).isIFrame = false;
-        vi.spyOn(shareUrlsService, "getSelectedShareUrl").mockReturnValue(null);
-        vi.spyOn(resources, "setLanguage");
-
-        await service.setShareUrlAfterNavigation("123", "he");
-
-        expect(resources.setLanguage).not.toHaveBeenCalled();
-    }));
-
-    it("should not set an unknown language of a share opened in an iframe", inject([DataContainerService, ShareUrlsService, ResourcesService, RunningContextService], async (service: DataContainerService, shareUrlsService: ShareUrlsService, resources: ResourcesService, runningContextService: RunningContextService) => {
-        (runningContextService as { isIFrame: boolean }).isIFrame = true;
-        vi.spyOn(shareUrlsService, "getSelectedShareUrl").mockReturnValue(null);
-        vi.spyOn(resources, "setLanguage");
-
-        await service.setShareUrlAfterNavigation("123", "xx");
-
-        expect(resources.setLanguage).not.toHaveBeenCalled();
     }));
 
     it("should handle error and show toast error message", inject([DataContainerService, ShareUrlsService, ToastService], async (service: DataContainerService, shareUrlsService: ShareUrlsService, toastService: ToastService) => {

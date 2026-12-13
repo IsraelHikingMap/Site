@@ -10,11 +10,12 @@ import type { GetResourceResponse } from "maplibre-gl";
 import { LoggingService } from "./logging.service";
 import { RunningContextService } from "./running-context.service";
 import { createNotFoundError, PmTilesService } from "./pmtiles.service";
-import { initialState } from "../reducers/initial-state";
+import { RouteStrings } from "./hash.service";
+import { AVAILABLE_LANGUAGES, initialState } from "../reducers/initial-state";
 import { ClearHistoryAction } from "../reducers/routes.reducer";
 import { SetSelectedPoiAction } from "../reducers/poi.reducer";
 import { SetLastOfflineDetectedDate } from "../reducers/offline.reducer";
-import type { ApplicationState, MutableApplicationState, ShareUrl, Trace } from "../models";
+import type { ApplicationState, Language, MutableApplicationState, ShareUrl, Trace } from "../models";
 
 export type ImageUrlAndData = {
     imageUrl: string;
@@ -72,6 +73,15 @@ export class DatabaseService {
     private readonly store = inject(Store);
     private readonly ngZone = inject(NgZone);
 
+    /**
+     * The language a page embedding the map asks for with `?language=`, in the short codes `/poi` links use, so the
+     * map opens in the language of the page around it instead of the browser's.
+     */
+    private getIFrameLanguage(): Language | undefined {
+        const language = new URLSearchParams(window.location.search).get(RouteStrings.LANGUAGE);
+        return AVAILABLE_LANGUAGES.find(l => l.code.split("-")[0] === language);
+    }
+
     public async initialize() {
         if (typeof window === "undefined") {
             return;
@@ -98,6 +108,7 @@ export class DatabaseService {
         });
         if (this.runningContextService.isIFrame) {
             initialState.layersState.visiblePoisCategories = [];
+            initialState.configuration.language = this.getIFrameLanguage() ?? initialState.configuration.language;
             this.store.reset(initialState);
             return;
         }
