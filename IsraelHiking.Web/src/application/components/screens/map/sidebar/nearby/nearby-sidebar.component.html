@@ -1,0 +1,23 @@
+<bottom-sheet-header>
+  <div class="sticky top-0 z-10 flex flex-row items-start gap-2 bg-surface ps-4 pe-2 pt-2 pb-1" [dir]="resources.direction">
+    <poi-category-chips class="nearby-categories block min-w-0 flex-1 overflow-x-auto" [attr.aria-label]="resources.nearby"></poi-category-chips>
+    <button mat-icon-button type="button" (click)="close()" [attr.aria-label]="resources.close" tabindex="-1">
+      <i class="fa icon-close"></i>
+    </button>
+  </div>
+</bottom-sheet-header>
+<div class="px-2 pb-2" [dir]="resources.direction">
+  <div class="flex flex-wrap items-start gap-1 in-[bottom-sheet]:min-h-45 in-[bottom-sheet]:flex-nowrap in-[bottom-sheet]:overflow-x-auto">
+    @if (emptyMessage()) {
+    <p class="m-0 px-2 py-4 opacity-70">{{emptyMessage()}}</p>
+    }
+    @for (result of shownResults(); track result.source + result.id) {
+    <button type="button" matRipple class="w-30 flex-none cursor-pointer rounded-xl border-0 p-1 text-start text-inherit"
+      [class]="isHighlighted(result) ? 'bg-brand-tonal' : 'bg-transparent'" [attr.aria-pressed]="isHighlighted(result)"
+      [dir]="resources.getDirection(result.title)" (click)="select(result)" analyticsOn="click" analyticsCategory="POI"
+      analyticsLabel="Highlight POI from nearby">
+      <poi-tile [result]="result" [imageUrl]="getImageUrl(result)" [distance]="getDistanceFromMapCenter(result)"></poi-tile>
+    </button>
+    }
+  </div>
+</div>

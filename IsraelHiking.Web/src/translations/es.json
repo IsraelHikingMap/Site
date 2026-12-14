@@ -235,6 +235,7 @@
     "Nature Reserve, National Park": "Reserva natural, Parque nacional",
     "Navigate with Google Maps": "Navegar con Google Maps",
     "Navigate with Waze": "Navegar con Waze",
+    "Nearby": "Cerca",
     "Needs to be downloaded again": "Hay que descargarlo de nuevo",
     "Next": "Siguiente",
     "No": "No",
@@ -242,6 +243,7 @@
     "No downloaded areas yet": "Aún no hay áreas descargadas",
     "No e-mail app was found on this device. Please install or set up an e-mail app and try again": "No se encontró ninguna aplicación de correo electrónico en este dispositivo. Instala o configura una aplicación de correo electrónico e inténtalo de nuevo, o envíanos un correo electrónico a support@mapeak.com describiendo el problema",
     "No Entry": "Sin entrada",
+    "No places with photos around, move the map...": "No hay lugares con fotos alrededor, mueve el mapa...",
     "No routes found in this area...": "No se encontraron rutas en esta zona...",
     "No routes found, change the filters...": "No se encontraron rutas, cambia los filtros...",
     "No saved routes were found...": "No se encontraron rutas guardadas...",
@@ -341,8 +343,10 @@
     "Seasonal Lake or Reservoir, Dry Riverbed, Wetland": "Lago o embalse estacional, cauce seco, humedal",
     "Secondary": "Secundario",
     "See Also": "Ver también",
+    "Select a category above...": "Selecciona una categoría arriba...",
     "Select all": "Seleccionar todo",
     "Select Icon": "Seleccionar ícono",
+    "Select more categories or move the map to see places...": "Selecciona más categorías o mueve el mapa para ver lugares...",
     "Send the routes you plan to your watch or bike computer": "Envía las rutas que planificas a tu reloj o ciclocomputador",
     "Send to device": "Enviar al dispositivo",
     "Sending routes is not allowed, disconnect and connect again in the settings and keep all permissions on": "No se permite enviar rutas, desconéctate y vuelve a conectarte en los ajustes manteniendo todos los permisos activados",
@@ -454,5 +458,6 @@
     "You have more than 10 routes which can cause performance issues.": "Tienes más de 10 rutas, lo que puede causar problemas de rendimiento.",
     "Zoom In": "Acercar",
     "Zoom in the map to see routes...": "Acerca el mapa para ver rutas...",
+    "Zoom in to see places...": "Acerca el mapa para ver lugares...",
     "Zoom Out": "Alejar"
 }

@@ -235,6 +235,7 @@
     "Nature Reserve, National Park": "Nature Reserve, National Park",
     "Navigate with Google Maps": "Navigate with Google Maps",
     "Navigate with Waze": "Navigate with Waze",
+    "Nearby": "Nearby",
     "Needs to be downloaded again": "Needs to be downloaded again",
     "Next": "Next",
     "No": "No",
@@ -242,6 +243,7 @@
     "No downloaded areas yet": "No downloaded areas yet",
     "No e-mail app was found on this device. Please install or set up an e-mail app and try again": "No e-mail app was found on this device. Please install or set up an e-mail app and try again, or send us an e-mail to support@mapeak.com describing the issue",
     "No Entry": "No Entry",
+    "No places with photos around, move the map...": "No places with photos around, move the map...",
     "No routes found in this area...": "No routes found in this area...",
     "No routes found, change the filters...": "No routes found, change the filters...",
     "No saved routes were found...": "No saved routes were found...",
@@ -341,8 +343,10 @@
     "Seasonal Lake or Reservoir, Dry Riverbed, Wetland": "Seasonal Lake or Reservoir, Dry Riverbed, Wetland",
     "Secondary": "Secondary",
     "See Also": "See Also",
+    "Select a category above...": "Select a category above...",
     "Select all": "Select all",
     "Select Icon": "Select Icon",
+    "Select more categories or move the map to see places...": "Select more categories or move the map to see places...",
     "Send the routes you plan to your watch or bike computer": "Send the routes you plan to your watch or bike computer",
     "Send to device": "Send to device",
     "Sending routes is not allowed, disconnect and connect again in the settings and keep all permissions on": "Sending routes is not allowed, disconnect and connect again in the settings and keep all permissions on",
@@ -454,5 +458,6 @@
     "You have more than 10 routes which can cause performance issues.": "You have more than 10 routes which can cause performance issues.",
     "Zoom In": "Zoom In",
     "Zoom in the map to see routes...": "Zoom in the map to see routes...",
+    "Zoom in to see places...": "Zoom in to see places...",
     "Zoom Out": "Zoom Out"
 }

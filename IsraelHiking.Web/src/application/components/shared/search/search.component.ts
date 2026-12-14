@@ -1,4 +1,4 @@
-import { Component, HostListener, ViewEncapsulation, ElementRef, booleanAttribute, inject, input, output, viewChild, viewChildren, signal, computed, DOCUMENT } from "@angular/core";
+import { Component, HostListener, ViewEncapsulation, ElementRef, DestroyRef, booleanAttribute, inject, input, output, viewChild, viewChildren, signal, computed, afterNextRender, DOCUMENT } from "@angular/core";
 import { NgClass } from "@angular/common";
 import { Dir } from "@angular/cdk/bidi";
 import { MatFormField, MatPrefix, MatSuffix } from "@angular/material/form-field";
@@ -11,6 +11,7 @@ import { debounceTime, filter, tap, distinctUntilChanged, share } from "rxjs/ope
 import { Store } from "@ngxs/store";
 
 import { PoiRowComponent } from "../poi-row.component";
+import { PoiTileComponent } from "../poi-tile.component";
 import { ResourcesService } from "../../../services/resources.service";
 import { ToastService } from "../../../services/toast.service";
 import { SearchResultsProvider } from "../../../services/search-results.provider";
@@ -26,17 +27,41 @@ import type { ApplicationState, SearchResultsPointOfInterest } from "../../../mo
     styleUrls: ["./search.component.scss"],
     encapsulation: ViewEncapsulation.None,
     imports: [NgClass, Dir, MatFormField, MatPrefix, MatSuffix, MatInput, FormsModule, MatAutocompleteTrigger, MatAutocomplete,
-        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, PoiRowComponent]
+        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, PoiRowComponent, PoiTileComponent],
+    host: {
+        "class": "md:transition-[max-width] md:duration-200",
+        "[class.md:max-w-sm]": "isExpandable() && !isExpanded()",
+        "[class.md:max-w-lg]": "isExpandable() && isExpanded()"
+    }
 })
 export class SearchComponent {
 
+    /** About twice the size a nearby tile shows it at, and one of the sizes Wikimedia keeps ready */
+    private static readonly NEARBY_IMAGE_SIZE = 250;
+
     /** Ranks the places around the map center first and shows how far each one is from it */
     public readonly useMapCenter = input(false, { transform: booleanAttribute });
+
+    /**
+     * A search in a toolbar is kept small to leave the map in view, and grows while in use - wider on a wide screen,
+     * and over the whole of a narrow one once it has results, which would not fit below it.
+     */
+    public readonly isExpandable = input(false, { transform: booleanAttribute });
     public readonly showRecentResults = input(false, { transform: booleanAttribute });
+    public readonly showNearbyResults = input(false, { transform: booleanAttribute });
     public readonly placeholder = input.required<string>();
 
     /** What is done with the picked place is up to the screen, such as opening it or moving its list there */
     public readonly resultSelected = output<SearchResultsPointOfInterest>();
+
+    public readonly isExpanded = signal(false);
+
+    public readonly isFullScreen = computed(() => this.isExpandable() && this.isExpanded());
+
+    /** Whether the results have anything to show, the recent and the nearby places or what was found for the term */
+    public readonly hasResults = computed(() => this.isShowingSuggestions()
+        ? this.recentResults().length > 0 || this.nearbyResults().length > 0
+        : this.searchResults().length > 0);
 
     public readonly searchResults = signal<SearchResultsPointOfInterest[]>([]);
 
@@ -52,11 +77,19 @@ export class SearchComponent {
     private readonly searchResultsTerm = signal("");
 
     /**
-     * Until a term is long enough to search and its results arrived, the recent places are offered
+     * Until a term is long enough to search and its results arrived, the recent and the nearby places are offered
      * instead of results, so there is no empty gap while the first search of a term is on its way.
      */
     public readonly isShowingSuggestions = computed(() => this.isTooShortToSearch(this.typedText()) ||
         this.isTooShortToSearch(this.searchResultsTerm()));
+
+    public readonly nearbyResults = signal<SearchResultsPointOfInterest[]>([]);
+
+    /**
+     * Counts the focuses, so that the nearby places and images of an earlier one which arrive late are ignored,
+     * see {@link showNearbyResultsOnceTheirImagesLoad}.
+     */
+    private nearbyFocusCount = 0;
 
     private selectedSearchResults: SearchResultsPointOfInterest = null;
     public readonly searchFrom = new FormControl<string | SearchResultsPointOfInterest>("");
@@ -64,6 +97,7 @@ export class SearchComponent {
     private selectFirstSearchResults = false;
 
     public readonly searchFromInput = viewChild<ElementRef>("searchFromInput");
+    private readonly searchOrigin = viewChild("searchOrigin", { read: ElementRef });
     public readonly matAutocompleteTriggers = viewChildren(MatAutocompleteTrigger);
 
     public readonly resources = inject(ResourcesService);
@@ -72,12 +106,36 @@ export class SearchComponent {
     private readonly store = inject(Store);
     private readonly document = inject(DOCUMENT);
     private readonly analyticsService = inject(AnalyticsService);
+    private readonly destroyRef = inject(DestroyRef);
 
     private readonly storedRecentResults = this.store.selectSignal((s: ApplicationState) => s.userState.recentSearchResults);
     public readonly recentResults = computed(() => this.showRecentResults() ? this.storedRecentResults() : []);
 
     constructor() {
         this.configureInputFormControl(this.searchFrom);
+        afterNextRender(() => this.keepResultsAsWideAsSearch());
+    }
+
+    /**
+     * The results take the width of the search when they are attached, which a focus does before it widens the
+     * search, so they are fitted again whenever its width changes, see {@link fitResultsToSearch}.
+     */
+    private keepResultsAsWideAsSearch() {
+        const observer = new ResizeObserver(() => this.fitResultsToSearch());
+        observer.observe(this.searchOrigin().nativeElement);
+        this.destroyRef.onDestroy(() => observer.disconnect());
+    }
+
+    /**
+     * Measures the results again to the width the search has by now, which opening them while they are open does.
+     * It is also done when they show, as results that arrive after the search widened show in the width they were
+     * attached with.
+     */
+    public fitResultsToSearch() {
+        const trigger = this.matAutocompleteTriggers()[0];
+        if (trigger?.panelOpen) {
+            trigger.openPanel();
+        }
     }
 
     private configureInputFormControl(input: FormControl<string | SearchResultsPointOfInterest>) {
@@ -135,12 +193,30 @@ export class SearchComponent {
     }
 
     /**
-     * Empties the input and offers the recent places again. The button keeps the focus in the input,
+     * Leaves the search the way the back button of a screen would, closing its results and the keyboard. The click
+     * is kept from the form field, which would focus the input again.
+     */
+    public collapse(event: Event) {
+        event.stopPropagation();
+        this.matAutocompleteTriggers()[0]?.closePanel();
+        this.searchFromInput()?.nativeElement.blur();
+        this.isExpanded.set(false);
+    }
+
+    /**
+     * Empties the input and offers the recent and nearby places again. The button keeps the focus in the input,
      * so the keyboard stays up for the next term.
      */
     public clear() {
         this.searchFrom.setValue("");
         this.matAutocompleteTriggers()[0]?.openPanel();
+    }
+
+    /** Gives the map and the menu back once the user is done searching - the input is left and its results are closed */
+    public collapseWhenDone() {
+        if (this.searchFromInput()?.nativeElement !== this.document.activeElement && !this.matAutocompleteTriggers()[0]?.panelOpen) {
+            this.isExpanded.set(false);
+        }
     }
 
     public selectSearchTermOnFocus() {
@@ -186,6 +262,31 @@ export class SearchComponent {
 
     public displayResults(results: SearchResultsPointOfInterest) {
         return results ? results.displayName : "";
+    }
+
+    /**
+     * Shows each nearby place only once its image arrived, so a slow network never shows an empty frame, and a
+     * place whose image fails is left out. They are appended as they arrive, which keeps the places already shown
+     * where they are.
+     */
+    public async showNearbyResultsOnceTheirImagesLoad() {
+        const focus = ++this.nearbyFocusCount;
+        this.nearbyResults.set([]);
+        const candidates = this.showNearbyResults() ? await this.searchResultsProvider.getNearbyResults() : [];
+        for (const candidate of candidates) {
+            const image = new Image();
+            image.fetchPriority = "low";
+            image.onload = () => {
+                if (this.nearbyFocusCount === focus) {
+                    this.nearbyResults.update(results => [...results, candidate]);
+                }
+            };
+            image.src = this.getNearbyImageUrl(candidate);
+        }
+    }
+
+    public getNearbyImageUrl(result: SearchResultsPointOfInterest): string {
+        return this.resources.getResizedImageUrl(result.image, SearchComponent.NEARBY_IMAGE_SIZE);
     }
 
     /** How far a result is from the map center the search is biased to, or null when the search does not use it */

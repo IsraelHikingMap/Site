@@ -261,7 +261,8 @@ export const initialState =
                 difficulty: ["Easy", "Moderate", "Hard", "Very Hard", "Unknown"],
                 lengthRange: [0, 50]
             },
-            publicRoutesSearchResult: null
+            publicRoutesSearchResult: null,
+            highlightedPoi: null
         },
         gpsState: {
             tracking: "disabled",
