@@ -1,0 +1,8 @@
+<div matSnackBarLabel class="flex flex-col gap-1">
+  @if (data.title) {
+  <div class="font-bold line-clamp-2">{{data.title}}</div>
+  }
+  @if (data.message) {
+  <div class="line-clamp-3 whitespace-pre-line">{{data.message}}</div>
+  }
+</div>

@@ -19,11 +19,15 @@ export class MapeakLinkComponent {
     private readonly hashService = inject(HashService);
     private readonly runningContextService = inject(RunningContextService);
 
-    public readonly target = this.runningContextService.isIFrame ? "_blank" : "";
+    public readonly isIFrameMobile = this.runningContextService.isIFrame && this.runningContextService.isMobile;
+
+    /**
+     * On a phone the link replaces the page the map is embedded in, as the browser hands a link over to the app when it
+     * leaves another site, but not when it opens in a new tab from the map's own frame.
+     */
+    public readonly target = this.isIFrameMobile ? "_top" : this.runningContextService.isIFrame ? "_blank" : "";
 
     public readonly href = computed(() => this.runningContextService.isIFrame ? this.hashService.href() : Urls.baseAddress);
 
     public readonly tooltipText = computed(() => this.runningContextService.isIFrame ? this.resources.openInANewWindow : "");
-
-    public readonly isIFrameMobile = this.runningContextService.isIFrame && this.runningContextService.isMobile;
 }

@@ -2,6 +2,7 @@ import { inject, Service } from "@angular/core";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { ResourcesService } from "./resources.service";
 import { ConfirmDialogComponent, ConfirmType } from "../components/dialogs/confirm-dialog.component";
+import { TitledToastComponent, type TitledToastData } from "../components/shared/titled-toast.component";
 import { LoggingService } from "./logging.service";
 
 export interface IConfirmOptions {
@@ -23,9 +24,9 @@ export class ToastService {
     private readonly snackbar = inject(MatSnackBar);
     private readonly loggingService = inject(LoggingService);
 
-    public error(ex: Error | unknown, message: string, title?: string) {
+    public error(ex: Error | unknown, message: string) {
         this.loggingService.error(message + ": " + (ex as Error).message);
-        this.snackbar.open(message, title, {
+        this.snackbar.open(message, undefined, {
             direction: this.resources.direction,
             duration: ToastService.DURATION,
             panelClass: ["error-snackbar"]
@@ -33,24 +34,32 @@ export class ToastService {
 
     }
 
-    public warning(message: string, title?: string) {
-        this.snackbar.open(message, title, {
+    public warning(message: string) {
+        this.snackbar.open(message, undefined, {
             direction: this.resources.direction,
             duration: ToastService.DURATION,
             panelClass: ["warn-snackbar"]
         });
     }
 
-    public success(message: string, title?: string) {
-        this.snackbar.open(message, title, {
+    public success(message: string) {
+        this.snackbar.open(message, undefined, {
             direction: this.resources.direction,
             duration: ToastService.DURATION,
             panelClass: ["success-snackbar"]
         });
     }
 
-    public info(message: string, title?: string) {
-        this.snackbar.open(message, title, {
+    public info(message: string) {
+        this.snackbar.open(message, undefined, {
+            direction: this.resources.direction,
+            duration: ToastService.DURATION
+        });
+    }
+
+    public infoWithTitle(title: string, message: string) {
+        this.snackbar.openFromComponent(TitledToastComponent, {
+            data: { title, message } satisfies TitledToastData,
             direction: this.resources.direction,
             duration: ToastService.DURATION
         });
