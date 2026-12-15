@@ -341,12 +341,6 @@ jobs:
         timeout-minutes: 15
         continue-on-error: true
         run: npm --prefix IsraelHiking.Web run e2e:ios
-      - name: Upload ios end to end results of the first attempt
-        if: steps.e2e-ios.outcome == 'failure'
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: e2e-ios-first-attempt
-          path: IsraelHiking.Web/e2e/results
       - name: Start a new iOS simulator
         if: steps.e2e-ios.outcome == 'failure'
         run: |
