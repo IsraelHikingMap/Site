@@ -344,6 +344,7 @@ jobs:
         if: steps.e2e-ios.outcome == 'failure'
         run: |
           set -o pipefail
+          pkill -f "appium --port" || true
           UDID=$(IsraelHiking.Web/e2e/start-ios-simulator.sh | tail -n 1)
           echo "UDID=$UDID" >> "$GITHUB_ENV"
       - name: Run iOS end to end tests again
