@@ -25,14 +25,9 @@ export class SetLastOfflineDetectedDate {
     constructor(public readonly lastOfflineDetectedDate: Date | null) { }
 }
 
-export class SetDeviceSubscriptionStatusAction {
-    public static readonly type = "[Offline] SetDeviceSubscriptionStatusAction";
-    constructor(public readonly status: string) { }
-}
-
-export class SetServerSubscriptionStatusAction {
-    public static readonly type = "[Offline] SetServerSubscriptionStatusAction";
-    constructor(public readonly status: string) { }
+export class SetSubscriptionStatusAction {
+    public static readonly type = "[Offline] SetSubscriptionStatusAction";
+    constructor(public readonly subscriptionStatus: string) { }
 }
 
 @State<OfflineState>({
@@ -73,18 +68,10 @@ export class OfflineReducer {
         }));
     }
 
-    @Action(SetDeviceSubscriptionStatusAction)
-    public setDeviceSubscriptionStatus(ctx: StateContext<OfflineState>, action: SetDeviceSubscriptionStatusAction) {
+    @Action(SetSubscriptionStatusAction)
+    public setSubscriptionStatus(ctx: StateContext<OfflineState>, action: SetSubscriptionStatusAction) {
         ctx.setState(produce(ctx.getState(), lastState => {
-            lastState.deviceSubscriptionStatus = action.status;
-            return lastState;
-        }));
-    }
-
-    @Action(SetServerSubscriptionStatusAction)
-    public setServerSubscriptionStatus(ctx: StateContext<OfflineState>, action: SetServerSubscriptionStatusAction) {
-        ctx.setState(produce(ctx.getState(), lastState => {
-            lastState.serverSubscriptionStatus = action.status;
+            lastState.subscriptionStatus = action.subscriptionStatus;
             return lastState;
         }));
     }
