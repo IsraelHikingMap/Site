@@ -270,7 +270,9 @@ export const initialState =
         offlineState: {
             isSubscribed: false,
             uploadPoiQueue: [],
-            lastOfflineDetectedDate: null
+            lastOfflineDetectedDate: null,
+            deviceSubscriptionStatus: "not checked",
+            serverSubscriptionStatus: "not checked"
         },
         paywallState: {
             lastPaywallShownDate: null,

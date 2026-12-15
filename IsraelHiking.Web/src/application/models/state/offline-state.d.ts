@@ -11,4 +11,12 @@
      * The last time the app detected that the user is offline
      */
     lastOfflineDetectedDate: Date | null;
+    /**
+     * What the app store last answered about the subscription of the logged in user, for an issue report - such
+     * as "active (until 2027-01-31)" or "never had". It is kept between restarts and a failed check keeps it, like
+     * `isSubscribed`, so a check that fails offline does not hide what the app is running with.
+     */
+    deviceSubscriptionStatus: string;
+    /** What the server last answered about the subscription of the logged in user, @see deviceSubscriptionStatus */
+    serverSubscriptionStatus: string;
 };

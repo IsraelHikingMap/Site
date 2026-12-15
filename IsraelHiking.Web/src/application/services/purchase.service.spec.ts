@@ -8,13 +8,14 @@ import { Purchases, type PurchasesEntitlementInfo } from "@revenuecat/purchases-
 import { PurchaseService } from "./purchase.service";
 import { RunningContextService } from "./running-context.service";
 import { LoggingService } from "./logging.service";
+import { OfflineReducer } from "../reducers/offline.reducer";
 import { Urls } from "../urls";
 
 describe("PurchaseService", () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             providers: [
-                provideStore([]),
+                provideStore([OfflineReducer]),
                 { provide: RunningContextService, useValue: { isCapacitor: false } },
                 { provide: LoggingService, useValue: { info: () => { }, error: () => { } } },
                 PurchaseService,
@@ -79,18 +80,28 @@ describe("PurchaseService", () => {
         }
     ));
 
-    it("should forget the status of the previous user", inject([PurchaseService, Store, HttpTestingController],
+    it("should forget the status of the previous user on logout", inject([PurchaseService, Store, HttpTestingController],
         async (service: PurchaseService, store: Store, mockBackend: HttpTestingController) => {
             resetStore(store, "1");
             service.initialize();
             mockBackend.expectOne(Urls.subscribed).flush(true);
             await vi.waitFor(() => expect(service.getSubscriptionStatus()).toBe("active (unknown expiry)"));
 
-            resetStore(store, null);
-            expect(service.getSubscriptionStatus()).toBe("not logged in");
+            setUserId(store, null);
+            setUserId(store, "2");
 
-            resetStore(store, "2");
             expect(service.getSubscriptionStatus()).toBe("not checked");
+        }
+    ));
+
+    it("should keep the last answer when a check fails after a restart", inject([PurchaseService, Store, HttpTestingController],
+        async (service: PurchaseService, store: Store, mockBackend: HttpTestingController) => {
+            resetStore(store, "1", "not checked", "active (unknown expiry)");
+            service.initialize();
+            mockBackend.expectOne(Urls.subscribed).flush(null, { status: 0, statusText: "Unknown Error" });
+
+            await vi.waitFor(() => expect(store.selectSnapshot(s => s.offlineState.serverSubscriptionStatus)).toBe("active (unknown expiry)"));
+            expect(service.getSubscriptionStatus()).toBe("active (unknown expiry)");
         }
     ));
 
@@ -109,34 +120,44 @@ describe("PurchaseService", () => {
         }
     ));
 
-    it("should get the status of an entitlement", () => {
-        expect(PurchaseService.getEntitlementStatus(createEntitlement(true, "2027-01-31T10:00:00Z"))).toBe("active (until 2027-01-31)");
-        expect(PurchaseService.getEntitlementStatus(createEntitlement(true, null))).toBe("active (no expiry)");
-        expect(PurchaseService.getEntitlementStatus(createEntitlement(false, "2026-11-02T10:00:00Z"))).toBe("expired 2026-11-02");
-        expect(PurchaseService.getEntitlementStatus(undefined)).toBe("never had");
-    });
+    it("should get the status of an entitlement", inject([PurchaseService], (service: PurchaseService) => {
+        expect(service.getEntitlementStatus(createEntitlement(true, "2027-01-31T10:00:00Z"))).toBe("active (until 2027-01-31)");
+        expect(service.getEntitlementStatus(createEntitlement(true, null))).toBe("active (no expiry)");
+        expect(service.getEntitlementStatus(createEntitlement(false, "2026-11-02T10:00:00Z"))).toBe("expired 2026-11-02");
+        expect(service.getEntitlementStatus(undefined)).toBe("never had");
+    }));
 
-    it("should prefer the more conclusive status", () => {
-        expect(PurchaseService.mergeSubscriptionStatuses("active (no expiry)", "active (unknown expiry)")).toBe("active (no expiry)");
-        expect(PurchaseService.mergeSubscriptionStatuses("active (no expiry)", "failed (server)")).toBe("active (no expiry)");
-        expect(PurchaseService.mergeSubscriptionStatuses("expired 2026-11-02", "active (unknown expiry)")).toBe("active (unknown expiry)");
-        expect(PurchaseService.mergeSubscriptionStatuses("expired 2026-11-02", "failed (server)")).toBe("expired 2026-11-02");
-        expect(PurchaseService.mergeSubscriptionStatuses("failed (device)", "failed (server)")).toBe("failed (device)");
-        expect(PurchaseService.mergeSubscriptionStatuses("never had", "failed (server)")).toBe("failed (server)");
-        expect(PurchaseService.mergeSubscriptionStatuses("not checked", "failed (server)")).toBe("failed (server)");
-        expect(PurchaseService.mergeSubscriptionStatuses("not checked", "never had")).toBe("not checked");
-        expect(PurchaseService.mergeSubscriptionStatuses("never had", "never had")).toBe("never had");
-    });
+    it("should prefer the more conclusive status", inject([PurchaseService, Store], (service: PurchaseService, store: Store) => {
+        expect(getMergedStatus(service, store, "active (no expiry)", "active (unknown expiry)")).toBe("active (no expiry)");
+        expect(getMergedStatus(service, store, "active (no expiry)", "failed (server)")).toBe("active (no expiry)");
+        expect(getMergedStatus(service, store, "expired 2026-11-02", "active (unknown expiry)")).toBe("active (unknown expiry)");
+        expect(getMergedStatus(service, store, "expired 2026-11-02", "failed (server)")).toBe("expired 2026-11-02");
+        expect(getMergedStatus(service, store, "failed (device)", "failed (server)")).toBe("failed (device)");
+        expect(getMergedStatus(service, store, "never had", "failed (server)")).toBe("failed (server)");
+        expect(getMergedStatus(service, store, "not checked", "failed (server)")).toBe("failed (server)");
+        expect(getMergedStatus(service, store, "not checked", "never had")).toBe("not checked");
+        expect(getMergedStatus(service, store, "never had", "never had")).toBe("never had");
+    }));
 });
 
-function resetStore(store: Store, userId: string | null) {
+function resetStore(store: Store, userId: string | null, deviceSubscriptionStatus = "not checked", serverSubscriptionStatus = "not checked") {
     store.reset({
         userState: { userInfo: userId == null ? null : { id: userId } },
-        offlineState: { isSubscribed: false, lastOfflineDetectedDate: null },
+        offlineState: { isSubscribed: false, lastOfflineDetectedDate: null, deviceSubscriptionStatus, serverSubscriptionStatus },
         inMemoryState: { downloadedAreas: {} },
         paywallState: { lastPaywallShownDate: new Date(), appLaunchesSinceLastPaywallShown: 0 },
         configuration: { language: { code: "en-US" } }
     });
+}
+
+function setUserId(store: Store, userId: string | null) {
+    const state = store.snapshot();
+    store.reset({ ...state, userState: { userInfo: userId == null ? null : { id: userId } } });
+}
+
+function getMergedStatus(service: PurchaseService, store: Store, deviceSubscriptionStatus: string, serverSubscriptionStatus: string): string {
+    resetStore(store, "1", deviceSubscriptionStatus, serverSubscriptionStatus);
+    return service.getSubscriptionStatus();
 }
 
 function createEntitlement(isActive: boolean, expirationDate: string | null): PurchasesEntitlementInfo {
