@@ -50,7 +50,7 @@ describe("DataContainerService", () => {
                 {
                     provide: ToastService,
                     useValue: {
-                        info: () => { },
+                        infoWithTitle: () => { },
                         error: () => { },
                         warning: () => { }
                     }
@@ -134,12 +134,12 @@ describe("DataContainerService", () => {
         } as ShareUrl;
         vi.spyOn(shareUrlsService, "getSelectedShareUrl").mockReturnValue(null);
         vi.spyOn(shareUrlsService, "setShareUrlById").mockReturnValue(Promise.resolve(shareUrl));
-        vi.spyOn(toastService, "info");
+        vi.spyOn(toastService, "infoWithTitle");
         (runningContextService as { isIFrame: boolean }).isIFrame = false;
         await service.setShareUrlAfterNavigation("42");
 
         expect(shareUrlsService.setShareUrlById).toHaveBeenCalledWith("42");
-        expect(toastService.info).toHaveBeenCalledWith("desc", "title");
+        expect(toastService.infoWithTitle).toHaveBeenCalledWith("title", "desc");
         expect(mapService.fitBounds).toHaveBeenCalled();
     }));
 
@@ -176,13 +176,13 @@ describe("DataContainerService", () => {
         } as ShareUrl;
         vi.spyOn(shareUrlsService, "getSelectedShareUrl").mockReturnValue(null);
         vi.spyOn(shareUrlsService, "setShareUrlById").mockReturnValue(Promise.resolve(shareUrl));
-        vi.spyOn(toastService, "info");
+        vi.spyOn(toastService, "infoWithTitle");
         vi.spyOn(layerService, "selectBaseLayer");
 
         await service.setShareUrlAfterNavigation("123");
 
         expect(shareUrlsService.setShareUrlById).toHaveBeenCalledWith("123");
-        expect(toastService.info).not.toHaveBeenCalled();
+        expect(toastService.infoWithTitle).not.toHaveBeenCalled();
         expect(layerService.selectBaseLayer).toHaveBeenCalled();
     }));
 

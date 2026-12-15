@@ -111,7 +111,7 @@ export class DataContainerService {
             shareUrl = await this.shareUrlsService.setShareUrlById(shareId);
             this.setData(shareUrl.dataContainer, this.runningContextService.isCapacitor);
             if (!this.runningContextService.isIFrame) {
-                this.toastService.info(shareUrl.description, shareUrl.title);
+                this.toastService.infoWithTitle(shareUrl.title, shareUrl.description);
             } else {
                 this.layersService.selectBaseLayer(shareUrl.dataContainer.baseLayer.key);
             }
