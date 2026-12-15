@@ -2,7 +2,7 @@ import { computed, inject, Service } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { Store } from "@ngxs/store";
 import { firstValueFrom, timeout } from "rxjs";
-import { PAYWALL_RESULT, Purchases } from "@revenuecat/purchases-capacitor";
+import { PAYWALL_RESULT, Purchases, type PurchasesEntitlementInfo } from "@revenuecat/purchases-capacitor";
 import { RevenueCatUI } from "@revenuecat/purchases-capacitor-ui";
 
 import { RunningContextService } from "./running-context.service";
@@ -13,6 +13,8 @@ import { Urls } from "../urls";
 import type { ApplicationState } from "../models";
 
 const OFFLINE_MAPS_SUBSCRIPTION = "offline_map";
+const NOT_CHECKED = "not checked";
+const NEVER_HAD = "never had";
 
 @Service()
 export class PurchaseService {
@@ -21,6 +23,9 @@ export class PurchaseService {
     private readonly loggingService = inject(LoggingService);
     private readonly httpClient = inject(HttpClient);
     private readonly store = inject(Store);
+
+    private deviceSubscriptionStatus = NOT_CHECKED;
+    private serverSubscriptionStatus = NOT_CHECKED;
 
     private readonly isSubscribed = this.store.selectSignal((s: ApplicationState) => s.offlineState.isSubscribed);
     private readonly downloadedAreas = this.store.selectSignal((s: ApplicationState) => s.inMemoryState.downloadedAreas);
@@ -45,6 +50,8 @@ export class PurchaseService {
             this.store.dispatch(new IncrementAppLaunchesSinceLastPaywallShown());
         }
         this.store.select((state: ApplicationState) => state.userState.userInfo).subscribe(async (userInfo) => {
+            this.deviceSubscriptionStatus = NOT_CHECKED;
+            this.serverSubscriptionStatus = NOT_CHECKED;
             if (userInfo == null) {
                 this.store.dispatch(new SetOfflineSubscribedAction(false));
                 return;
@@ -70,21 +77,57 @@ export class PurchaseService {
         });
     }
 
+    /** The status for an issue report, from the last checks that were made, without making new ones */
+    public getSubscriptionStatus(): string {
+        if (this.store.selectSnapshot((s: ApplicationState) => s.userState.userInfo) == null) {
+            return "not logged in";
+        }
+        return PurchaseService.mergeSubscriptionStatuses(this.deviceSubscriptionStatus, this.serverSubscriptionStatus);
+    }
+
+    public static getEntitlementStatus(entitlement: PurchasesEntitlementInfo | undefined): string {
+        if (entitlement == null) {
+            return NEVER_HAD;
+        }
+        const expirationDate = entitlement.expirationDate?.split("T")[0];
+        if (entitlement.isActive) {
+            return expirationDate ? `active (until ${expirationDate})` : "active (no expiry)";
+        }
+        return `expired ${expirationDate}`;
+    }
+
+    /**
+     * Picks the more conclusive status. The device's one wins a tie since it has the expiration date, and
+     * "never had" comes last since it is only true when both checks have found nothing.
+     */
+    public static mergeSubscriptionStatuses(deviceStatus: string, serverStatus: string): string {
+        return ["active", "expired", "failed", NOT_CHECKED]
+            .flatMap(prefix => [deviceStatus, serverStatus].filter(status => status.startsWith(prefix)))[0] ?? NEVER_HAD;
+    }
+
     private async checkSubscription(): Promise<void> {
         try {
             const subscribed = await firstValueFrom(this.httpClient.get<boolean>(Urls.subscribed).pipe(timeout(5000)));
             this.loggingService.info(`[Store] Product is ${subscribed ? "valid" : "expired"} from server`);
             this.store.dispatch(new SetOfflineSubscribedAction(subscribed));
-        } catch {
+            this.serverSubscriptionStatus = subscribed ? "active (unknown expiry)" : NEVER_HAD;
+        } catch (error) {
+            this.serverSubscriptionStatus = `failed (${(error as Error).message})`;
             this.loggingService.info("[Store] Unable to check expiration from server, keeping current state");
         }
     }
 
     private async checkAndUpdateOfflineAvailability() {
-        const customerInfo = await Purchases.getCustomerInfo();
-        if (customerInfo.customerInfo.entitlements.active[OFFLINE_MAPS_SUBSCRIPTION]?.isActive) {
-            this.loggingService.info("[Store] Product owned! Last modified: " + customerInfo.customerInfo.entitlements.active[OFFLINE_MAPS_SUBSCRIPTION]?.latestPurchaseDate);
-            this.store.dispatch(new SetOfflineSubscribedAction(true));
+        try {
+            const customerInfo = await Purchases.getCustomerInfo();
+            this.deviceSubscriptionStatus = PurchaseService.getEntitlementStatus(customerInfo.customerInfo.entitlements.all[OFFLINE_MAPS_SUBSCRIPTION]);
+            if (customerInfo.customerInfo.entitlements.active[OFFLINE_MAPS_SUBSCRIPTION]?.isActive) {
+                this.loggingService.info("[Store] Product owned! Last modified: " + customerInfo.customerInfo.entitlements.active[OFFLINE_MAPS_SUBSCRIPTION]?.latestPurchaseDate);
+                this.store.dispatch(new SetOfflineSubscribedAction(true));
+            }
+        } catch (error) {
+            this.deviceSubscriptionStatus = `failed (${(error as Error).message})`;
+            this.loggingService.error("[Store] Failed to get the customer info: " + (error as Error).message);
         }
     }
 
@@ -104,6 +147,7 @@ export class PurchaseService {
             }
             this.checkAndUpdateOfflineAvailability();
         } catch (error) {
+            this.deviceSubscriptionStatus = `failed (${(error as Error).message})`;
             this.loggingService.error("[Store] Failed to initialize purchases connection: " + (error as Error).message);
         }
     }
