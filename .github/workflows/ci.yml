@@ -335,7 +335,6 @@ jobs:
             -scheme WebDriverAgentRunner -destination "id=$UDID" \
             IPHONEOS_DEPLOYMENT_TARGET=$(xcrun --sdk iphonesimulator --show-sdk-version) \
             GCC_TREAT_WARNINGS_AS_ERRORS=0 COMPILER_INDEX_STORE_ENABLE=NO APPIUM_XCODEBUILD_WDA_MARKER=1 -quiet
-      # A freshly created simulator sometimes stalls the tests, so a first attempt that fails or takes longer than a run usually does is tried again on a new simulator
       - name: Run iOS end to end tests
         id: e2e-ios
         timeout-minutes: 15
@@ -345,8 +344,6 @@ jobs:
         if: steps.e2e-ios.outcome == 'failure'
         run: |
           set -o pipefail
-          pkill -f "appium --port" || true
-          xcrun simctl shutdown "$UDID" || true
           UDID=$(IsraelHiking.Web/e2e/start-ios-simulator.sh | tail -n 1)
           echo "UDID=$UDID" >> "$GITHUB_ENV"
       - name: Run iOS end to end tests again
