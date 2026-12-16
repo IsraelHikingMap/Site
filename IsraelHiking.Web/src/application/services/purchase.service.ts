@@ -70,6 +70,26 @@ export class PurchaseService {
         });
     }
 
+    /**
+     * The status for an issue report, which says why `isSubscribed` is what it is. Offline it is the answer that the
+     * app store cached on the device.
+     */
+    public async getSubscriptionStatus(): Promise<string> {
+        try {
+            const entitlement = (await Purchases.getCustomerInfo()).customerInfo.entitlements.all[OFFLINE_MAPS_SUBSCRIPTION];
+            if (entitlement == null) {
+                return "never had";
+            }
+            const expirationDate = entitlement.expirationDate?.split("T")[0];
+            if (entitlement.isActive) {
+                return expirationDate ? `active (until ${expirationDate})` : "active (no expiry)";
+            }
+            return `expired ${expirationDate}`;
+        } catch (error) {
+            return `failed (${(error as Error).message})`;
+        }
+    }
+
     private async checkSubscription(): Promise<void> {
         try {
             const subscribed = await firstValueFrom(this.httpClient.get<boolean>(Urls.subscribed).pipe(timeout(5000)));
@@ -82,8 +102,9 @@ export class PurchaseService {
 
     private async checkAndUpdateOfflineAvailability() {
         const customerInfo = await Purchases.getCustomerInfo();
-        if (customerInfo.customerInfo.entitlements.active[OFFLINE_MAPS_SUBSCRIPTION]?.isActive) {
-            this.loggingService.info("[Store] Product owned! Last modified: " + customerInfo.customerInfo.entitlements.active[OFFLINE_MAPS_SUBSCRIPTION]?.latestPurchaseDate);
+        const entitlement = customerInfo.customerInfo.entitlements.active[OFFLINE_MAPS_SUBSCRIPTION];
+        if (entitlement?.isActive) {
+            this.loggingService.info("[Store] Product owned! Last modified: " + entitlement.latestPurchaseDate);
             this.store.dispatch(new SetOfflineSubscribedAction(true));
         }
     }
