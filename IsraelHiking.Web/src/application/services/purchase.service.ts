@@ -2,7 +2,7 @@ import { computed, inject, Service } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { Store } from "@ngxs/store";
 import { firstValueFrom, timeout } from "rxjs";
-import { PAYWALL_RESULT, Purchases, type PurchasesEntitlementInfo } from "@revenuecat/purchases-capacitor";
+import { PAYWALL_RESULT, Purchases } from "@revenuecat/purchases-capacitor";
 import { RevenueCatUI } from "@revenuecat/purchases-capacitor-ui";
 
 import { RunningContextService } from "./running-context.service";
@@ -76,21 +76,18 @@ export class PurchaseService {
      */
     public async getSubscriptionStatus(): Promise<string> {
         try {
-            return this.getEntitlementStatus((await Purchases.getCustomerInfo()).customerInfo.entitlements.all[OFFLINE_MAPS_SUBSCRIPTION]);
+            const entitlement = (await Purchases.getCustomerInfo()).customerInfo.entitlements.all[OFFLINE_MAPS_SUBSCRIPTION];
+            if (entitlement == null) {
+                return "never had";
+            }
+            const expirationDate = entitlement.expirationDate?.split("T")[0];
+            if (entitlement.isActive) {
+                return expirationDate ? `active (until ${expirationDate})` : "active (no expiry)";
+            }
+            return `expired ${expirationDate}`;
         } catch (error) {
             return `failed (${(error as Error).message})`;
         }
-    }
-
-    public getEntitlementStatus(entitlement: PurchasesEntitlementInfo | undefined): string {
-        if (entitlement == null) {
-            return "never had";
-        }
-        const expirationDate = entitlement.expirationDate?.split("T")[0];
-        if (entitlement.isActive) {
-            return expirationDate ? `active (until ${expirationDate})` : "active (no expiry)";
-        }
-        return `expired ${expirationDate}`;
     }
 
     private async checkSubscription(): Promise<void> {
@@ -104,14 +101,11 @@ export class PurchaseService {
     }
 
     private async checkAndUpdateOfflineAvailability() {
-        try {
-            const entitlement = (await Purchases.getCustomerInfo()).customerInfo.entitlements.all[OFFLINE_MAPS_SUBSCRIPTION];
-            if (entitlement?.isActive) {
-                this.loggingService.info("[Store] Product owned! Last modified: " + entitlement.latestPurchaseDate);
-                this.store.dispatch(new SetOfflineSubscribedAction(true));
-            }
-        } catch (error) {
-            this.loggingService.error("[Store] Failed to get the customer info: " + (error as Error).message);
+        const customerInfo = await Purchases.getCustomerInfo();
+        const entitlement = customerInfo.customerInfo.entitlements.active[OFFLINE_MAPS_SUBSCRIPTION];
+        if (entitlement?.isActive) {
+            this.loggingService.info("[Store] Product owned! Last modified: " + entitlement.latestPurchaseDate);
+            this.store.dispatch(new SetOfflineSubscribedAction(true));
         }
     }
 
