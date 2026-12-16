@@ -11,9 +11,4 @@
      * The last time the app detected that the user is offline
      */
     lastOfflineDetectedDate: Date | null;
-    /**
-     * What the app store last answered about the subscription, for an issue report next to `isSubscribed` - such
-     * as "active (until 2027-01-31)", "never had" or "failed (...)".
-     */
-    subscriptionStatus: string;
 };

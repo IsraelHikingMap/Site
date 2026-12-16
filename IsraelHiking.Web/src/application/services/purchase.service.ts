@@ -7,7 +7,7 @@ import { RevenueCatUI } from "@revenuecat/purchases-capacitor-ui";
 
 import { RunningContextService } from "./running-context.service";
 import { LoggingService } from "./logging.service";
-import { SetOfflineSubscribedAction, SetSubscriptionStatusAction } from "../reducers/offline.reducer";
+import { SetOfflineSubscribedAction } from "../reducers/offline.reducer";
 import { IncrementAppLaunchesSinceLastPaywallShown, SetLastPaywallShownDate } from "../reducers/paywall.reducer";
 import { Urls } from "../urls";
 import type { ApplicationState } from "../models";
@@ -46,7 +46,7 @@ export class PurchaseService {
         }
         this.store.select((state: ApplicationState) => state.userState.userInfo).subscribe(async (userInfo) => {
             if (userInfo == null) {
-                this.store.dispatch([new SetOfflineSubscribedAction(false), new SetSubscriptionStatusAction("not checked")]);
+                this.store.dispatch(new SetOfflineSubscribedAction(false));
                 return;
             }
             this.loggingService.info("[Store] Logged in: " + userInfo.id);
@@ -70,7 +70,18 @@ export class PurchaseService {
         });
     }
 
-    /** The status for an issue report, which says why `isSubscribed` is what it is */
+    /**
+     * The status for an issue report, which says why `isSubscribed` is what it is. Offline it is the answer that the
+     * app store cached on the device.
+     */
+    public async getSubscriptionStatus(): Promise<string> {
+        try {
+            return this.getEntitlementStatus((await Purchases.getCustomerInfo()).customerInfo.entitlements.all[OFFLINE_MAPS_SUBSCRIPTION]);
+        } catch (error) {
+            return `failed (${(error as Error).message})`;
+        }
+    }
+
     public getEntitlementStatus(entitlement: PurchasesEntitlementInfo | undefined): string {
         if (entitlement == null) {
             return "never had";
@@ -94,14 +105,12 @@ export class PurchaseService {
 
     private async checkAndUpdateOfflineAvailability() {
         try {
-            const customerInfo = await Purchases.getCustomerInfo();
-            this.store.dispatch(new SetSubscriptionStatusAction(this.getEntitlementStatus(customerInfo.customerInfo.entitlements.all[OFFLINE_MAPS_SUBSCRIPTION])));
-            if (customerInfo.customerInfo.entitlements.active[OFFLINE_MAPS_SUBSCRIPTION]?.isActive) {
-                this.loggingService.info("[Store] Product owned! Last modified: " + customerInfo.customerInfo.entitlements.active[OFFLINE_MAPS_SUBSCRIPTION]?.latestPurchaseDate);
+            const entitlement = (await Purchases.getCustomerInfo()).customerInfo.entitlements.all[OFFLINE_MAPS_SUBSCRIPTION];
+            if (entitlement?.isActive) {
+                this.loggingService.info("[Store] Product owned! Last modified: " + entitlement.latestPurchaseDate);
                 this.store.dispatch(new SetOfflineSubscribedAction(true));
             }
         } catch (error) {
-            this.store.dispatch(new SetSubscriptionStatusAction(`failed (${(error as Error).message})`));
             this.loggingService.error("[Store] Failed to get the customer info: " + (error as Error).message);
         }
     }
@@ -122,7 +131,6 @@ export class PurchaseService {
             }
             this.checkAndUpdateOfflineAvailability();
         } catch (error) {
-            this.store.dispatch(new SetSubscriptionStatusAction(`failed (${(error as Error).message})`));
             this.loggingService.error("[Store] Failed to initialize purchases connection: " + (error as Error).message);
         }
     }

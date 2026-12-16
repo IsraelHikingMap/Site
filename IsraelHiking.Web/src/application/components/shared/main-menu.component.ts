@@ -144,14 +144,13 @@ export class MainMenuComponent {
             }
             const info = await Device.getInfo();
             const downloadedAreas = this.store.selectSnapshot((s: ApplicationState) => s.inMemoryState.downloadedAreas);
-            const offlineState = this.store.selectSnapshot((s: ApplicationState) => s.offlineState);
             infoString += [
                 `Manufacture: ${info.manufacturer}`,
                 `Model: ${info.model}`,
                 `Platform: ${info.platform}`,
                 `OS version: ${info.osVersion}`,
                 `App version: ${(await App.getInfo()).version}`,
-                `Subscription: ${offlineState.isSubscribed} (${offlineState.subscriptionStatus})`,
+                `Subscription: ${this.store.selectSnapshot((s: ApplicationState) => s.offlineState.isSubscribed)} (${await this.purchaseService.getSubscriptionStatus()})`,
                 `Downloaded Areas: ${Object.values(downloadedAreas).map(a => a.area.properties.name).join(", ")}`
             ].join("\n");
             if (!this.runningContextService.isIos) {
