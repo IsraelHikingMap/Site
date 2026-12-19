@@ -15,6 +15,10 @@ public class NonPublicConfigurationData
     /// </summary>
     public string RevenueCatApiKey { get; set; }
     /// <summary>
+    /// The secret Sherlock signs its webhook calls with, to grant a month of subscription for a passed submission
+    /// </summary>
+    public string SherlockWebhookSecret { get; set; }
+    /// <summary>
     /// Mapbox access token used to fetch the satellite imagery tiles that are served to subscribed users
     /// </summary>
     public string MapboxAccessToken { get; set; }

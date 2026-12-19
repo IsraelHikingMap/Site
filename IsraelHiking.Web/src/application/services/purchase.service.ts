@@ -7,18 +7,24 @@ import { RevenueCatUI } from "@revenuecat/purchases-capacitor-ui";
 
 import { RunningContextService } from "./running-context.service";
 import { LoggingService } from "./logging.service";
+import { ToastService } from "./toast.service";
+import { ResourcesService } from "./resources.service";
 import { SetOfflineSubscribedAction } from "../reducers/offline.reducer";
 import { IncrementAppLaunchesSinceLastPaywallShown, SetLastPaywallShownDate } from "../reducers/paywall.reducer";
 import { Urls } from "../urls";
 import type { ApplicationState } from "../models";
 
 const OFFLINE_MAPS_SUBSCRIPTION = "offline_map";
+/** Sherlock's form, which calls api/files/subscribe to grant a month once a submission passes review */
+const SHERLOCK_FORM_URL = "https://portal.gotsherlock.com/submit?form_id=2848b785-cf7d-4be0-9d38-c4125159046c&user_id=";
 
 @Service()
 export class PurchaseService {
 
     private readonly runningContextService = inject(RunningContextService);
     private readonly loggingService = inject(LoggingService);
+    private readonly toastService = inject(ToastService);
+    private readonly resources = inject(ResourcesService);
     private readonly httpClient = inject(HttpClient);
     private readonly store = inject(Store);
 
@@ -139,7 +145,24 @@ export class PurchaseService {
         } else if (result === PAYWALL_RESULT.RESTORED) {
             await Purchases.syncPurchases();
             await this.checkAndUpdateOfflineAvailability();
+        } else if (result === PAYWALL_RESULT.CANCELLED) {
+            this.offerSherlockForm();
         }
+    }
+
+    /** A user that did not buy is offered a free month for posting about mapeak on social media, which Sherlock's form reviews */
+    private offerSherlockForm() {
+        this.toastService.confirm({
+            type: "YesNo",
+            message: this.resources.freeMonthForSocialPost,
+            confirmAction: () => this.openSherlockForm()
+        });
+    }
+
+    public openSherlockForm() {
+        const userInfo = this.store.selectSnapshot((s: ApplicationState) => s.userState.userInfo);
+        this.loggingService.info("[Store] Opening Sherlock's form");
+        window.open(SHERLOCK_FORM_URL + encodeURIComponent(userInfo.id));
     }
 
     private shouldShowPaywall(): boolean {

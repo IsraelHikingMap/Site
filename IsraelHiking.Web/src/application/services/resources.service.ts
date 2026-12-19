@@ -230,6 +230,8 @@ export class ResourcesService {
     public availableWithMapeakPro: string;
     public mapeakProIsPurchasedInTheApp: string;
     public renewSubscription: string;
+    public freeMonthForSocialPost: string;
+    public getFreeMonthForSocialPost: string;
     public remainingDistance: string;
     public traveledDistance: string;
     public longPressHint: string;
@@ -531,7 +533,7 @@ export class ResourcesService {
     }
 
     private async setLanguageInternal(language: Language): Promise<void> {
-        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796881656554");
+        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1797412758280");
         this.about = this.gettextCatalog.getString("About");
         this.legend = this.gettextCatalog.getString("Legend");
         this.clear = this.gettextCatalog.getString("Clear");
@@ -713,6 +715,8 @@ export class ResourcesService {
         this.availableWithMapeakPro = this.gettextCatalog.getString("Available with Mapeak Pro");
         this.mapeakProIsPurchasedInTheApp = this.gettextCatalog.getString("Mapeak Pro can be purchased in the Mapeak app for Android and iOS");
         this.renewSubscription = this.gettextCatalog.getString("Renew subscription");
+        this.getFreeMonthForSocialPost = this.gettextCatalog.getString("Get a free month for posting about Mapeak");
+        this.freeMonthForSocialPost = this.gettextCatalog.getString("Would you like a free month of Mapeak Pro for posting about Mapeak on social media?");
         this.remainingDistance = this.gettextCatalog.getString("Remaining distance");
         this.traveledDistance = this.gettextCatalog.getString("Traveled distance");
         this.longPressHint = this.gettextCatalog.getString("Long press on any button will show its usage");

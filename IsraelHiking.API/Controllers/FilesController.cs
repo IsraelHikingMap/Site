@@ -1,12 +1,18 @@
 ﻿using IsraelHiking.API.Services;
+using IsraelHiking.Common.Api;
+using IsraelHiking.Common.Configuration;
 using IsraelHiking.Common.DataContainer;
 using IsraelHiking.DataAccessInterfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace IsraelHiking.API.Controllers;
@@ -22,6 +28,7 @@ public class FilesController : ControllerBase
     private readonly IDataContainerConverterService _dataContainerConverterService;
     private readonly IOfflineFilesService _offlineFilesService;
     private readonly IReceiptValidationGateway _receiptValidationGateway;
+    private readonly NonPublicConfigurationData _nonPublicOptions;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -31,13 +38,16 @@ public class FilesController : ControllerBase
     /// <param name="dataContainerConverterService"></param>
     /// <param name="offlineFilesService"></param>
     /// <param name="receiptValidationGateway"></param>
+    /// <param name="nonPublicOptions"></param>
     /// <param name="logger"></param>
     public FilesController(IRemoteFileFetcherGateway remoteFileFetcherGateway,
         IDataContainerConverterService dataContainerConverterService,
         IOfflineFilesService offlineFilesService,
         IReceiptValidationGateway receiptValidationGateway,
+        IOptions<NonPublicConfigurationData> nonPublicOptions,
         ILogger logger)
     {
+        _nonPublicOptions = nonPublicOptions.Value;
         _remoteFileFetcherGateway = remoteFileFetcherGateway;
         _dataContainerConverterService = dataContainerConverterService;
         _offlineFilesService = offlineFilesService;
@@ -253,5 +263,44 @@ public class FilesController : ControllerBase
             _logger.LogInformation($"Subscribed user: {User.Identity?.Name}, device: {clientDetails.DeviceId}, client: {clientDetails.Info}");
         }
         return isEntitled;
+    }
+
+    /// <summary>
+    /// Sherlock's webhook
+    /// </summary>
+    /// <remarks>Grants a month of subscription to the user of a submission of Sherlock's form that passed review.
+    /// A user that is already entitled is not granted again, which is what keeps a retried call from granting twice.
+    /// A revoke is accepted and ignored - the month that was granted stays.</remarks>
+    /// <returns>Unauthorized when the call is not signed with the webhook secret</returns>
+    [HttpPost]
+    [Route("subscribe")]
+    public async Task<IActionResult> PostSubscribe()
+    {
+        await using var memoryStream = new MemoryStream();
+        await Request.Body.CopyToAsync(memoryStream);
+        var body = memoryStream.ToArray();
+        if (!IsSherlockSignatureValid(body, Request.Headers["X-Sherlock-Signature"]))
+        {
+            _logger.LogWarning("Sherlock webhook called with an invalid signature");
+            return Unauthorized();
+        }
+        var request = JsonSerializer.Deserialize<SherlockWebhookRequest>(body);
+        _logger.LogInformation($"Sherlock webhook {request.Kind} for user: {request.UserId}");
+        if (request.Kind == "grant" && !await _receiptValidationGateway.IsEntitled(request.UserId))
+        {
+            await _receiptValidationGateway.GrantMonth(request.UserId);
+        }
+        return Ok();
+    }
+
+    private bool IsSherlockSignatureValid(byte[] body, string signature)
+    {
+        if (string.IsNullOrEmpty(_nonPublicOptions.SherlockWebhookSecret) || string.IsNullOrEmpty(signature))
+        {
+            return false;
+        }
+        var digest = HMACSHA256.HashData(Encoding.UTF8.GetBytes(_nonPublicOptions.SherlockWebhookSecret), body);
+        var expected = "sha256=" + Convert.ToHexStringLower(digest);
+        return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(signature));
     }
 }

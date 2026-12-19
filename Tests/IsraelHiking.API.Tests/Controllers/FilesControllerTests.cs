@@ -35,6 +35,7 @@ public class FilesControllerTests
     private IGpxDataContainerConverter _gpxDataContainerConverter;
     private IOfflineFilesService _offlineFilesService;
     private IReceiptValidationGateway _receiptValidationGateway;
+    private NonPublicConfigurationData _nonPublicConfigurationData;
 
     private const string GPX_DATA = @"<?xml version='1.0' encoding='UTF-8' standalone='no' ?>
             <gpx xmlns='http://www.topografix.com/GPX/1/1' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:schemaLocation='http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd' version='1.1' creator='IsraelHikingMap'>
@@ -65,7 +66,10 @@ public class FilesControllerTests
         _dataContainerConverterService = new DataContainerConverterService(_gpsBabelGateway, _gpxDataContainerConverter, new RouteDataSplitterService(new ItmWgs84MathTransformFactory(), optionsProvider), Array.Empty<IConverterFlowItem>());
         _offlineFilesService = Substitute.For<IOfflineFilesService>();
         _receiptValidationGateway = Substitute.For<IReceiptValidationGateway>();
-        _controller = new FilesController(_remoteFileFetcherGateway, _dataContainerConverterService, _offlineFilesService, _receiptValidationGateway, Substitute.For<ILogger>());
+        var nonPublicOptions = Substitute.For<IOptions<NonPublicConfigurationData>>();
+        _nonPublicConfigurationData = new NonPublicConfigurationData { SherlockWebhookSecret = "secret" };
+        nonPublicOptions.Value.Returns(_nonPublicConfigurationData);
+        _controller = new FilesController(_remoteFileFetcherGateway, _dataContainerConverterService, _offlineFilesService, _receiptValidationGateway, nonPublicOptions, Substitute.For<ILogger>());
     }
 
     [TestMethod]
@@ -362,5 +366,68 @@ public class FilesControllerTests
         Assert.IsNotNull(results);
         Assert.AreEqual(42, _controller.Response.ContentLength);
         Assert.AreEqual("42", _controller.Response.Headers["X-Uncompressed-Length"].ToString());
+    }
+
+    private void SetupSherlockRequest(string body, string signature)
+    {
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(body));
+        httpContext.Request.Headers["X-Sherlock-Signature"] = signature;
+        _controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
+    }
+
+    private string SignSherlockBody(string body)
+    {
+        var digest = System.Security.Cryptography.HMACSHA256.HashData(Encoding.UTF8.GetBytes(_nonPublicConfigurationData.SherlockWebhookSecret), Encoding.UTF8.GetBytes(body));
+        return "sha256=" + Convert.ToHexStringLower(digest);
+    }
+
+    [TestMethod]
+    public void PostSubscribe_InvalidSignature_ShouldReturnUnauthorized()
+    {
+        SetupSherlockRequest("{\"user_id\":\"42\",\"kind\":\"grant\"}", "sha256=0000");
+
+        Assert.IsInstanceOfType<UnauthorizedResult>(_controller.PostSubscribe().Result);
+        _receiptValidationGateway.DidNotReceive().GrantMonth(Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void PostSubscribe_MissingSignature_ShouldReturnUnauthorized()
+    {
+        SetupSherlockRequest("{\"user_id\":\"42\",\"kind\":\"grant\"}", null);
+
+        Assert.IsInstanceOfType<UnauthorizedResult>(_controller.PostSubscribe().Result);
+    }
+
+    [TestMethod]
+    public void PostSubscribe_Grant_ShouldGrantMonth()
+    {
+        var body = "{\"user_id\":\"42\",\"kind\":\"grant\"}";
+        SetupSherlockRequest(body, SignSherlockBody(body));
+        _receiptValidationGateway.IsEntitled("42").Returns(false);
+
+        Assert.IsInstanceOfType<OkResult>(_controller.PostSubscribe().Result);
+        _receiptValidationGateway.Received(1).GrantMonth("42");
+    }
+
+    [TestMethod]
+    public void PostSubscribe_GrantForEntitledUser_ShouldNotGrantAgain()
+    {
+        var body = "{\"user_id\":\"42\",\"kind\":\"grant\"}";
+        SetupSherlockRequest(body, SignSherlockBody(body));
+        _receiptValidationGateway.IsEntitled("42").Returns(true);
+
+        Assert.IsInstanceOfType<OkResult>(_controller.PostSubscribe().Result);
+        _receiptValidationGateway.DidNotReceive().GrantMonth(Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void PostSubscribe_Revoke_ShouldDoNothing()
+    {
+        var body = "{\"user_id\":\"42\",\"kind\":\"revoke\"}";
+        SetupSherlockRequest(body, SignSherlockBody(body));
+
+        Assert.IsInstanceOfType<OkResult>(_controller.PostSubscribe().Result);
+        _receiptValidationGateway.DidNotReceive().GrantMonth(Arg.Any<string>());
     }
 }
