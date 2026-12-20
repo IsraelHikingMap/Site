@@ -1,10 +1,16 @@
-import { afterNextRender, Component, DestroyRef, ElementRef, inject, viewChild } from "@angular/core";
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, input, OnChanges, SimpleChanges, viewChild } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MapComponent } from "@maplibre/ngx-maplibre-gl";
+import { App } from "@capacitor/app";
+import { interval } from "rxjs";
 import type { Map } from "maplibre-gl";
 
 import { WeatherService } from "../../../services/weather.service";
 import { LoggingService } from "../../../services/logging.service";
-import type { WindData } from "../../../models";
+import type { WindData, WindLevel } from "../../../models";
+
+/** How often the wind is checked again while the map is open, as the server publishes the wind of each hour */
+const REFRESH_MILLISECONDS = 10 * 60 * 1000;
 
 /** The map area each particle gets, so a phone and a desktop show the same density */
 const SQUARE_PIXELS_PER_PARTICLE = 250;
@@ -21,8 +27,8 @@ const PIXELS_PER_METER_PER_SECOND = 0.12;
 /** How much of the trails is kept after each frame, the rest fades away */
 const TRAIL_FADE = 0.92;
 
-/** The wind in m/s that gets the last color, calm wind is blue and strong wind is red */
-const STRONG_WIND = 20;
+/** The wind in m/s that gets the last color, calm wind is blue and strong wind is red - the wind aloft is two to three times stronger */
+const STRONG_WIND: Record<WindLevel, number> = { "10m": 20, "700hPa": 40 };
 
 type WindParticle = {
     x: number;
@@ -68,7 +74,9 @@ class WindGrid {
     selector: "wind-particles",
     templateUrl: "./wind-particles.component.html"
 })
-export class WindParticlesComponent {
+export class WindParticlesComponent implements OnChanges {
+    public readonly level = input.required<WindLevel>();
+
     private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
 
     private readonly mapComponent = inject(MapComponent);
@@ -77,7 +85,9 @@ export class WindParticlesComponent {
     private readonly destroyRef = inject(DestroyRef);
 
     private map: Map;
+    private wind: WindData | null = null;
     private grid: WindGrid | null = null;
+    private windPath: string | null = null;
     private particles: WindParticle[] = [];
     private animationFrame = 0;
 
@@ -93,21 +103,57 @@ export class WindParticlesComponent {
             });
         });
         this.destroyRef.onDestroy(() => cancelAnimationFrame(this.animationFrame));
+        interval(REFRESH_MILLISECONDS).pipe(takeUntilDestroyed()).subscribe(() => this.loadWind());
+        const appStateListener = App.addListener("appStateChange", state => state.isActive && this.loadWind());
+        this.destroyRef.onDestroy(async () => (await appStateListener).remove());
+    }
+
+    public ngOnChanges(changes: SimpleChanges) {
+        if (changes.level) {
+            this.loadLevel();
+        }
     }
 
     private async loadWind() {
         try {
-            const wind = await this.weatherService.getWind();
-            const image = await createImageBitmap(await this.weatherService.getWindImage(wind),
+            this.wind = await this.weatherService.getWind();
+        } catch (ex) {
+            this.loggingService.warning(`[Wind] Unable to load the wind: ${(ex as Error).message}`);
+            return;
+        }
+        await this.loadLevel();
+    }
+
+    /**
+     * Downloads the image of the level asked for, only when it is not already on screen - another hour or another level.
+     * An image that arrives after the level changed again is dropped.
+     */
+    private async loadLevel() {
+        const wind = this.wind;
+        if (wind == null) {
+            return;
+        }
+        const level = this.level();
+        const path = wind.levels[level];
+        if (path === this.windPath) {
+            return;
+        }
+        this.windPath = path;
+        try {
+            const image = await createImageBitmap(await this.weatherService.getWindImage(wind, level),
                 { colorSpaceConversion: "none", premultiplyAlpha: "none" });
             const canvas = document.createElement("canvas");
             canvas.width = wind.width;
             canvas.height = wind.height;
             const context = canvas.getContext("2d", { willReadFrequently: true });
             context.drawImage(image, 0, 0);
+            if (this.windPath !== path) {
+                return;
+            }
             this.grid = new WindGrid(wind, context.getImageData(0, 0, wind.width, wind.height).data);
         } catch (ex) {
-            this.loggingService.warning(`[Wind] Unable to load the wind: ${(ex as Error).message}`);
+            this.windPath = null;
+            this.loggingService.warning(`[Wind] Unable to load the ${level} wind: ${(ex as Error).message}`);
         }
     }
 
@@ -143,12 +189,13 @@ export class WindParticlesComponent {
         context.fillRect(0, 0, width, height);
         context.globalCompositeOperation = "source-over";
         context.lineWidth = 1.5;
+        const strongWind = STRONG_WIND[this.level()];
         for (const particle of this.particles) {
             const lngLat = this.map.unproject([particle.x, particle.y]);
             const [u, v] = this.grid.getWindAt(lngLat.lng, lngLat.lat);
             const x = particle.x + u * PIXELS_PER_METER_PER_SECOND;
             const y = particle.y - v * PIXELS_PER_METER_PER_SECOND;
-            context.strokeStyle = `hsla(${200 - 200 * Math.min(Math.hypot(u, v) / STRONG_WIND, 1)}, 85%, 40%, 0.9)`;
+            context.strokeStyle = `hsla(${200 - 200 * Math.min(Math.hypot(u, v) / strongWind, 1)}, 85%, 40%, 0.9)`;
             context.beginPath();
             context.moveTo(particle.x, particle.y);
             context.lineTo(x, y);

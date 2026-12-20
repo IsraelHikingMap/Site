@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
 import { Dir } from "@angular/cdk/bidi";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
@@ -7,6 +7,7 @@ import { MatSlider, MatSliderThumb } from "@angular/material/slider";
 import { LayerComponent, MapComponent, RasterDemSourceComponent } from "@maplibre/ngx-maplibre-gl";
 import { Store } from "@ngxs/store";
 import { filter, interval, Subject, switchMap } from "rxjs";
+import { App } from "@capacitor/app";
 import type { ColorReliefLayerSpecification, Map, StyleSpecification } from "maplibre-gl";
 import type { ExpressionSpecification } from "@maplibre/maplibre-gl-style-spec";
 
@@ -24,13 +25,19 @@ import { WeatherService } from "../../services/weather.service";
 import { MapService } from "../../services/map.service";
 import { ToastService } from "../../services/toast.service";
 import { Urls } from "../../urls";
-import type { ApplicationState, RadarFrames, RadarFrame } from "../../models";
+import type { ApplicationState, RadarFrames, RadarFrame, WindLevel } from "../../models";
 
 /** How far back from the latest radar scan of the area in view the frames go, enough to see which way the rain is heading */
 const TIMELINE_SECONDS = 30 * 60;
 
 /** How long each frame is shown - the server lists a frame a minute, moving the rain between its radar scans */
 const FRAME_MILLISECONDS = 200;
+
+/** How often the frames are fetched again while the dialog is open, as the server lists a new frame every minute */
+const REFRESH_MILLISECONDS = 60 * 1000;
+
+/** Up to this zoom the particles follow the wind about 3 km up, which moves the rain clouds, above it the wind near the ground */
+const CLOUD_WIND_MAX_ZOOM = 11;
 
 /** How long the latest scan of the area stays before its forecast plays, so the last rain the radar saw can be read */
 const HOLD_LATEST_MILLISECONDS = 1500;
@@ -97,6 +104,10 @@ export class RainRadarDialogComponent {
     public readonly isPlaying = signal(true);
     public readonly frame = computed(() => this.frames()[this.frameIndex()]);
     public readonly latestScanIndex = computed(() => this.frames().filter(frame => !frame.isForecast).length - 1);
+    /** Which wind the particles show, as it changes with the zoom */
+    public readonly windLevel = signal<WindLevel>("700hPa");
+    public readonly windLabel = computed(() =>
+        this.windLevel() === "700hPa" ? this.resources.windAtCloudHeight : this.resources.windNearTheGround);
     /** Where on the timeline the forecast starts, in percent, marked so it is not taken for what the radar saw */
     public readonly forecastStart = computed(() => {
         const frames = this.frames();
@@ -110,6 +121,7 @@ export class RainRadarDialogComponent {
     private readonly mapService = inject(MapService);
     private readonly toastService = inject(ToastService);
     private readonly store = inject(Store);
+    private readonly destroyRef = inject(DestroyRef);
 
     private readonly mapCenters = new Subject<[number, number]>();
 
@@ -121,6 +133,7 @@ export class RainRadarDialogComponent {
         this.style = this.defaultStyleService.getStyleWithPlaceholders();
         this.center = [location.longitude, location.latitude];
         this.zoom = location.zoom;
+        this.windLevel.set(this.getWindLevel(this.zoom));
         const routes = this.store.selectSnapshot((state: ApplicationState) => state.routes.present);
         this.routesGeoJson = {
             type: "FeatureCollection",
@@ -130,6 +143,9 @@ export class RainRadarDialogComponent {
             .subscribe(frames => this.replaceFrames(frames));
         interval(FRAME_MILLISECONDS).pipe(filter(() => this.isPlaying() && this.frames().length > 0), takeUntilDestroyed())
             .subscribe(() => this.playNextFrame());
+        interval(REFRESH_MILLISECONDS).pipe(takeUntilDestroyed()).subscribe(() => this.refreshFrames());
+        const appStateListener = App.addListener("appStateChange", state => state.isActive && this.refreshFrames());
+        this.destroyRef.onDestroy(async () => (await appStateListener).remove());
         this.mapCenters.next(this.center);
     }
 
@@ -162,12 +178,26 @@ export class RainRadarDialogComponent {
         const center = this.map.getCenter();
         this.mapService.jumpTo(center, this.map.getZoom());
         this.mapCenters.next([center.lng, center.lat]);
+        this.windLevel.set(this.getWindLevel(this.map.getZoom()));
     }
 
     public mapLoaded(map: Map) {
         this.map = map;
         this.mapService.setTransformRequest(map);
         this.mapService.addArrowToMap(map);
+    }
+
+    private getWindLevel(zoom: number): WindLevel {
+        return zoom <= CLOUD_WIND_MAX_ZOOM ? "700hPa" : "10m";
+    }
+
+    /**
+     * Fetches the frames of the area in view again, so a dialog left open, or an app brought back after hours in the
+     * background, does not keep playing rain that is long gone.
+     */
+    private refreshFrames() {
+        const center = this.map?.getCenter();
+        this.mapCenters.next(center == null ? this.center : [center.lng, center.lat]);
     }
 
     /**
@@ -246,13 +276,19 @@ export class RainRadarDialogComponent {
         return this.map?.getSource(frame.key) != null && this.map.isSourceLoaded(frame.key);
     }
 
-    /** The raw reflectivity tiles of a frame, smoothed to the resolution of its radar */
+    /**
+     * The raw reflectivity tiles of a frame, smoothed to the resolution of its radar. A forecast frame is keyed and
+     * addressed by the scan it is forecast from, as its time is listed again once a newer scan comes in - forecast anew,
+     * or seen by the radar - and its tiles kept on the map or in the browser's cache would show the old forecast.
+     */
     private getFrameDetails(frame: RadarFrame, radarFrames: RadarFrames, language: string, latestScan: number): RainRadarFrameDetails {
+        const isForecast = frame.time > latestScan;
+        const scan = isForecast ? `?scan=${latestScan}` : "";
         return {
-            key: `rain-radar-${frame.time}`,
+            key: `rain-radar-${frame.time}${isForecast ? `-${latestScan}` : ""}`,
             time: new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit" }).format(new Date(frame.time * 1000)),
-            tiles: [`${radarFrames.host}${frame.path}/512/{z}/{x}/{y}/255/1_0.png`],
-            isForecast: frame.time > latestScan
+            tiles: [`${radarFrames.host}${frame.path}/512/{z}/{x}/{y}/255/1_0.png${scan}`],
+            isForecast
         };
     }
 }

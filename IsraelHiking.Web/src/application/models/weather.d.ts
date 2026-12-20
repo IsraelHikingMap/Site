@@ -62,6 +62,9 @@ export type LatestRadarScan = {
  * with `width` x `height` points every `resolution` degrees from `west` and `north`, holding the eastward wind (u) in its
  * red channel and the northward wind (v) in its green one, both mapped from `min`..`max` m/s to 0..255.
  */
+/** The wind levels the radar server publishes, by ECMWF's names: near the ground, and about 3 km up where it moves the rain clouds */
+export type WindLevel = "10m" | "700hPa";
+
 export type WindData = {
     time: number;
     run: number;
@@ -73,5 +76,5 @@ export type WindData = {
     min: number;
     max: number;
     host: string;
-    path: string;
+    levels: Record<WindLevel, string>;
 };
