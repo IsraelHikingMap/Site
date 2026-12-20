@@ -45,6 +45,7 @@ export class NearbySidebarComponent {
     private readonly store = inject(Store);
     private readonly mapService = inject(MapService);
     private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly destroyRef = inject(DestroyRef);
     private readonly highlightedPoi = this.store.selectSignal((state: ApplicationState) => state.inMemoryState.highlightedPoi);
 
     /** The places around the map center, or null until the first of them are read */
@@ -62,26 +63,25 @@ export class NearbySidebarComponent {
     private loadCount = 0;
 
     constructor() {
-        const destroyRef = inject(DestroyRef);
         afterNextRender(() => combineLatest([
             this.store.select((state: ApplicationState) => state.locationState),
             this.store.select((state: ApplicationState) => state.layersState.visiblePoisCategories)
-        ]).pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.load()));
-        destroyRef.onDestroy(() => this.store.dispatch(new SetHighlightedPoiAction(null)));
+        ]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load()));
+        this.destroyRef.onDestroy(() => this.store.dispatch(new SetHighlightedPoiAction(null)));
     }
 
     public close() {
         this.sidebarService.hide();
     }
 
-    /** Marks the place on the map, and opens it when it is tapped again, as its mark on the map can be small or hidden under the sheet */
-    public select(result: SearchResultsPointOfInterest) {
-        if (this.isHighlighted(result)) {
-            this.router.navigate([RouteStrings.POI, result.source, result.id],
-                { queryParams: { language: this.resources.getCurrentLanguageCodeSimplified() } });
-            return;
-        }
-        this.store.dispatch(new SetHighlightedPoiAction(result));
+    /** Marks the place on the map, or clears the mark when it is already there, so the list never opens a place by surprise */
+    public toggleHighlight(result: SearchResultsPointOfInterest) {
+        this.store.dispatch(new SetHighlightedPoiAction(this.isHighlighted(result) ? null : result));
+    }
+
+    public open(result: SearchResultsPointOfInterest) {
+        this.router.navigate([RouteStrings.POI, result.source, result.id],
+            { queryParams: { language: this.resources.getCurrentLanguageCodeSimplified() } });
     }
 
     public isHighlighted(result: SearchResultsPointOfInterest): boolean {

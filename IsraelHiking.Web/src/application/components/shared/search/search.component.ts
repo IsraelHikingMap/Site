@@ -27,12 +27,7 @@ import type { ApplicationState, SearchResultsPointOfInterest } from "../../../mo
     styleUrls: ["./search.component.scss"],
     encapsulation: ViewEncapsulation.None,
     imports: [NgClass, Dir, MatFormField, MatPrefix, MatSuffix, MatInput, FormsModule, MatAutocompleteTrigger, MatAutocomplete,
-        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, PoiRowComponent, PoiTileComponent],
-    host: {
-        "class": "md:transition-[max-width] md:duration-200",
-        "[class.md:max-w-sm]": "isExpandable() && !isExpanded()",
-        "[class.md:max-w-lg]": "isExpandable() && isExpanded()"
-    }
+        MatAutocompleteOrigin, ReactiveFormsModule, MatOption, MatOptgroup, MatIconButton, PoiRowComponent, PoiTileComponent]
 })
 export class SearchComponent {
 
@@ -43,8 +38,8 @@ export class SearchComponent {
     public readonly useMapCenter = input(false, { transform: booleanAttribute });
 
     /**
-     * A search in a toolbar is kept small to leave the map in view, and grows while in use - wider on a wide screen,
-     * and over the whole of a narrow one once it has results, which would not fit below it.
+     * A search in a toolbar covers the whole of a narrow screen while in use once it has results, which would not fit
+     * below it. It is marked by `search-expanded` while in use, for the toolbar to widen it and hide what is next to it.
      */
     public readonly isExpandable = input(false, { transform: booleanAttribute });
     public readonly showRecentResults = input(false, { transform: booleanAttribute });
@@ -214,9 +209,23 @@ export class SearchComponent {
 
     /** Gives the map and the menu back once the user is done searching - the input is left and its results are closed */
     public collapseWhenDone() {
-        if (this.searchFromInput()?.nativeElement !== this.document.activeElement && !this.matAutocompleteTriggers()[0]?.panelOpen) {
+        if (!this.isInputFocused() && !this.matAutocompleteTriggers()[0]?.panelOpen) {
             this.isExpanded.set(false);
         }
+    }
+
+    /**
+     * The results announce they closed while they still count as open, so only the focus tells whether the user is done,
+     * see {@link collapseWhenDone}.
+     */
+    public collapseWhenResultsClose() {
+        if (!this.isInputFocused()) {
+            this.isExpanded.set(false);
+        }
+    }
+
+    private isInputFocused(): boolean {
+        return this.searchFromInput()?.nativeElement === this.document.activeElement;
     }
 
     public selectSearchTermOnFocus() {

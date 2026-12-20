@@ -12,12 +12,21 @@
     <p class="m-0 px-2 py-4 opacity-70">{{emptyMessage()}}</p>
     }
     @for (result of shownResults(); track result.source + result.id) {
-    <button type="button" matRipple class="w-30 flex-none cursor-pointer rounded-xl border-0 p-1 text-start text-inherit"
-      [class]="isHighlighted(result) ? 'bg-brand-tonal' : 'bg-transparent'" [attr.aria-pressed]="isHighlighted(result)"
-      [dir]="resources.getDirection(result.title)" (click)="select(result)" analyticsOn="click" analyticsCategory="POI"
-      analyticsLabel="Highlight POI from nearby">
-      <poi-tile [result]="result" [imageUrl]="getImageUrl(result)" [distance]="getDistanceFromMapCenter(result)"></poi-tile>
-    </button>
+    <div class="relative flex-none">
+      <button type="button" matRipple class="w-30 cursor-pointer rounded-xl border-0 p-1 text-start text-inherit"
+        [class]="isHighlighted(result) ? 'bg-brand-tonal' : 'bg-transparent'" [attr.aria-pressed]="isHighlighted(result)"
+        [dir]="resources.getDirection(result.title)" (click)="toggleHighlight(result)" analyticsOn="click" analyticsCategory="POI"
+        analyticsLabel="Toggle POI highlight from nearby">
+        <poi-tile [result]="result" [imageUrl]="getImageUrl(result)" [distance]="getDistanceFromMapCenter(result)"></poi-tile>
+      </button>
+      @if (isHighlighted(result)) {
+      <button mat-icon-button type="button" class="absolute! end-2 top-2 bg-black/50! text-white! [--mat-icon-button-state-layer-size:32px] p-0!"
+        (click)="open(result)" [attr.aria-label]="resources.moreInfo" analyticsOn="click" analyticsCategory="POI"
+        analyticsLabel="Open POI from nearby">
+        <i class="fa icon-info-circle"></i>
+      </button>
+      }
+    </div>
     }
   </div>
 </div>

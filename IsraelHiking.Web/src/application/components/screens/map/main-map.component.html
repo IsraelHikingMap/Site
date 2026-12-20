@@ -8,7 +8,7 @@
         </div>
         } @else {
         <search useMapCenter isExpandable showRecentResults showNearbyResults [placeholder]="resources.searchPlaceHolder"
-            (resultSelected)="openSearchResult($event)" class="pointer-events-auto block w-full"></search>
+            (resultSelected)="openSearchResult($event)" class="pointer-events-auto block w-full md:max-w-sm md:has-[.search-expanded]:max-w-lg md:transition-[max-width] md:duration-200"></search>
         }
     </div>
     <main-menu class="max-md:group-has-[.search-expanded]:hidden pointer-events-auto flex shrink-0 items-center gap-1 rounded-full bg-surface p-1 shadow-md"></main-menu>
