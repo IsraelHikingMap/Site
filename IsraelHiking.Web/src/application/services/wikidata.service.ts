@@ -76,57 +76,6 @@ export class WikidataService implements ImageAttributionProvider {
         return [language, "en"].find(preferred => articleLanguages.includes(preferred)) ?? articleLanguages[0] ?? language;
     }
 
-    public async createFeatureFromPageId(wikidataId: string, language: string): Promise<GeoJSON.Feature> {
-        const wikidata = await this.getWikidataFromId(wikidataId);
-
-        const feature: GeoJSON.Feature<GeoJSON.Point> = {
-            type: "Feature",
-            properties: {
-                identifier: wikidataId,
-                wikidata: wikidataId,
-                poiSource: "Wikidata",
-                poiId: "Wikidata_" + wikidataId,
-                poiIcon: "icon-wikipedia-w",
-                poiCategory: "Wikipedia",
-                poiIconColor: "black"
-            },
-            geometry: {
-                type: "Point",
-                coordinates: []
-            }
-        };
-        await this.setDescriptionAndImages(wikidata, feature, language || this.resources.getCurrentLanguageCodeSimplified());
-        const lngLat = this.setLocation(wikidata, feature);
-        feature.geometry.coordinates = [lngLat.lng, lngLat.lat];
-        for (const link of Object.keys(wikidata.sitelinks).filter(l => l.endsWith("wiki"))) {
-            const lang = link.replace("wiki", "");
-            feature.properties["name:" + lang] = wikidata.sitelinks[link].title;
-        }
-        feature.properties.name = wikidata.labels?.mul || wikidata.sitelinks[Object.keys(wikidata.sitelinks)[0]]?.title;
-        for (const lang of Object.keys(wikidata.labels || {})) {
-            if (lang === "mul") {
-                continue;
-            }
-            if (!feature.properties["name:" + lang]) {
-                feature.properties["name:" + lang] = wikidata.labels[lang];
-            }
-        }
-        if (!feature.properties.description && !feature.properties.poiExternalDescription && !feature.properties["description:" + language] && wikidata.descriptions?.[language]) {
-            GeoJSONUtils.setDescription(feature, wikidata.descriptions[language], language);
-        }
-        if (language !== "en" && wikidata.sitelinks["enwiki"]) {
-            feature.properties["name:en"] = wikidata.sitelinks["enwiki"].title;
-            const imageAndDescription = await this.getDescriptionAndImageByLanguageAndTitle("en", wikidata.sitelinks["enwiki"].title);
-            if (imageAndDescription) {
-                feature.properties["description:en"] = imageAndDescription.description;
-            }
-        }
-        if (!feature.properties.website) {
-            GeoJSONUtils.setProperty(feature, "website", `${Urls.wikidata}/wiki/${wikidataId}`);
-        }
-        return feature;
-    }
-
     private async getWikidataFromId(wikidataId: string): Promise<WikiDataPage> {
         const url = Urls.wikidataEntities + wikidataId;
         return await firstValueFrom(this.httpClient.get<WikiDataPage>(url).pipe(timeout(3000)));
@@ -167,17 +116,6 @@ export class WikidataService implements ImageAttributionProvider {
             description: page.extract,
             image: this.removeTrackingParameters(page.original?.source)
         };
-    }
-
-    private setLocation(wikidata: WikiDataPage, feature: GeoJSON.Feature) {
-        const latLng = { lat: 0, lng: 0 };
-        if (wikidata.statements.P625 && wikidata.statements.P625.length > 0) {
-            const coordinates = wikidata.statements.P625[0].value.content;
-            latLng.lat = coordinates.latitude;
-            latLng.lng = coordinates.longitude;
-        }
-        GeoJSONUtils.setLocation(feature, latLng);
-        return latLng;
     }
 
     private async setImageFromWikidata(wikidata: WikiDataPage, feature: GeoJSON.Feature) {

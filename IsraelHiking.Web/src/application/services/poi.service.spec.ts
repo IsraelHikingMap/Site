@@ -95,8 +95,7 @@ describe("Poi Service", () => {
                 {
                     provide: WikidataService,
                     useValue: {
-                        enritchFeatureFromWikimedia: () => Promise.resolve(),
-                        createFeatureFromPageId: () => Promise.resolve()
+                        enritchFeatureFromWikimedia: () => Promise.resolve()
                     }
                 },
                 {
@@ -737,16 +736,6 @@ describe("Poi Service", () => {
 
         await expect(poiService.getBasicInfo(id, source)).rejects.toThrow();
     }));
-
-    it("Should get a point by id and source from Wikidata", inject([PoiService],
-        async (poiService: PoiService) => {
-            const id = "42";
-            const source = "Wikidata";
-
-            const feature = await poiService.getBasicInfo(id, source);
-            expect(feature).not.toBeNull();
-        }
-    ));
 
     it("Should get a line by id and source from Users share", inject([PoiService, ShareUrlsService],
         async (poiService: PoiService, shareUrlsService: ShareUrlsService) => {

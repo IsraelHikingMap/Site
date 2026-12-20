@@ -354,11 +354,6 @@ export class PoiService {
                     this.adjustGeolocationBasedOnTileData(id, poi);
                     return poi;
                 }
-                case "Wikidata": {
-                    const poi = await this.wikidataService.createFeatureFromPageId(id, language);
-                    this.poisCache.splice(0, 0, poi);
-                    return poi;
-                }
                 case RouteStrings.COORDINATES: {
                     const poi = this.getFeatureFromCoordinatesId(id, language);
                     return poi;
