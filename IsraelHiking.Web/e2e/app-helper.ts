@@ -10,7 +10,7 @@ export interface AppElement {
 }
 
 /** The place the app is opened at, which the tests click around. */
-export const LOCATION = { latitude: 31.7734, longitude: 35.2706 };
+export const LOCATION = { latitude: 31.05, longitude: 34.46 };
 
 /**
  * Everything the end to end tests need from the framework and the platform they run on, with nothing about mapeak in
