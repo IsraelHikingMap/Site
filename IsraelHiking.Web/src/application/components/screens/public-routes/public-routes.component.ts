@@ -12,7 +12,7 @@ import { SearchComponent } from "../../shared/search/search.component";
 import { MainMenuComponent } from "../../shared/main-menu.component";
 import { AnalyticsDirective } from "../../../directives/analytics.directive";
 import { orderBy } from "lodash-es";
-import { filter, skip } from "rxjs";
+import { distinctUntilChanged, filter, skip } from "rxjs";
 import type { StyleSpecification, Map, MapSourceDataEvent, FilterSpecification, MapLayerMouseEvent } from "maplibre-gl";
 
 import { ZoomComponent } from "../../shared/zoom.component";
@@ -38,7 +38,8 @@ import { GeoJSONUtils } from "../../../services/geojson-utils";
 import { PoiProperties } from "../../../services/osm-tags.service";
 import { RouteStrings } from "../../../services/hash.service";
 import { initialState } from "../../../reducers/initial-state";
-import { SetPublicRoutesSearchResultAction } from "../../../reducers/in-memory.reducer";
+import { SetPublicRoutesFilterAction, SetPublicRoutesSearchResultAction } from "../../../reducers/in-memory.reducer";
+import { editableCopy } from "../../../reducers/editable-copy";
 import { Urls } from "../../../urls";
 import type { Immutable } from "immer";
 import type { ApplicationState, CategoryType, PublicRoutesFilter, SearchResultsPointOfInterest } from "../../../models";
@@ -194,6 +195,10 @@ export class PublicRoutesComponent {
         this.store.select((state: ApplicationState) => state.inMemoryState.publicRoutesSearchResult)
             .pipe(takeUntilDestroyed(this.destroyRef), filter(searchResult => searchResult != null))
             .subscribe(searchResult => this.onSearchResult(searchResult));
+        this.setUserFilterFromAddress();
+        this.store.select((state: ApplicationState) => state.inMemoryState.publicRoutesFilter.userId)
+            .pipe(takeUntilDestroyed(this.destroyRef), distinctUntilChanged(), skip(1))
+            .subscribe(() => this.setAddress());
         const { source, id } = this.activatedRoute.snapshot.firstChild?.params ?? {};
         if (source && id) {
             this.selectRouteFromAddress(source, id);
@@ -293,7 +298,7 @@ export class PublicRoutesComponent {
         this.selectedRoutePoint.set(null);
         this.stopAntPath();
         this.selectedRouteDetails.set(null);
-        this.setAddress(null);
+        this.setAddress();
         this.selectedRouteGeoJson.set({
             type: "FeatureCollection",
             features: []
@@ -311,7 +316,7 @@ export class PublicRoutesComponent {
         this.startAntPath();
         afterNextRender(() => ScrollToDirective.scrollTo(`route-${feature.properties.poiId}`, 60), { injector: this.injector });
         this.selectedRouteDetails.set(feature);
-        this.setAddress(feature);
+        this.setAddress();
         this.isAtTrailHead.set(!this.routeLinesInView.includes(feature));
         this.hoverFeature.set(null);
         const fullFeature = await this.poiService.getBasicInfo(feature.properties.identifier, feature.properties.poiSource, this.resources.getCurrentLanguageCodeSimplified());
@@ -382,13 +387,30 @@ export class PublicRoutesComponent {
     }
 
     /**
-     * Writes the selected route into the address bar, so it can be shared or reloaded, without navigating,
-     * which would recreate the screen.
+     * Writes the selected route and the user whose routes are filtered into the address bar, so they can be
+     * shared or reloaded, without navigating, which would recreate the screen.
      */
-    private setAddress(route: GeoJSON.Feature<GeoJSON.Point, PoiProperties>) {
+    private setAddress() {
+        const route = this.selectedRoutePoint();
         const segments = route == null ? [RouteStrings.ROUTE_PUBLIC_ROUTES]
             : [RouteStrings.ROUTE_PUBLIC_ROUTES, route.properties.poiSource, route.properties.identifier];
-        this.location.replaceState(this.router.serializeUrl(this.router.createUrlTree(segments)));
+        const userId = this.filters().userId;
+        const queryParams = userId ? { [RouteStrings.USER]: userId } : {};
+        this.location.replaceState(this.router.serializeUrl(this.router.createUrlTree(segments, { queryParams })));
+    }
+
+    /**
+     * Takes the user filter from the address the screen opened with, so a shared address shows the same routes
+     * and an address without a user does not keep the filter of an earlier visit hidden from it.
+     */
+    private setUserFilterFromAddress() {
+        const userId = this.activatedRoute.snapshot.queryParamMap.get(RouteStrings.USER);
+        const filters = editableCopy(this.store.selectSnapshot((s: ApplicationState) => s.inMemoryState.publicRoutesFilter));
+        if (filters.userId === userId) {
+            return;
+        }
+        filters.userId = userId;
+        this.store.dispatch(new SetPublicRoutesFilterAction(filters));
     }
 
     /**

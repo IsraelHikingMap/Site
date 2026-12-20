@@ -43,6 +43,7 @@ export class RouteStrings {
     public static readonly LANGUAGE = "language";
     public static readonly EDIT = "edit";
     public static readonly HIGHLIGHT = "highlight";
+    public static readonly USER = "user";
 }
 
 @Service()
