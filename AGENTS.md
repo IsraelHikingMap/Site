@@ -46,6 +46,20 @@ a `forecast` rather than something located. For what comes from an outside API, 
 such as MET Norway's `ForecastTimeStep` and `next_1_hours`, so it can be looked up in the API's
 documentation.
 
+### Methods
+
+Do not make a method `static` when it is only called from inside its own class - make it a private
+method of the instance. A `static` method on a service reads as part of its public API and invites
+callers to reach for it without the service, and a test that calls it directly pins the helper instead
+of testing the behaviour of the public method it serves.
+
+### State
+
+Keep state that the app reads in the store - `inMemoryState` for what lives only until the app closes -
+and not in the fields of a service. A field of a service is invisible to anything that does not hold the
+service, can not be selected or reacted to, and has to be reset by hand, while the store already has one
+place for each value, an action for each change, and can be set up directly in a test with `store.reset`.
+
 ### Signals
 
 Do not use `effect`. A value that follows other signals is a `computed`, a component that has to react

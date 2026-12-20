@@ -4,6 +4,7 @@ using IsraelHiking.Common.DataContainer;
 using IsraelHiking.Common.Extensions;
 using IsraelHiking.DataAccessInterfaces.Repositories;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 using NetTopologySuite.Geometries;
@@ -29,6 +30,8 @@ namespace IsraelHiking.API.Controllers;
 [ApiController]
 public class OsmTracesController : ControllerBase
 {
+    private const int PICTURE_CACHE_SECONDS = 365 * 24 * 60 * 60;
+
     private readonly IClientsFactory _clientsFactory;
     private readonly IDataContainerConverterService _dataContainerConverterService;
     private readonly IImageCreationGateway _imageCreationGateway;
@@ -81,16 +84,24 @@ public class OsmTracesController : ControllerBase
     /// <summary>
     /// Get a trace image
     /// </summary>
-    /// <remarks>Generates and returns a 128x128 PNG preview image for the given OSM trace.</remarks>
+    /// <remarks>
+    /// Generates and returns a 128x128 PNG preview image for the given OSM trace.
+    /// Only a rendered image is cached, so that a failure of the image server is not kept by the clients for a year.
+    /// </remarks>
     /// <param name="id"></param>
     /// <returns></returns>
-    [ResponseCache(Duration = 31536000)]
     [HttpGet("{id}/picture")]
     public async Task<IActionResult> GetTraceByIdImage(int id)
     {
         var container = await GetTraceById(id);
         container.BaseLayer = new LayerData();
         var image = await _imageCreationGateway.Create(container, 128, 128);
+        if (image == null)
+        {
+            _logger.LogWarning($"Unable to create an image for trace: {id}");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+        Response.Headers.CacheControl = $"public, max-age={PICTURE_CACHE_SECONDS}";
         return new FileContentResult(image, new MediaTypeHeaderValue("image/png"));
     }
 

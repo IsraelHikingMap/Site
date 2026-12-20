@@ -14,6 +14,6 @@ public interface IImageCreationGateway
     /// <param name="dataContainer">The data to create the iamge from</param>
     /// <param name="width">Desired image width</param>
     /// <param name="height">Desired image height</param>
-    /// <returns>Bitmap image represented as bytes</returns>
+    /// <returns>Bitmap image represented as bytes, null when the image server failed to render it</returns>
     Task<byte[]> Create(DataContainerPoco dataContainer, int width, int height);
 }

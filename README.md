@@ -19,7 +19,7 @@ The following services are used over HTTPS and are not a part of the deployment,
 * [RevenueCat](https://www.revenuecat.com/) and [iaptic](https://www.iaptic.com/) - subscription receipt validation
 * [Imgur](https://imgur.com/) - anonymous image upload
 * mapeak.com - the offline map files and the offline routing tiles the mobile client downloads
-* [Panoramax](https://panoramax.fr/), [iNature](https://inature.info/) and [Nakeb](https://www.nakeb.co.il/) - content the clients fetch directly
+* [Panoramax](https://panoramax.fr/) and [iNature](https://inature.info/) - content the clients fetch directly
 
 # Technology stack
 The technology stack of this site is based on the following frameworks:

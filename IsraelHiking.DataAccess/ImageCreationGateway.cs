@@ -31,6 +31,10 @@ public class ImageCreationGateway(IHttpClientFactory httpClientFactory, IOptions
             Path = "stroke:blue|width:5|border:white|borderwidth:2|" + allPointsString,
         };
         var response = await client.PostAsync(_serverAddress + queryParameters, JsonContent.Create(body));
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
         return await response.Content.ReadAsByteArrayAsync();
     }
 }

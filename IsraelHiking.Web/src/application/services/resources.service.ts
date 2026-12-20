@@ -261,6 +261,8 @@ export class ResourcesService {
     public weatherForecast: string;
     public rainRadar: string;
     public forecast: string;
+    public windAtCloudHeight: string;
+    public windNearTheGround: string;
     public play: string;
     public pause: string;
     public radarDataSources: string;
@@ -536,7 +538,7 @@ export class ResourcesService {
     }
 
     private async setLanguageInternal(language: Language): Promise<void> {
-        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1796881656554");
+        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1797754614222");
         this.about = this.gettextCatalog.getString("About");
         this.legend = this.gettextCatalog.getString("Legend");
         this.clear = this.gettextCatalog.getString("Clear");
@@ -748,6 +750,8 @@ export class ResourcesService {
         this.weatherForecast = this.gettextCatalog.getString("Weather Forecast");
         this.rainRadar = this.gettextCatalog.getString("Rain Radar");
         this.forecast = this.gettextCatalog.getString("Forecast");
+        this.windAtCloudHeight = this.gettextCatalog.getString("Wind at cloud height");
+        this.windNearTheGround = this.gettextCatalog.getString("Wind near the ground");
         this.play = this.gettextCatalog.getString("Play");
         this.pause = this.gettextCatalog.getString("Pause");
         this.radarDataSources = this.gettextCatalog.getString("Radar data sources");

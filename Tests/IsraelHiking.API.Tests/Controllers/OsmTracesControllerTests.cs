@@ -65,6 +65,24 @@ public class OsmTracesControllerTests
         var results = _controller.GetTraceByIdImage(42).Result as FileContentResult;
             
         Assert.IsNotNull(results);
+        Assert.AreEqual("public, max-age=31536000", _controller.Response.Headers.CacheControl.ToString());
+    }
+
+    [TestMethod]
+    public void GetTraceByIdImage_ImageServerFailed_ShouldNotCacheIt()
+    {
+        _controller.SetupIdentity();
+        var osmGateWay = SetupOAuthClient();
+        osmGateWay.GetTraceData(42).Returns(new TypedStream {Stream = new MemoryStream()});
+        _dataContainerConverterService.ToDataContainer(Arg.Any<byte[]>(), Arg.Any<string>())
+            .Returns(new DataContainerPoco());
+        _imageCreationGateway.Create(Arg.Any<DataContainerPoco>(), Arg.Any<int>(), Arg.Any<int>())
+            .Returns((byte[])null);
+            
+        var results = _controller.GetTraceByIdImage(42).Result as StatusCodeResult;
+            
+        Assert.AreEqual(503, results?.StatusCode);
+        Assert.AreEqual(0, _controller.Response.Headers.CacheControl.Count);
     }
 
     [TestMethod]

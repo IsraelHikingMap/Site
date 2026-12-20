@@ -100,7 +100,9 @@ describe("LayersService", () => {
                     { key: "overlay1", isEditable: true } as EditableLayer,
                     { key: "overlay2", address: "https://overlay2" } as EditableLayer
                 ],
-                visibleOverlays: []
+                visibleOverlays: [],
+                hiddenBaseLayers: [],
+                hiddenOverlays: []
             }
         });
 
@@ -515,7 +517,9 @@ describe("LayersService", () => {
             },
             layersState: {
                 baseLayers: [],
-                overlays: []
+                overlays: [],
+                hiddenBaseLayers: [],
+                hiddenOverlays: []
             }
         });
         backend.expectOne(u => u.method == "GET" && u.url.startsWith(Urls.userLayers)).flush(null);
@@ -591,7 +595,9 @@ describe("LayersService", () => {
             layersState: {
                 overlays: [],
                 visibleOverlays: [],
-                baseLayers: []
+                baseLayers: [],
+                hiddenBaseLayers: [],
+                hiddenOverlays: []
             }
         });
         backend.expectOne(u => u.method == "GET" && u.url.startsWith(Urls.userLayers)).flush(null);
@@ -640,7 +646,7 @@ describe("LayersService", () => {
         const layer = { key: "layer1", id: "1" } as EditableLayer;
         store.reset({
             offlineState: { isSubscribed: false },
-            layersState: { baseLayers: [layer], overlays: [], selectedBaseLayerKey: "layer1" },
+            layersState: { baseLayers: [layer], overlays: [], selectedBaseLayerKey: "layer1", hiddenBaseLayers: [], hiddenOverlays: [] },
             userState: { userInfo: null }
         });
 
@@ -656,7 +662,7 @@ describe("LayersService", () => {
         const layer = { key: "layer1", id: "1" } as EditableLayer;
         store.reset({
             offlineState: { isSubscribed: false },
-            layersState: { baseLayers: [layer], overlays: [], selectedBaseLayerKey: "Hiking Map" },
+            layersState: { baseLayers: [layer], overlays: [], selectedBaseLayerKey: "Hiking Map", hiddenBaseLayers: [], hiddenOverlays: [] },
             userState: { userInfo: null }
         });
 
@@ -676,7 +682,9 @@ describe("LayersService", () => {
             layersState: {
                 baseLayers: [],
                 overlays: [],
-                visibleOverlays: []
+                visibleOverlays: [],
+                hiddenBaseLayers: [],
+                hiddenOverlays: []
             }
         });
         const spy = vi.spyOn(store, "dispatch");
@@ -699,7 +707,9 @@ describe("LayersService", () => {
             layersState: {
                 baseLayers: [layer1, layer2],
                 selectedBaseLayerKey: layer2.key,
-                overlays: []
+                overlays: [],
+                hiddenBaseLayers: [],
+                hiddenOverlays: []
             },
             userState: {
                 userInfo: null
@@ -720,7 +730,9 @@ describe("LayersService", () => {
             layersState: {
                 overlays: [],
                 visibleOverlays: [],
-                baseLayers: []
+                baseLayers: [],
+                hiddenBaseLayers: [],
+                hiddenOverlays: []
             },
             userState: {
                 userInfo: null

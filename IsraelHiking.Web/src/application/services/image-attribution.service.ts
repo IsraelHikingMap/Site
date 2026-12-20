@@ -3,7 +3,6 @@ import type { Immutable } from "immer";
 
 import { GeoJSONUtils } from "./geojson-utils";
 import { INatureService } from "./inature.service";
-import { NakebService } from "./nakeb.service";
 import { PanoramaxService } from "./panoramax.service";
 import { ShareUrlsService } from "./share-urls.service";
 import { WikidataService } from "./wikidata.service";
@@ -33,13 +32,12 @@ export type ImageAttributionProvider = {
 @Service()
 export class ImageAttributionService {
     /** Hosts of images that can be shown but have no service of their own, they are credited by their origin */
-    private static readonly HOSTS_WITHOUT_A_SERVICE = ["jeepolog.com", "israelhiking.osm.org.il"];
+    private static readonly HOSTS_WITHOUT_A_SERVICE = ["jeepolog.com", "israelhiking.osm.org.il", "nakeb.co.il"];
 
     private readonly attributionImageCache = new Map<string, Promise<ImageAttribution>>();
 
     private readonly attributionProviders: ImageAttributionProvider[] = [
         inject(INatureService),
-        inject(NakebService),
         inject(PanoramaxService),
         inject(ShareUrlsService),
         inject(WikidataService),

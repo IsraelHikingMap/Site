@@ -4,7 +4,6 @@ import { HttpTestingController, provideHttpClientTesting } from "@angular/common
 import { inject, TestBed } from "@angular/core/testing";
 
 import { OsmUserService } from "./osm-user.service";
-import { NakebService } from "./nakeb.service";
 import { Urls } from "../urls";
 
 describe("OsmUserService", () => {
@@ -34,12 +33,6 @@ describe("OsmUserService", () => {
         mockBackend.expectNone(r => r.url.startsWith(`${Urls.osmApi}user`));
         const response2 = await promise;
         expect(response2).toBe("Osm User Name");
-    }));
-
-    it("should return nakeb's name without asking OSM when sending nakeb's user id", inject([OsmUserService, HttpTestingController], async (service: OsmUserService, mockBackend: HttpTestingController) => {
-        const response = await service.getUserName(NakebService.USER_ID);
-        mockBackend.expectNone(r => r.url.startsWith(`${Urls.osmApi}user`));
-        expect(response).toBe(NakebService.USER_NAME);
     }));
 
     it("should get the details of the logged-in user and cache their name", inject([OsmUserService, HttpTestingController], async (service: OsmUserService, mockBackend: HttpTestingController) => {

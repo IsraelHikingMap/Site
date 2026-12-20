@@ -25,7 +25,6 @@ import { ImageAttributionService } from "./image-attribution.service";
 import { ShareUrlsService } from "./share-urls.service";
 import { GeoJSONUtils } from "./geojson-utils";
 import { GeoJsonParser } from "./geojson.parser";
-import { NakebService } from "./nakeb.service";
 import { Urls } from "../urls";
 import { LayersReducer } from "../reducers/layers.reducer";
 import { AddToPoiQueueAction, OfflineReducer } from "../reducers/offline.reducer";
@@ -99,21 +98,13 @@ describe("Poi Service", () => {
                 {
                     provide: INatureService,
                     useValue: {
-                        enritchFeatureFromINature: () => Promise.resolve(),
-                        createFeatureFromPageId: () => Promise.resolve()
+                        enritchFeatureFromINature: () => Promise.resolve()
                     }
                 },
                 {
                     provide: WikidataService,
                     useValue: {
-                        enritchFeatureFromWikimedia: () => Promise.resolve(),
-                        createFeatureFromPageId: () => Promise.resolve()
-                    }
-                },
-                {
-                    provide: NakebService,
-                    useValue: {
-                        getRoute: () => Promise.reject()
+                        enritchFeatureFromWikimedia: () => Promise.resolve()
                     }
                 },
                 {
@@ -804,26 +795,6 @@ describe("Poi Service", () => {
         await expect(poiService.getBasicInfo(id, source)).rejects.toThrow();
     }));
 
-    it("Should get a point by id and source from iNature", inject([PoiService],
-        async (poiService: PoiService) => {
-            const id = "42";
-            const source = "iNature";
-
-            const feature = await poiService.getBasicInfo(id, source);
-            expect(feature).not.toBeNull();
-        }
-    ));
-
-    it("Should get a point by id and source from Wikidata", inject([PoiService],
-        async (poiService: PoiService) => {
-            const id = "42";
-            const source = "Wikidata";
-
-            const feature = await poiService.getBasicInfo(id, source);
-            expect(feature).not.toBeNull();
-        }
-    ));
-
     it("Should get a line by id and source from Users share", inject([PoiService, ShareUrlsService],
         async (poiService: PoiService, shareUrlsService: ShareUrlsService) => {
             const id = "42";
@@ -860,18 +831,6 @@ describe("Poi Service", () => {
             expect(feature).not.toBeNull();
             expect(feature.geometry.type).toBe("LineString");
             expect(feature.properties.website).toBeDefined();
-        }
-    ));
-
-    it("Should get a point by id and source from Nakeb", inject([PoiService, NakebService],
-        async (poiService: PoiService, nakebService: NakebService) => {
-            const id = "42";
-            const source = "Nakeb";
-
-            nakebService.getRoute = () => Promise.resolve({} as unknown as GeoJSON.Feature);
-
-            const feature = await poiService.getBasicInfo(id, source);
-            expect(feature).not.toBeNull();
         }
     ));
 
@@ -965,6 +924,26 @@ describe("Poi Service", () => {
             await poiService.updateExtendedInfo(res, "he");
             expect(res.properties.poiIcon).toBe("icon-bike");
             expect((res.geometry as GeoJSON.LineString).coordinates.length).toBe(3);
+        }
+    ));
+
+    it("Should add the Jeepolog thread as a website of a feature with a Jeepolog reference", inject([PoiService, OverpassTurboService],
+        async (poiService: PoiService, overpassTurboService: OverpassTurboService) => {
+            overpassTurboService.getFeature = () =>
+                Promise.resolve({
+                    type: "Feature",
+                    geometry: { type: "Point", coordinates: [35.0415805, 32.4801317] },
+                    properties: {
+                        name: "מעלה עשוש",
+                        "ref:IL:jeepolog": "116778"
+                    }
+                } as GeoJSON.Feature);
+
+            const res = await poiService.getBasicInfo("node_42", "OSM", "he");
+            await poiService.updateExtendedInfo(res, "he");
+            await poiService.updateExtendedInfo(res, "he");
+
+            expect(GeoJSONUtils.getUrls(res)).toEqual(["https://www.jeepolog.com/forums/showthread.php/116778"]);
         }
     ));
 

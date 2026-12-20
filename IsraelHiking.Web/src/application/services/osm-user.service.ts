@@ -2,7 +2,6 @@ import { HttpClient } from "@angular/common/http";
 import { inject, Service } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 
-import { NakebService } from "./nakeb.service";
 import { Urls } from "../urls";
 import type { OsmUserDetails, UserInfo } from "../models";
 
@@ -15,9 +14,6 @@ export class OsmUserService {
     public async getUserName(userId: string): Promise<string> {
         if (this.userIdToNameCache.has(userId)) {
             return this.userIdToNameCache.get(userId);
-        }
-        if (userId === NakebService.USER_ID) {
-            return NakebService.USER_NAME;
         }
         const osmUser = await firstValueFrom(this.httpClient.get<OsmUserDetails>(Urls.osmUser + userId));
         this.userIdToNameCache.set(userId, osmUser.user.display_name);

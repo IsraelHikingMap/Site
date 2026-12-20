@@ -150,7 +150,7 @@ export class MainMenuComponent {
                 `Platform: ${info.platform}`,
                 `OS version: ${info.osVersion}`,
                 `App version: ${(await App.getInfo()).version}`,
-                `Has Subscription: ${this.store.selectSnapshot((s: ApplicationState) => s.offlineState.isSubscribed)}`,
+                `Subscription: ${this.store.selectSnapshot((s: ApplicationState) => s.offlineState.isSubscribed)} (${await this.purchaseService.getSubscriptionStatus()})`,
                 `Downloaded Areas: ${Object.values(downloadedAreas).map(a => a.area.properties.name).join(", ")}`
             ].join("\n");
             if (!this.runningContextService.isIos) {

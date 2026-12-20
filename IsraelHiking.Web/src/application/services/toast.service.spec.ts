@@ -7,6 +7,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { IConfirmOptions, ToastService } from "./toast.service";
 import { ResourcesService } from "./resources.service";
 import { ConfirmDialogComponent } from "../components/dialogs/confirm-dialog.component";
+import { TitledToastComponent } from "../components/shared/titled-toast.component";
 import { LoggingService } from "./logging.service";
 
 describe("ToastService", () => {
@@ -51,6 +52,19 @@ describe("ToastService", () => {
         expect(() => service.info("")).not.toThrow();
         expect(() => service.success("")).not.toThrow();
     }));
+
+    it("should show a title in the toast and not as its action button",
+        inject([ToastService, MatSnackBar], (service: ToastService, snackBar: MatSnackBar) => {
+            const open = vi.spyOn(snackBar, "open");
+            const openFromComponent = vi.spyOn(snackBar, "openFromComponent");
+
+            service.infoWithTitle("title", "message");
+
+            expect(open).not.toHaveBeenCalled();
+            expect(openFromComponent).toHaveBeenCalledWith(TitledToastComponent,
+                expect.objectContaining({ data: { title: "title", message: "message" } }));
+        })
+    );
 
     it("should raise OK confirm toast and dismiss it when clicked",
         inject([ToastService, MatSnackBar, ResourcesService],

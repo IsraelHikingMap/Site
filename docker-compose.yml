@@ -128,6 +128,8 @@
       LIBREWXR_ENABLED_REGIONS: ALL
       LIBREWXR_FETCH_INTERVAL: 300
       LIBREWXR_MAX_FRAMES: 12
+      # Frames keep the time their radar scanned them, as the app shows the time and forecasts from the latest scan
+      LIBREWXR_FRAME_TIME: observation
       LIBREWXR_WORKERS: 2
       # Only the radar is used, the forecasts, satellite, alerts and lightning are not fetched
       LIBREWXR_REGIONAL_NWP_ENABLED: "false"
@@ -136,8 +138,7 @@
       LIBREWXR_SATELLITE_ENABLED: "false"
       LIBREWXR_ALERTS_ENABLED: "false"
       LIBREWXR_LIGHTNING_ENABLED: "false"
-      # Lists a frame only once the slowest radar has published it, and adds a frame a minute between the scans
-      LIBREWXR_WEATHER_MAPS_LAG_SEC: 1020
+      # Adds a frame a minute between the scans
       LIBREWXR_INTERPOLATION_STEP_SEC: 60
     shm_size: "2g"
     ulimits:
