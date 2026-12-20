@@ -22,7 +22,6 @@ import { WikidataService } from "./wikidata.service";
 import { ImageAttributionService } from "./image-attribution.service";
 import { OsmTagsService, PoiProperties } from "./osm-tags.service";
 import { ShareUrlsService } from "./share-urls.service";
-import { NakebService } from "./nakeb.service";
 import { AddToPoiQueueAction, RemoveFromPoiQueueAction } from "../reducers/offline.reducer";
 import { SetUploadMarkerDataAction } from "../reducers/poi.reducer";
 import { Urls } from "../urls";
@@ -67,7 +66,6 @@ export class PoiService {
     private readonly mapService = inject(MapService);
     private readonly iNatureService = inject(INatureService);
     private readonly wikidataService = inject(WikidataService);
-    private readonly nakebService = inject(NakebService);
     private readonly overpassTurboService = inject(OverpassTurboService);
     private readonly imageAttributinoService = inject(ImageAttributionService);
     private readonly shareUrlsService = inject(ShareUrlsService);
@@ -373,11 +371,6 @@ export class PoiService {
                 case "Users": {
                     const shareUrl = await this.shareUrlsService.getShareUrl(id);
                     const poi = this.convertShareUrlToPoi(shareUrl);
-                    this.poisCache.splice(0, 0, poi);
-                    return poi;
-                }
-                case "Nakeb": {
-                    const poi = await this.nakebService.getRoute(id);
                     this.poisCache.splice(0, 0, poi);
                     return poi;
                 }

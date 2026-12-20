@@ -55,9 +55,6 @@ export class Urls {
     public static readonly panoramaxSearch = Urls.panoramaxApi + "search";
     public static readonly panoramaxViewer = "https://api.panoramax.xyz/";
 
-    public static readonly nakeb = "https://www.nakeb.co.il";
-    public static readonly nakebHikes = Urls.nakeb + "/api/hikes";
-
     public static readonly inature = "https://inature.info";
     public static readonly inatureApi = Urls.inature + "/w/api.php";
 

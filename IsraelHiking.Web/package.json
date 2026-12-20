@@ -147,6 +147,7 @@
     "generate-sprite": "node ./scripts/generate-sprite.ts",
     "generate-icon-font": "node ./scripts/generate-icon-font.ts",
     "generate-offline-areas": "node ./scripts/generate-offline-areas.ts",
+    "import-nakeb": "esbuild ./scripts/import-nakeb.ts --bundle --platform=node --format=esm --packages=external --log-level=warning | node --input-type=module -",
     "generate-user-data-types": "openapi-typescript https://raw.githubusercontent.com/Mapeak-com/user-data/refs/heads/main/user-data.openapi.yml -o ./src/application/models/user-data.g.d.ts",
     "set-version": "node ./scripts/set-version.ts"
   },

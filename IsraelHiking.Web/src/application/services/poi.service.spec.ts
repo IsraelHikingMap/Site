@@ -24,7 +24,6 @@ import { ImageAttributionService } from "./image-attribution.service";
 import { ShareUrlsService } from "./share-urls.service";
 import { GeoJSONUtils } from "./geojson-utils";
 import { GeoJsonParser } from "./geojson.parser";
-import { NakebService } from "./nakeb.service";
 import { Urls } from "../urls";
 import { LayersReducer } from "../reducers/layers.reducer";
 import { AddToPoiQueueAction, OfflineReducer } from "../reducers/offline.reducer";
@@ -99,12 +98,6 @@ describe("Poi Service", () => {
                     useValue: {
                         enritchFeatureFromWikimedia: () => Promise.resolve(),
                         createFeatureFromPageId: () => Promise.resolve()
-                    }
-                },
-                {
-                    provide: NakebService,
-                    useValue: {
-                        getRoute: () => Promise.reject()
                     }
                 },
                 {
@@ -802,18 +795,6 @@ describe("Poi Service", () => {
             expect(feature).not.toBeNull();
             expect(feature.geometry.type).toBe("LineString");
             expect(feature.properties.website).toBeDefined();
-        }
-    ));
-
-    it("Should get a point by id and source from Nakeb", inject([PoiService, NakebService],
-        async (poiService: PoiService, nakebService: NakebService) => {
-            const id = "42";
-            const source = "Nakeb";
-
-            nakebService.getRoute = () => Promise.resolve({} as unknown as GeoJSON.Feature);
-
-            const feature = await poiService.getBasicInfo(id, source);
-            expect(feature).not.toBeNull();
         }
     ));
 

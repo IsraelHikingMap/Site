@@ -131,10 +131,6 @@ public class ConfigurationData
     /// </summary>
     public List<string> OverpassAddresses { get; set; }
     /// <summary>
-    /// A list of allowed image sites
-    /// </summary>
-    public List<string> ImageUrlsAllowList { get; set; }
-    /// <summary>
     /// The base address of the user-images service the site uploads points of interest pictures to
     /// </summary>
     public string UserImagesServerAddress { get; set; }
@@ -171,13 +167,6 @@ public class ConfigurationData
         OsmBaseAddress = "https://www.openstreetmap.org";
         ShareUrlApiAddress = "https://israelhiking.osm.org.il/api/urls/";
         UserImagesServerAddress = "http://localhost:3001/";
-        ImageUrlsAllowList =
-        [
-            "wikimedia.org",
-            "inature.info",
-            "nakeb.co.il",
-            "jeepolog.com"
-        ];
         OverpassAddresses = ["https://z.overpass-api.de/api/interpreter", "https://lz4.overpass-api.de/api/interpreter"];
     }
 }
