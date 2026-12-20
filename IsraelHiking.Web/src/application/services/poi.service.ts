@@ -354,11 +354,6 @@ export class PoiService {
                     this.adjustGeolocationBasedOnTileData(id, poi);
                     return poi;
                 }
-                case "iNature": {
-                    const poi = await this.iNatureService.createFeatureFromPageId(id);
-                    this.poisCache.splice(0, 0, poi);
-                    return poi;
-                }
                 case "Wikidata": {
                     const poi = await this.wikidataService.createFeatureFromPageId(id, language);
                     this.poisCache.splice(0, 0, poi);

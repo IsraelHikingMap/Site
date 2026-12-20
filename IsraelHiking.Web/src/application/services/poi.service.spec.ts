@@ -89,8 +89,7 @@ describe("Poi Service", () => {
                 {
                     provide: INatureService,
                     useValue: {
-                        enritchFeatureFromINature: () => Promise.resolve(),
-                        createFeatureFromPageId: () => Promise.resolve()
+                        enritchFeatureFromINature: () => Promise.resolve()
                     }
                 },
                 {
@@ -738,16 +737,6 @@ describe("Poi Service", () => {
 
         await expect(poiService.getBasicInfo(id, source)).rejects.toThrow();
     }));
-
-    it("Should get a point by id and source from iNature", inject([PoiService],
-        async (poiService: PoiService) => {
-            const id = "42";
-            const source = "iNature";
-
-            const feature = await poiService.getBasicInfo(id, source);
-            expect(feature).not.toBeNull();
-        }
-    ));
 
     it("Should get a point by id and source from Wikidata", inject([PoiService],
         async (poiService: PoiService) => {
