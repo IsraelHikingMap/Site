@@ -1,0 +1,4 @@
+/* In a sheet the categories stay on one line that scrolls sideways, so the sheet leaves the map seen above it. */
+bottom-sheet .nearby-categories .mdc-evolution-chip-set__chips {
+    flex-wrap: nowrap;
+}

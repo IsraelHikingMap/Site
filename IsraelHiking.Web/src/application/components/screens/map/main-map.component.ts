@@ -26,10 +26,12 @@ import { CenterMeComponent } from "./center-me.component";
 import { MapeakLinkComponent } from "./mapeak-link.component";
 import { PublicPoisComponent } from "./public-pois.component";
 import { LayersButtonComponent } from "./layers-button.component";
+import { NearbyButtonComponent } from "./nearby-button.component";
 import { OsmAttributionComponent } from "../../shared/osm-attribution.component";
 import { LayersSidebarComponent } from "./sidebar/layers/layers-sidebar.component";
 import { PublicPoiSidebarComponent } from "./sidebar/publicpoi/public-poi-sidebar.component";
 import { WeatherSidebarComponent } from "./sidebar/weather/weather-sidebar.component";
+import { NearbySidebarComponent } from "./sidebar/nearby/nearby-sidebar.component";
 import { WeatherButtonComponent } from "./weather-button.component";
 import { PrivateRoutesSidebarComponent } from "./sidebar/privateroutes/private-routes-sidebar.component";
 import { BottomSheetComponent } from "../../shared/bottom-sheet.component";
@@ -51,17 +53,17 @@ import type { ApplicationState, LocationState, SearchResultsPointOfInterest } fr
     templateUrl: "./main-map.component.html",
     styleUrls: ["./main-map.component.scss"],
     encapsulation: ViewEncapsulation.None,
-    imports: [NgProgressbar, NgProgressHttp, NgStyle, MapComponent, MapOverlayComponent, ScaleBarComponent, LayersComponent, PublicPoisComponent, RoutesComponent, RecordedRouteComponent, ZoomComponent, LocationComponent, DrawingComponent, RouteStatisticsComponent, CenterMeComponent, MapeakLinkComponent, LayersButtonComponent, OsmAttributionComponent, MatSidenavContainer, MatSidenav, LayersSidebarComponent, PublicPoiSidebarComponent, PrivateRoutesSidebarComponent, WeatherSidebarComponent, WeatherButtonComponent, BottomSheetComponent, MatToolbar, SearchComponent, MainMenuComponent]
+    imports: [NgProgressbar, NgProgressHttp, NgStyle, MapComponent, MapOverlayComponent, ScaleBarComponent, LayersComponent, PublicPoisComponent, RoutesComponent, RecordedRouteComponent, ZoomComponent, LocationComponent, DrawingComponent, RouteStatisticsComponent, CenterMeComponent, MapeakLinkComponent, LayersButtonComponent, NearbyButtonComponent, OsmAttributionComponent, MatSidenavContainer, MatSidenav, LayersSidebarComponent, PublicPoiSidebarComponent, PrivateRoutesSidebarComponent, WeatherSidebarComponent, NearbySidebarComponent, WeatherButtonComponent, BottomSheetComponent, MatToolbar, SearchComponent, MainMenuComponent]
 })
 export class MainMapComponent {
 
     public readonly sidenavVisible = signal(false);
     public readonly sidenavViewName = signal("");
-    /** A narrow screen shows a point's details, the layers and the weather in a sheet at the bottom instead of the side drawer. */
+    /** A narrow screen shows a point's details, the layers, the weather and the places nearby in a sheet at the bottom instead of the side drawer. */
     public readonly isNarrowScreen = toSignal(inject(BreakpointObserver).observe("(max-width: 550px)")
         .pipe(map(state => state.matches)), { initialValue: false });
     public readonly sheetViewName = computed(() =>
-        this.isNarrowScreen() && this.sidenavVisible() && ["public-poi", "layers", "weather"].includes(this.sidenavViewName())
+        this.isNarrowScreen() && this.sidenavVisible() && ["public-poi", "layers", "weather", "nearby"].includes(this.sidenavViewName())
             ? this.sidenavViewName()
             : "");
     public readonly location: LocationState;

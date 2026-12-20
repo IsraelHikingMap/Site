@@ -72,6 +72,8 @@ export class PublicPoisComponent implements OnInit {
     private readonly mapComponent = inject(MapComponent);
     private readonly analyticsService = inject(AnalyticsService);
 
+    public readonly highlightedPoi = this.store.selectSignal((state: ApplicationState) => state.inMemoryState.highlightedPoi);
+
     public readonly getSelectedFeatureLatlng = computed(() => SpatialHelper.toLatLng(this.selectedPoiFeature().geometry.coordinates as [number, number]));
 
     @HostListener("window:keydown", ["$event"])
@@ -150,6 +152,13 @@ export class PublicPoisComponent implements OnInit {
         }
         const sourceAndId = this.getSourceAndId(this.poiService.getFeatureId(feature));
         this.router.navigate([RouteStrings.ROUTE_POI, sourceAndId.source, sourceAndId.id]);
+    }
+
+    public openHighlightedPoi(e: Event) {
+        e.stopPropagation();
+        const poi = this.highlightedPoi();
+        this.router.navigate([RouteStrings.POI, poi.source, poi.id],
+            { queryParams: { language: this.resources.getCurrentLanguageCodeSimplified() } });
     }
 
     public async toggleClusterPopup(event: MouseEvent, feature: GeoJSON.Feature<GeoJSON.Point>, sourceComponent: GeoJSONSourceComponent) {

@@ -10,7 +10,27 @@ import { RunningContextService } from "./running-context.service";
 import { PoiService } from "./poi.service";
 import { CoordinatesService } from "./coordinates.service";
 import { ResourcesService } from "./resources.service";
+import type { PoiProperties } from "./osm-tags.service";
 import type { SearchResultsPointOfInterest } from "../models";
+
+const RESIZABLE_IMAGE = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Spring.jpg";
+
+function createTilePoi(title: string, lat: number, image: string, poiCategory = "Water"): GeoJSON.Feature<GeoJSON.Point, PoiProperties> {
+    return {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [35, lat] },
+        properties: {
+            "name:en": title,
+            identifier: "node_" + title,
+            poiSource: "OSM",
+            poiIcon: "icon-tint",
+            poiIconColor: "blue",
+            poiGeolocation: { lat, lng: 35 },
+            poiCategory,
+            image
+        } as PoiProperties
+    };
+}
 
 describe("SearchResultsProvider", () => {
     beforeEach(() => {
@@ -21,10 +41,18 @@ describe("SearchResultsProvider", () => {
                 SearchResultsProvider,
                 CoordinatesService,
                 { provide: RunningContextService, useValue: { isOnline: true } },
-                { provide: PoiService, useValue: null },
+                {
+                    provide: PoiService, useValue: {
+                        getPoisWithImageAround: async (): Promise<GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]> => [],
+                        hasExtraData: () => true,
+                        getPoisGeoJson: (): GeoJSON.FeatureCollection<GeoJSON.Point, PoiProperties> => ({ type: "FeatureCollection", features: [] }),
+                        getPoisFromTiles: (): GeoJSON.Feature<GeoJSON.Point, PoiProperties>[] => []
+                    }
+                },
                 {
                     provide: ResourcesService, useValue: {
-                        getCurrentLanguageCodeSimplified: () => "en"
+                        getCurrentLanguageCodeSimplified: () => "en",
+                        canResizeImage: (imageUrl: string) => imageUrl === RESIZABLE_IMAGE
                     }
                 },
                 provideHttpClient(withInterceptorsFromDi()),
@@ -187,5 +215,83 @@ describe("SearchResultsProvider", () => {
                 expect(results2.length).toBe(0);
                 expect(results1).toBeNull();
             }
-        )));
+        ))
+    );
+
+    it("Should suggest the closest places to the map center that have an image that can be shown small",
+        inject([SearchResultsProvider, PoiService, Store], async (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
+            store.reset({
+                locationState: { latitude: 32, longitude: 35, zoom: 12 }
+            });
+            const getPoisWithImageAround = vi.spyOn(poiService, "getPoisWithImageAround").mockResolvedValue([
+                createTilePoi("Farthest", 32.07, RESIZABLE_IMAGE),
+                createTilePoi("Fifth", 32.05, RESIZABLE_IMAGE),
+                createTilePoi("First", 32.001, RESIZABLE_IMAGE),
+                createTilePoi("Heavy image", 32.0001, "https://example.com/full-size.jpg"),
+                createTilePoi("", 32.0002, RESIZABLE_IMAGE),
+                createTilePoi("Third", 32.03, RESIZABLE_IMAGE),
+                createTilePoi("Second", 32.02, RESIZABLE_IMAGE),
+                createTilePoi("Fourth", 32.04, RESIZABLE_IMAGE)
+            ]);
+
+            const results = await provider.getNearbyResults();
+
+            expect(getPoisWithImageAround).toHaveBeenCalledWith({ lat: 32, lng: 35 }, 12);
+            // The heavy image can not be shrunk and the untitled place has nothing to show, though both are the closest
+            expect(results.map(r => r.title)).toEqual(["First", "Second", "Third", "Fourth", "Fifth"]);
+            expect(results[0]).toEqual({
+                id: "node_First",
+                source: "OSM",
+                title: "First",
+                displayName: "First",
+                icon: "icon-tint",
+                iconColor: "blue",
+                location: { lat: 32.001, lng: 35 },
+                description: "",
+                hasExtraData: true,
+                image: RESIZABLE_IMAGE
+            });
+        })
+    );
+
+    it("Should list the closest named places with an image among the points the map shows in view",
+        inject([SearchResultsProvider, PoiService, Store], (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
+            store.reset({
+                locationState: { latitude: 32, longitude: 35, zoom: 12 }
+            });
+            vi.spyOn(poiService, "getPoisGeoJson").mockReturnValue({
+                type: "FeatureCollection",
+                features: [
+                    createTilePoi("Spring", 32.02, RESIZABLE_IMAGE),
+                    createTilePoi("Well", 32.01, RESIZABLE_IMAGE),
+                    createTilePoi("Behind the panel", 32.001, RESIZABLE_IMAGE),
+                    createTilePoi("", 32.005, RESIZABLE_IMAGE),
+                    createTilePoi("Heavy image", 32.0001, "https://example.com/full-size.jpg")
+                ]
+            });
+
+            const results = provider.getNearbyPlaces(latlng => latlng.lat !== 32.001);
+
+            expect(results.map(r => r.title)).toEqual(["Well", "Spring"]);
+        })
+    );
+
+    it("Should tell why there are no places nearby",
+        inject([SearchResultsProvider, PoiService, Store], (provider: SearchResultsProvider, poiService: PoiService, store: Store) => {
+            const getPoisFromTiles = vi.spyOn(poiService, "getPoisFromTiles");
+            const isInView = () => true;
+            function reasonFor(zoom: number, visiblePoisCategories: string[], pois: GeoJSON.Feature<GeoJSON.Point, PoiProperties>[]) {
+                store.reset({ locationState: { latitude: 32, longitude: 35, zoom }, layersState: { visiblePoisCategories } });
+                getPoisFromTiles.mockReturnValue(pois);
+                return provider.getNoNearbyPlacesReason(isInView);
+            }
+
+            expect(reasonFor(9, ["Water"], [])).toBe("zoom-in");
+            expect(reasonFor(12, [], [])).toBe("no-categories");
+            expect(reasonFor(12, ["Water"], [createTilePoi("Ruins", 32.01, RESIZABLE_IMAGE, "Historic")])).toBe("other-categories");
+            // An unnamed place with a photo is not listed, so it is not a place the list misses
+            expect(reasonFor(12, ["Water"], [createTilePoi("Ruins", 32.01, null, "Historic"), createTilePoi("", 32.02, RESIZABLE_IMAGE, "Historic")]))
+                .toBe("no-places");
+        })
+    );
 });

@@ -6,14 +6,9 @@
       <i class="fa" [ngClass]="isCategoryGroupVisible() ? 'icon-eye' : 'icon-eye-slash'"></i>
     </button>
   </div>
-  <mat-chip-listbox multiple="true" [attr.aria-label]="resources.legendPoi">
-    @for (category of categories; track category) {
-    <mat-chip-option [selected]="isCategoryVisible(category)"
-      (selectionChange)="$event.isUserInput && toggleCategory(category)" analyticsOn="click"
-      analyticsCategory="Layers" analyticsLabel="Toggle category visibility {{category.name}}">
-      <i class="fa me-1" [ngClass]="category.icon" [style.color]="category.color"></i>
-      {{resources.translate(category.name)}}
-    </mat-chip-option>
-    }
-  </mat-chip-listbox>
+  <poi-category-chips></poi-category-chips>
+  <button mat-stroked-button type="button" (click)="showNearby()" class="mt-2" analyticsOn="click" analyticsCategory="Layers"
+    analyticsLabel="Show nearby points of interest">
+    <i class="fa fa-lg icon-map-signs"></i> {{resources.nearby}}
+  </button>
 </div>
