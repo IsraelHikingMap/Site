@@ -20,7 +20,7 @@
         <poi-tile [result]="result" [imageUrl]="getImageUrl(result)" [distance]="getDistanceFromMapCenter(result)"></poi-tile>
       </button>
       @if (isHighlighted(result)) {
-      <button mat-icon-button type="button" class="absolute! end-2 top-2 bg-black/50! text-white! [--mat-icon-button-state-layer-size:32px] p-0!"
+      <button mat-icon-button type="button" class="tile-action absolute! end-2 top-2 bg-black/50! text-white!"
         (click)="open(result)" [attr.aria-label]="resources.moreInfo" analyticsOn="click" analyticsCategory="POI"
         analyticsLabel="Open POI from nearby">
         <i class="fa icon-info-circle"></i>

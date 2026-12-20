@@ -59,6 +59,11 @@ html {
     --warning-color: #ffc107;
 }
 
+/* The action in the corner of a tile's image is smaller than a regular icon button, to leave the image seen. */
+.tile-action {
+    @include mat.icon-button-overrides((state-layer-size: 32px, icon-size: 16px));
+}
+
 .error-button {
     @include mat.button-overrides((protected-container-color: var(--mat-sys-error),
             protected-label-text-color: var(--mat-sys-on-error),
