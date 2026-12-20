@@ -869,6 +869,26 @@ describe("Poi Service", () => {
         }
     ));
 
+    it("Should add the Jeepolog thread as a website of a feature with a Jeepolog reference", inject([PoiService, OverpassTurboService],
+        async (poiService: PoiService, overpassTurboService: OverpassTurboService) => {
+            overpassTurboService.getFeature = () =>
+                Promise.resolve({
+                    type: "Feature",
+                    geometry: { type: "Point", coordinates: [35.0415805, 32.4801317] },
+                    properties: {
+                        name: "מעלה עשוש",
+                        "ref:IL:jeepolog": "116778"
+                    }
+                } as GeoJSON.Feature);
+
+            const res = await poiService.getBasicInfo("node_42", "OSM", "he");
+            await poiService.updateExtendedInfo(res, "he");
+            await poiService.updateExtendedInfo(res, "he");
+
+            expect(GeoJSONUtils.getUrls(res)).toEqual(["https://www.jeepolog.com/forums/showthread.php/116778"]);
+        }
+    ));
+
     it("Should get a place point by id and source from OSM with overpass extra data", inject([PoiService, OverpassTurboService],
         async (poiService: PoiService, overpassTurboService: OverpassTurboService) => {
             const id = "node_42";

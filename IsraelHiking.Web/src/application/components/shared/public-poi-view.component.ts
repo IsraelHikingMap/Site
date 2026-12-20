@@ -39,6 +39,7 @@ const SOURCE_IMAGE_URL_BY_DOMAIN = [
     { domain: "kkl.org.il", imageUrl: "https://www.kkl.org.il/education/files/about/symbols/kkl_logo440.jpg" },
     { domain: "inature.info", imageUrl: "https://user-images.githubusercontent.com/3269297/37312048-2d6e7488-2652-11e8-9dbe-c1465ff2e197.png" },
     { domain: "ibt.org.il", imageUrl: "https://ibt.org.il/images/logo.png" },
+    { domain: "jeepolog.com", imageUrl: "https://user-images.githubusercontent.com/3269297/64789191-97be4180-d57c-11e9-949a-7d16ce4a933d.png" },
     { domain: "nakeb.co.il", imageUrl: "https://www.nakeb.co.il/static/images/hikes/logo_1000x667.jpg" },
     { domain: "wikidata.org", imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Wikidata-logo.svg/120px-Wikidata-logo.svg.png" },
     { domain: "wikipedia.org", imageUrl: "https://upload.wikimedia.org/wikipedia/en/thumb/8/80/Wikipedia-logo-v2.svg/120px-Wikipedia-logo-v2.svg.png" }

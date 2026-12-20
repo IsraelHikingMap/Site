@@ -58,6 +58,8 @@ export class Urls {
     public static readonly inature = "https://inature.info";
     public static readonly inatureApi = Urls.inature + "/w/api.php";
 
+    public static readonly jeepologThread = "https://www.jeepolog.com/forums/showthread.php/";
+
     public static readonly wikidata = "https://www.wikidata.org";
     public static readonly wikidataEntities = Urls.wikidata + "/w/rest.php/wikibase/v1/entities/items/";
     public static readonly wikimediaCommons = "https://commons.wikimedia.org/";

@@ -429,6 +429,9 @@ export class PoiService {
         if (feature.properties["ref:IL:inature"]) {
             inaturePromise = this.iNatureService.enritchFeatureFromINature(feature);
         }
+        if (feature.properties["ref:IL:jeepolog"]) {
+            GeoJSONUtils.setPropertyUnique(feature, "website", Urls.jeepologThread + feature.properties["ref:IL:jeepolog"]);
+        }
         if (type === "node" && feature.properties.place) {
             placePromise = this.overpassTurboService.getPlaceGeometry(osmId);
         }
