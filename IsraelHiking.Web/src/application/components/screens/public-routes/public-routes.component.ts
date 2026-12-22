@@ -249,10 +249,12 @@ export class PublicRoutesComponent {
     /**
      * Selects the place picked in the search when it is a route and marks it on the map otherwise, which
      * is only known once the map is idle there, at least at {@link minZoom}, with its tiles read. A map
-     * hidden behind the list only gets its size once shown, hence the wait before flying.
+     * hidden behind the list only gets its size once shown, hence the wait before flying. The selected route
+     * is unselected first, as its ant path keeps the map repainting and the map never becomes idle.
      */
     private async onSearchResult(searchResult: SearchResultsPointOfInterest) {
         this.searchedPlace.set(null);
+        this.clearSelectedRoute();
         if (!this.showMap()) {
             this.showMap.set(true);
             await new Promise((resolve) => setTimeout(resolve, 100));
