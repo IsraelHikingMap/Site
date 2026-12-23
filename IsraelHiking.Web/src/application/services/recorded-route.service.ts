@@ -63,6 +63,9 @@ export class RecordedRouteService {
         this.geoLocationService.positionsReceived.subscribe((positions: GeolocationPosition[]) => {
             this.addPositionsToRecording(positions);
         });
+        if (!this.runningContextService.isCapacitor) {
+            return;
+        }
         this.idleService.onIdleStart.subscribe(() => this.stopAddingPoi());
         App.addListener("appStateChange", (state) => {
             if (!state.isActive) {
