@@ -1,5 +1,6 @@
 import { inject, computed, Service } from "@angular/core";
 import { Store } from "@ngxs/store";
+import { App } from "@capacitor/app";
 import { v4 as uuidv4 } from "uuid";
 import type { Immutable } from "immer";
 
@@ -11,8 +12,9 @@ import { RoutesFactory } from "./routes.factory";
 import { TracesService } from "./traces.service";
 import { SpatialHelper } from "./spatial.helper";
 import { RunningContextService } from "./running-context.service";
+import { IdleService } from "./idle.service";
 import { GpxDataContainerConverterService } from "./gpx-data-container-converter.service";
-import { StopRecordingAction, StartRecordingAction, AddRecordingRoutePointsAction } from "../reducers/recorded-route.reducer";
+import { StopRecordingAction, StartRecordingAction, AddRecordingRoutePointsAction, ToggleAddRecordingPoiAction } from "../reducers/recorded-route.reducer";
 import { AddTraceAction } from "../reducers/traces.reducer";
 import { AddRouteAction } from "../reducers/routes.reducer";
 import { SetSelectedRouteAction } from "../reducers/route-editing.reducer";
@@ -33,6 +35,7 @@ export class RecordedRouteService {
     private readonly tracesService = inject(TracesService);
     private readonly loggingService = inject(LoggingService);
     private readonly toastService = inject(ToastService);
+    private readonly idleService = inject(IdleService);
     private readonly store = inject(Store);
 
     private readonly gpsStateSignal = this.store.selectSignal((s: ApplicationState) => s.gpsState);
@@ -60,6 +63,22 @@ export class RecordedRouteService {
         this.geoLocationService.positionsReceived.subscribe((positions: GeolocationPosition[]) => {
             this.addPositionsToRecording(positions);
         });
+        this.idleService.onIdleStart.subscribe(() => this.stopAddingPoi());
+        App.addListener("appStateChange", (state) => {
+            if (!state.isActive) {
+                this.stopAddingPoi();
+            }
+        });
+    }
+
+    /**
+     * Turns off adding a POI to the recording, so a tap on the map after the user left the phone or the
+     * app for a while does not drop a POI they no longer remember asking for.
+     */
+    private stopAddingPoi() {
+        if (this.recordedRouteStateSignal().isAddingPoi) {
+            this.store.dispatch(new ToggleAddRecordingPoiAction());
+        }
     }
 
     public startRecording() {

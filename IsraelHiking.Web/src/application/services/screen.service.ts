@@ -10,13 +10,10 @@ import { RunningContextService } from "./running-context.service";
 import { LoggingService } from "./logging.service";
 import { IdleService } from "./idle.service";
 import { OfflineFilesDownloadService } from "./offline-files-download.service";
-import { ToggleAddRecordingPoiAction } from "../reducers/recorded-route.reducer";
 import type { ApplicationState } from "../models";
 
 @Service()
 export class ScreenService {
-    private originalBrightness: number;
-
     private readonly runningContextService = inject(RunningContextService);
     private readonly store = inject(Store);
     private readonly userIdleService = inject(IdleService);
@@ -33,33 +30,25 @@ export class ScreenService {
     private readonly isDownloadingOfflineFiles = computed(() => this.offlineFilesDownloadService.downloadsInProgress().length > 0);
     private readonly isDownloadingOfflineFiles$ = toObservable(this.isDownloadingOfflineFiles);
 
-    public async initialize() {
+    public initialize() {
         if (!this.runningContextService.isCapacitor) {
             return;
         }
 
         TextZoom.set({ value: 1.0 });
         this.setKeepScreenOn();
-        this.originalBrightness = (await CapgoBrightness.getBrightness()).brightness;
-        this.logger.info(`[Screen] Original brightness is: ${this.originalBrightness}`);
         App.addListener("appStateChange", (state) => {
-            CapgoBrightness.setBrightness({ brightness: this.originalBrightness }); // this is just to be on the safe side...
+            CapgoBrightness.restoreSystemBrightness();
             if (state.isActive) {
                 this.logger.info("[Screen] App is active, watching idle and setting screen mode");
                 this.setKeepScreenOn();
                 this.userIdleService.watch();
             } else {
-                this.logger.info(`[Screen] App is inactive, stop watching idle setting brightness to original: ${this.originalBrightness}`);
+                this.logger.info("[Screen] App is inactive, stop watching idle and restoring the system brightness");
                 this.userIdleService.stop();
-                if (this.store.selectSnapshot((s: ApplicationState) => s.recordedRouteState).isAddingPoi) {
-                    this.store.dispatch(new ToggleAddRecordingPoiAction());
-                }
             }
         });
         this.userIdleService.onIdleStart.subscribe(() => {
-            if (this.store.selectSnapshot((s: ApplicationState) => s.recordedRouteState).isAddingPoi) {
-                this.store.dispatch(new ToggleAddRecordingPoiAction());
-            }
             if (this.store.selectSnapshot((s: ApplicationState) => s.configuration).batteryOptimizationType === "dark") {
                 this.logger.info("[Screen] User is idle, setting brightness to 0.01");
                 CapgoBrightness.setBrightness({ brightness: 0.01 });
@@ -67,8 +56,8 @@ export class ScreenService {
         });
         this.userIdleService.onIdleEnd.subscribe(() => {
             if (this.store.selectSnapshot((s: ApplicationState) => s.configuration).batteryOptimizationType === "dark") {
-                this.logger.info(`[Screen] User is active, setting brightness to original: ${this.originalBrightness}`);
-                CapgoBrightness.setBrightness({ brightness: this.originalBrightness }); // this is just to be on the safe side...
+                this.logger.info("[Screen] User is active, restoring the system brightness");
+                CapgoBrightness.restoreSystemBrightness();
             }
         });
         this.userIdleService.watch();
