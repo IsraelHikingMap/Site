@@ -48,6 +48,8 @@ import { ToastService } from "../../../services/toast.service";
 import { DataContainerService } from "../../../services/data-container.service";
 import { DeviceProvidersService } from "../../../services/device-providers/device-providers.service";
 import { RouteStrings } from "../../../services/hash.service";
+import { DeleteAllRoutesAction } from "../../../reducers/routes.reducer";
+import { SetSelectedRouteAction } from "../../../reducers/route-editing.reducer";
 import type { ApplicationState, DeviceProviderId, ShareUrl } from "../../../models";
 
 @Component({
@@ -225,18 +227,29 @@ export class SharesComponent implements OnInit {
         });
     }
 
-    public async openShareUrl(shareUrl: Immutable<ShareUrl>) {
+    public openShareUrl(shareUrl: Immutable<ShareUrl>) {
         if (this.selectedRouteService.areRoutesEmpty()) {
-            this.router.navigate([RouteStrings.ROUTE_SHARE, shareUrl.id]);
+            this.navigateToShareUrl(shareUrl);
             return;
         }
         this.toastService.confirm({
             message: this.resources.thisWillDeleteAllCurrentRoutesAreYouSure,
-            confirmAction: async () => {
-                this.router.navigate([RouteStrings.ROUTE_SHARE, shareUrl.id]);
+            confirmAction: () => {
+                this.store.dispatch(new SetSelectedRouteAction(null));
+                this.store.dispatch(new DeleteAllRoutesAction());
+                this.navigateToShareUrl(shareUrl);
             },
             type: "YesNo"
         });
+    }
+
+    /**
+     * Clears the share that is currently open before navigating, since navigating to a share that is already open
+     * does not load its routes again.
+     */
+    private navigateToShareUrl(shareUrl: Immutable<ShareUrl>) {
+        this.shareUrlsService.setShareUrl(null);
+        this.router.navigate([RouteStrings.ROUTE_SHARE, shareUrl.id]);
     }
 
     public async sendShareUrlToDevice(shareUrl: Immutable<ShareUrl>, id: DeviceProviderId) {
