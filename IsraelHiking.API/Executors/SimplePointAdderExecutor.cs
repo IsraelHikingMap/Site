@@ -26,6 +26,11 @@ public class SimplePointAdderExecutor(
     IOsmGeoJsonPreprocessorExecutor osmGeoJsonPreprocessorExecutor,
     ILogger logger) : ISimplePointAdderExecutor
 {
+    private const string LOCKED = "locked";
+    private static readonly string[] MOTORIZED_ACCESS_KEYS = ["motor_vehicle", "motorcar", "motorcycle"];
+    private static readonly string[] GENERAL_ACCESS_KEYS = ["access", "foot", "bicycle", "horse", "vehicle"];
+    private static readonly string[] ALLOWED_VALUES = ["yes", "permissive", "designated", "public", "official"];
+    private static readonly string[] FORBIDDEN_VALUES = ["no", "private", "permit"];
 
     /// <inheritdoc/>
     public async Task Add(IAuthClient osmGateway, AddSimplePointOfInterestRequest request, ClientDetails clientDetails = null)
@@ -60,6 +65,31 @@ public class SimplePointAdderExecutor(
             SimplePointType.PicnicSite => new TagsCollection { { "tourism", "picnic_site" } },
             SimplePointType.Bench => new TagsCollection { { "amenity", "bench" } },
             _ => throw new Exception("Invalid point type for finding relevant tags" + pointType),
+        };
+    }
+
+    /// <summary>
+    /// Checks if a tag that already exists on a node says the opposite of what the user reported,
+    /// since a specific tag such as foot=private overrides the general ones this class writes.
+    /// </summary>
+    /// <remarks>
+    /// A cattle grid says nothing about who is allowed to pass, only that there is nothing to lock.
+    /// </remarks>
+    private bool IsContradictingTag(Tag tag, SimplePointType pointType)
+    {
+        var isMotorized = MOTORIZED_ACCESS_KEYS.Contains(tag.Key);
+        var isGeneral = GENERAL_ACCESS_KEYS.Contains(tag.Key);
+        var isAllowed = ALLOWED_VALUES.Contains(tag.Value);
+        var isForbidden = FORBIDDEN_VALUES.Contains(tag.Value);
+        var isLocked = tag.Key == LOCKED && tag.Value == "yes";
+        var isUnlocked = tag.Key == LOCKED && tag.Value == "no";
+        return pointType switch
+        {
+            SimplePointType.Block => isLocked || (isGeneral && isForbidden) || (isMotorized && isAllowed),
+            SimplePointType.OpenGate => isLocked || ((isGeneral || isMotorized) && isForbidden),
+            SimplePointType.ClosedGate => isUnlocked || ((isGeneral || isMotorized) && isAllowed),
+            SimplePointType.CattleGrid => isLocked,
+            _ => false,
         };
     }
 
@@ -177,7 +207,7 @@ public class SimplePointAdderExecutor(
         var closestBarrierNodeId = await overpassTurboGateway.GetClosestBarrierId(new Coordinate(request.LatLng.Lng, request.LatLng.Lat), options.Value.ClosestNodeWithGate);
         if (closestBarrierNodeId > 0)
         {
-            return await UpdateNode(closestBarrierNodeId, newNode, osmGateway);
+            return await UpdateNode(closestBarrierNodeId, newNode, request.PointType, osmGateway);
         }
 
         var (way, closestHighways) = await GetClosestHighways(osmGateway, request.LatLng);
@@ -197,10 +227,10 @@ public class SimplePointAdderExecutor(
             return CreateUpdateWayChangeFromData(way, indexToInsert, newNode, closestHighways.First());
         }
         // Close enough to a node and not a junction -> updating this node
-        return await UpdateNode(nodeId, newNode, osmGateway);
+        return await UpdateNode(nodeId, newNode, request.PointType, osmGateway);
     }
 
-    private async Task<OsmChange> UpdateNode(long nodeId, Node newNode, IAuthClient osmGateway)
+    private async Task<OsmChange> UpdateNode(long nodeId, Node newNode, SimplePointType pointType, IAuthClient osmGateway)
     {
         var nodeToUpdate = await osmGateway.GetNode(nodeId);
         if (nodeToUpdate.Tags == null)
@@ -209,6 +239,7 @@ public class SimplePointAdderExecutor(
         }
         else
         {
+            nodeToUpdate.Tags.RemoveAll(tag => IsContradictingTag(tag, pointType));
             foreach (var tag in newNode.Tags)
             {
                 nodeToUpdate.Tags.AddOrReplace(tag);

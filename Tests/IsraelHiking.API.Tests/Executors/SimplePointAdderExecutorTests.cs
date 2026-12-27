@@ -151,6 +151,59 @@ public class SimplePointAdderExecutorTests
     }
 
     [TestMethod]
+    [DataRow(SimplePointType.Block,
+        "access=private;foot=private;bicycle=no;horse=permit;vehicle=no;motorcar=yes;locked=yes",
+        "barrier=yes;motor_vehicle=no")]
+    [DataRow(SimplePointType.OpenGate,
+        "access=private;foot=private;bicycle=no;motor_vehicle=no;motorcycle=permit;locked=yes",
+        "barrier=gate;access=yes")]
+    [DataRow(SimplePointType.ClosedGate,
+        "access=yes;foot=yes;bicycle=designated;motor_vehicle=permissive;locked=no",
+        "barrier=gate;access=no")]
+    [DataRow(SimplePointType.CattleGrid,
+        "locked=yes",
+        "barrier=cattle_grid")]
+    public void UpdateBarrier_WithContradictingTags_ShouldRemoveThem(SimplePointType pointType, string contradictingTags, string expectedTags)
+    {
+        var updatedTags = UpdateExistingGate(pointType, contradictingTags + ";operator=KKL;opening_hours=24/7");
+
+        CollectionAssert.AreEquivalent((expectedTags + ";operator=KKL;opening_hours=24/7").Split(';'), updatedTags);
+    }
+
+    [TestMethod]
+    [DataRow(SimplePointType.Block, "access=yes;foot=designated;bicycle=dismount;motorcar=private;locked=no", "barrier=yes;motor_vehicle=no")]
+    [DataRow(SimplePointType.OpenGate, "foot=designated;motor_vehicle=agricultural;locked=no", "barrier=gate;access=yes")]
+    [DataRow(SimplePointType.ClosedGate, "foot=private;motor_vehicle=no;locked=yes", "barrier=gate;access=no")]
+    [DataRow(SimplePointType.CattleGrid, "access=private;foot=yes;motor_vehicle=no", "barrier=cattle_grid")]
+    public void UpdateBarrier_WithTagsThatDoNotContradict_ShouldKeepThem(SimplePointType pointType, string existingTags, string addedTags)
+    {
+        var updatedTags = UpdateExistingGate(pointType, existingTags);
+
+        CollectionAssert.AreEquivalent((existingTags + ";" + addedTags).Split(';'), updatedTags);
+    }
+
+    private string[] UpdateExistingGate(SimplePointType pointType, string existingTags)
+    {
+        var node = new Node
+        {
+            Id = 1, Latitude = 0, Longitude = 0,
+            Tags = new TagsCollection(("barrier=gate;" + existingTags).Split(';').Select(t => new Tag(t.Split('=')[0], t.Split('=')[1])))
+        };
+        _authClient.GetNode(1).Returns(node);
+        _overpassTurboGateway.GetClosestBarrierId(Arg.Any<Coordinate>(), Arg.Any<double>()).Returns(1);
+        OsmChange change = null;
+        _authClient.UploadChangeset(Arg.Any<long>(), Arg.Do<OsmChange>(c => change = c));
+
+        _executor.Add(_authClient, new AddSimplePointOfInterestRequest
+        {
+            LatLng = new LatLng(0, 1),
+            PointType = pointType
+        }).Wait();
+
+        return change.Modify.Single().Tags.Select(t => $"{t.Key}={t.Value}").ToArray();
+    }
+
+    [TestMethod]
     public void AddGate_NearAWayAndVeryCloseToExistingNode_ShouldUpdateExistingNodeAndKeepTags()
     {
         var id = 1;
