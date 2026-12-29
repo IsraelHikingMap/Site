@@ -1,8 +1,9 @@
 import { inject, NgZone, Service } from "@angular/core";
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { Store } from "@ngxs/store";
+import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { firstValueFrom } from "rxjs";
-import { debounceTime, timeout } from "rxjs/operators";
+import { auditTime, timeout } from "rxjs/operators";
 import { deepmergeCustom } from "deepmerge-ts";
 import Dexie from "dexie";
 import type { GetResourceResponse } from "maplibre-gl";
@@ -17,11 +18,6 @@ import { SetSelectedPoiAction } from "../reducers/poi.reducer";
 import { SetLastOfflineDetectedDate } from "../reducers/offline.reducer";
 import type { ApplicationState, Language, MutableApplicationState, ShareUrl, Trace } from "../models";
 
-export type ImageUrlAndData = {
-    imageUrl: string;
-    data: string;
-};
-
 /**
  * Prefix of the error thrown when a tile can't be fetched and there's no offline file to fall back to.
  * This is expected when the device is offline and the relevant area was not downloaded, so it is logged as a warning.
@@ -30,22 +26,10 @@ export const NO_OFFLINE_FILE_MESSAGE = "There's no offline file";
 
 @Service()
 export class DatabaseService {
-    /**
-     * Arrays from the stored state replace the initial ones instead of being concatenated.
-     * The signature is spelled out because deepmerge-ts infers array merging at the type level
-     * regardless of the runtime `mergeArrays` option.
-     */
-    private static readonly mergeState = deepmergeCustom({ mergeArrays: false }) as
-        (initial: MutableApplicationState, stored: MutableApplicationState) => MutableApplicationState;
-
-    private static readonly STATE_DB_NAME = "State";
-    private static readonly STATE_TABLE_NAME = "state";
-    private static readonly STATE_DOC_ID = "state";
-    private static readonly POIS_UPLOAD_QUEUE_DB_NAME = "UploadQueue";
-    private static readonly POIS_UPLOAD_QUEUE_TABLE_NAME = "uploadQueue";
-    private static readonly POIS_ID_COLUMN = "properties.poiId";
-    private static readonly IMAGES_DB_NAME = "Images";
-    private static readonly IMAGES_TABLE_NAME = "images";
+    private static readonly STATE_FILE_NAME = "state.json";
+    /** Holds the state only while it is written, until it is renamed */
+    private static readonly NEW_STATE_FILE_NAME = "state-new.json";
+    private static readonly POIS_UPLOAD_QUEUE_FILE_PREFIX = "upload-queue-";
     private static readonly SHARE_URLS_DB_NAME = "ShareUrls";
     private static readonly SHARE_URLS_TABLE_NAME = "shareUrls";
     private static readonly TRACES_DB_NAME = "Traces";
@@ -57,11 +41,8 @@ export class DatabaseService {
      */
     private static readonly SKIP_SERVER_AFTER_FAILURE_MS = 30000;
 
-    private stateDatabase: Dexie;
-    private uploadQueueDatabase: Dexie;
-    private imagesDatabase: Dexie;
-    private shareUrlsDatabase: Dexie;
-    private tracesDatabase: Dexie;
+    private shareUrlsCache: Dexie;
+    private tracesCache: Dexie;
     private updating = false;
     private stateSubscriptionTimeout: ReturnType<typeof setTimeout>;
     private lastServerFailureTime = 0;
@@ -86,24 +67,12 @@ export class DatabaseService {
         if (typeof window === "undefined") {
             return;
         }
-        this.stateDatabase = new Dexie(DatabaseService.STATE_DB_NAME);
-        this.stateDatabase.version(1).stores({
-            state: "id"
-        });
-        this.uploadQueueDatabase = new Dexie(DatabaseService.POIS_UPLOAD_QUEUE_DB_NAME);
-        this.uploadQueueDatabase.version(1).stores({
-            uploadQueue: DatabaseService.POIS_ID_COLUMN
-        });
-        this.imagesDatabase = new Dexie(DatabaseService.IMAGES_DB_NAME);
-        this.imagesDatabase.version(1).stores({
-            images: "imageUrl"
-        });
-        this.shareUrlsDatabase = new Dexie(DatabaseService.SHARE_URLS_DB_NAME);
-        this.shareUrlsDatabase.version(1).stores({
+        this.shareUrlsCache = new Dexie(DatabaseService.SHARE_URLS_DB_NAME);
+        this.shareUrlsCache.version(1).stores({
             shareUrls: "id"
         });
-        this.tracesDatabase = new Dexie(DatabaseService.TRACES_DB_NAME);
-        this.tracesDatabase.version(1).stores({
+        this.tracesCache = new Dexie(DatabaseService.TRACES_DB_NAME);
+        this.tracesCache.version(1).stores({
             traces: "id"
         });
         if (this.runningContextService.isIFrame) {
@@ -113,11 +82,12 @@ export class DatabaseService {
             return;
         }
         let storedState = initialState;
-        const dbState = await this.stateDatabase.table(DatabaseService.STATE_TABLE_NAME).get(DatabaseService.STATE_DOC_ID);
-        if (dbState != null) {
-            storedState = this.initialStateUpgrade(dbState.state);
+        const upgradedState = await this.initialStateUpgrade(await this.readFile<MutableApplicationState>(DatabaseService.STATE_FILE_NAME));
+        if (upgradedState != null) {
+            storedState = upgradedState;
         } else {
             // initial load ever:
+            this.loggingService.info("[Database] There is no stored state, starting from the initial one");
             if (this.runningContextService.isMobile) {
                 initialState.locationState.zoom = 10;
                 initialState.gpsState.tracking = "tracking";
@@ -129,7 +99,7 @@ export class DatabaseService {
         this.ngZone.runOutsideAngular(() => {
             this.stateSubscriptionTimeout = setTimeout(() => {
                 // Do this only inside the setTimeout to avoid causing angular hydration to delay
-                this.store.select(s => s).pipe(debounceTime(2000)).subscribe((state: ApplicationState) => {
+                this.store.select(s => s).pipe(auditTime(2000)).subscribe((state: ApplicationState) => {
                     this.updateState(state);
                 });
             }, 3000)
@@ -215,18 +185,67 @@ export class DatabaseService {
     public async deleteAllData(): Promise<void> {
         this.loggingService.info("[Database] Deleting all the databases");
         this.store.reset(initialState);
-        const databases = [
-            this.stateDatabase, this.uploadQueueDatabase, this.imagesDatabase,
-            this.shareUrlsDatabase, this.tracesDatabase
-        ];
-        for (const database of databases) {
+        const { files } = await Filesystem.readdir({ path: "", directory: Directory.Library });
+        await Promise.all(files.filter(f => f.name.startsWith(DatabaseService.POIS_UPLOAD_QUEUE_FILE_PREFIX))
+            .map(f => Filesystem.deleteFile({ path: f.name, directory: Directory.Library })));
+        for (const database of [this.shareUrlsCache, this.tracesCache]) {
             database?.close({ disableAutoOpen: false });
         }
-        const databaseNames = [
-            DatabaseService.STATE_DB_NAME, DatabaseService.POIS_UPLOAD_QUEUE_DB_NAME,
-            DatabaseService.IMAGES_DB_NAME, DatabaseService.SHARE_URLS_DB_NAME, DatabaseService.TRACES_DB_NAME
-        ];
+        const databaseNames = [DatabaseService.SHARE_URLS_DB_NAME, DatabaseService.TRACES_DB_NAME];
         await Promise.all(databaseNames.map(databaseName => Dexie.delete(databaseName)));
+        await this.saveState(initialState);
+    }
+
+    /**
+     * The content of a file, null only when there is no such file. One that can't be read right now is an error, so
+     * that it is not replaced as if it was never there.
+     * @remarks The files are kept outside of the web view on a device, since the system can delete its storage.
+     */
+    private async readFile<T>(fileName: string): Promise<T | null> {
+        const { files } = await Filesystem.readdir({ path: "", directory: Directory.Library });
+        if (!files.some(f => f.name === fileName)) {
+            return null;
+        }
+        const { data } = await Filesystem.readFile({ path: fileName, directory: Directory.Library, encoding: Encoding.UTF8 });
+        return this.deserialize<T>(data as string);
+    }
+
+    /**
+     * Marks the dates, which json would otherwise turn into strings that can not be told apart from the ones that
+     * were strings to begin with, such as the timestamps of a route's points.
+     */
+    private serialize(value: object): string {
+        return JSON.stringify(value, function (this: Record<string, unknown>, key: string, item: unknown) {
+            return this[key] instanceof Date ? { $date: item } : item;
+        });
+    }
+
+    /** @see serialize */
+    private deserialize<T>(json: string): T {
+        return JSON.parse(json, (_, item) => item?.$date != null ? new Date(item.$date) : item) as T;
+    }
+
+    /**
+     * Leaves out what is not worth storing on every change: the state that lives only until the app closes and the
+     * undo history of the routes. It is renamed only once all of it was written, so that closing the app in the middle
+     * does not leave a part of a state.
+     */
+    private async saveState(state: ApplicationState): Promise<void> {
+        await Filesystem.writeFile({
+            path: DatabaseService.NEW_STATE_FILE_NAME,
+            data: this.serialize({
+                ...state,
+                inMemoryState: undefined,
+                routes: { ...state.routes, past: [], future: [] }
+            }),
+            directory: Directory.Library,
+            encoding: Encoding.UTF8
+        });
+        await Filesystem.rename({
+            from: DatabaseService.NEW_STATE_FILE_NAME,
+            to: DatabaseService.STATE_FILE_NAME,
+            directory: Directory.Library
+        });
     }
 
     private async updateState(state: ApplicationState) {
@@ -235,10 +254,7 @@ export class DatabaseService {
         }
         this.updating = true;
         try {
-            await this.stateDatabase.table(DatabaseService.STATE_TABLE_NAME).put({
-                id: DatabaseService.STATE_DOC_ID,
-                state
-            });
+            await this.saveState(state);
         } catch (ex) {
             this.loggingService.warning("[Database] Unable to store the state: " + (ex as Error).message);
         } finally {
@@ -246,56 +262,99 @@ export class DatabaseService {
         }
     }
 
+    /**
+     * Keeps a feature that waits to be uploaded in a file of its own and not in the state, as it can hold images,
+     * which would otherwise be written again on every change of the state.
+     */
     public async addPoiToUploadQueue(feature: GeoJSON.Feature): Promise<void> {
-        await this.uploadQueueDatabase.table(DatabaseService.POIS_UPLOAD_QUEUE_TABLE_NAME).put(feature);
+        await Filesystem.writeFile({
+            path: this.getUploadQueueFileName(feature.properties.poiId),
+            data: this.serialize(feature),
+            directory: Directory.Library,
+            encoding: Encoding.UTF8
+        });
     }
 
-    public getPoiFromUploadQueue(featureId: string): Promise<GeoJSON.Feature> {
-        return this.uploadQueueDatabase.table(DatabaseService.POIS_UPLOAD_QUEUE_TABLE_NAME).get(featureId);
+    public getPoiFromUploadQueue(featureId: string): Promise<GeoJSON.Feature | null> {
+        return this.readFile<GeoJSON.Feature>(this.getUploadQueueFileName(featureId));
     }
 
     public removePoiFromUploadQueue(featureId: string): Promise<void> {
-        return this.uploadQueueDatabase.table(DatabaseService.POIS_UPLOAD_QUEUE_TABLE_NAME).delete(featureId);
+        return Filesystem.deleteFile({ path: this.getUploadQueueFileName(featureId), directory: Directory.Library });
     }
 
-    public async storeImages(images: ImageUrlAndData[]): Promise<void> {
-        await this.imagesDatabase.table(DatabaseService.IMAGES_TABLE_NAME).bulkPut(images);
-    }
-
-    public async getImageByUrl(imageUrl: string): Promise<string> {
-        const imageAndData = await this.imagesDatabase.table(DatabaseService.IMAGES_TABLE_NAME).get(imageUrl) as ImageUrlAndData;
-        if (imageAndData != null) {
-            return imageAndData.data;
-        }
-        return null;
+    private getUploadQueueFileName(featureId: string): string {
+        return `${DatabaseService.POIS_UPLOAD_QUEUE_FILE_PREFIX}${featureId}.json`;
     }
 
     public async storeShareUrl(shareUrl: ShareUrl): Promise<void> {
-        await this.shareUrlsDatabase.table(DatabaseService.SHARE_URLS_TABLE_NAME).put(shareUrl);
+        await this.shareUrlsCache.table(DatabaseService.SHARE_URLS_TABLE_NAME).put(shareUrl);
     }
 
     public getShareUrlById(id: string): Promise<ShareUrl> {
-        return this.shareUrlsDatabase.table(DatabaseService.SHARE_URLS_TABLE_NAME).get(id);
+        return this.shareUrlsCache.table(DatabaseService.SHARE_URLS_TABLE_NAME).get(id);
     }
 
     public deleteShareUrlById(id: string): Promise<void> {
-        return this.shareUrlsDatabase.table(DatabaseService.SHARE_URLS_TABLE_NAME).delete(id);
+        return this.shareUrlsCache.table(DatabaseService.SHARE_URLS_TABLE_NAME).delete(id);
     }
 
     public async storeTrace(trace: Trace): Promise<void> {
-        await this.tracesDatabase.table(DatabaseService.TRACES_TABLE_NAME).put(trace);
+        await this.tracesCache.table(DatabaseService.TRACES_TABLE_NAME).put(trace);
     }
 
     public getTraceById(id: string): Promise<Trace> {
-        return this.tracesDatabase.table(DatabaseService.TRACES_TABLE_NAME).get(id);
+        return this.tracesCache.table(DatabaseService.TRACES_TABLE_NAME).get(id);
     }
 
     public deleteTraceById(id: string): Promise<void> {
-        return this.tracesDatabase.table(DatabaseService.TRACES_TABLE_NAME).delete(id);
+        return this.tracesCache.table(DatabaseService.TRACES_TABLE_NAME).delete(id);
     }
 
-    private initialStateUpgrade(dbState: MutableApplicationState): MutableApplicationState {
-        const storedState = DatabaseService.mergeState(initialState, dbState);
+    /**
+     * Where the state was kept before it had a file. The database is deleted only once the file holds the state, so
+     * that a migration that was cut in the middle starts over.
+     * HM TODO: remove 31.12.2027
+     */
+    private async migrateStateFromDatabase(): Promise<MutableApplicationState | null> {
+        this.loggingService.info("[Database] There is no saved state, looking for it in the database");
+        const database = new Dexie("State");
+        if (!(await Dexie.exists(database.name))) {
+            return null;
+        }
+        database.version(1).stores({
+            state: "id"
+        });
+        const dbState = await database.table("state").get("state");
+        if (dbState != null) {
+            await this.migrateUploadPoiQueue(dbState.state.offlineState.uploadPoiQueue);
+            await this.saveState(dbState.state);
+        }
+        await database.delete();
+        return dbState?.state ?? null;
+    }
+
+    /** Where the features waiting to be uploaded were kept before each had a file */
+    private async migrateUploadPoiQueue(featureIds: string[]): Promise<void> {
+        const database = new Dexie("UploadQueue");
+        database.version(1).stores({
+            uploadQueue: "properties.poiId"
+        });
+        const features = await database.table<GeoJSON.Feature>("uploadQueue").bulkGet(featureIds);
+        await Promise.all(features.filter(f => f != null).map(feature => this.addPoiToUploadQueue(feature)));
+        await database.delete();
+    }
+
+    /**
+     * Brings the state a previous version stored to what this one expects, wherever that version kept it. Returns
+     * null when no version ever stored one.
+     */
+    private async initialStateUpgrade(savedState: MutableApplicationState | null): Promise<MutableApplicationState | null> {
+        const dbState = savedState ?? await this.migrateStateFromDatabase();
+        if (dbState == null) {
+            return null;
+        }
+        const storedState = deepmergeCustom({ mergeArrays: false })(initialState, dbState) as unknown as MutableApplicationState;
         if (+dbState.configuration.version < initialState.configuration.version) {
             storedState.configuration.version = initialState.configuration.version;
             storedState.layersState.baseLayers = initialState.layersState.baseLayers;
