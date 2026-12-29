@@ -2,7 +2,7 @@ import { inject, Service } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { cloneDeep } from "lodash-es";
 import { firstValueFrom } from "rxjs";
-import { timeout } from "rxjs/operators";
+import { filter, skip, timeout } from "rxjs/operators";
 import { validate as validateUuid } from "uuid";
 import { Store } from "@ngxs/store";
 import { VectorTile } from "@mapbox/vector-tile";
@@ -79,8 +79,14 @@ export class PoiService {
     private readonly shareUrlsService = inject(ShareUrlsService);
     private readonly store = inject(Store);
 
+    /**
+     * The queue is also handled after a login, since the features that were not uploaded without one are kept for it.
+     */
     public initialize() {
         this.store.select((state: ApplicationState) => state.offlineState.uploadPoiQueue).subscribe((items: Immutable<string[]>) => this.handleUploadQueueChanges(items));
+        this.store.select((state: ApplicationState) => state.userState.userInfo).pipe(skip(1), filter(userInfo => userInfo != null)).subscribe(() => {
+            this.handleUploadQueueChanges(this.store.selectSnapshot((state: ApplicationState) => state.offlineState.uploadPoiQueue));
+        });
     }
 
     private async handleUploadQueueChanges(items: Immutable<string[]>) {
@@ -123,6 +129,11 @@ export class PoiService {
         } catch (ex) {
             this.queueIsProcessing = false;
             const typeAndMessage = this.loggingService.getErrorTypeAndMessage(ex);
+            if (typeAndMessage.statusCode === 401) {
+                this.loggingService.error(`[POIs] Failed to upload feature with id: ${firstItemId}, keeping it in the queue ` +
+                    `until the next login: ${typeAndMessage.message}`);
+                return;
+            }
             switch (typeAndMessage.type) {
                 case "timeout":
                     this.loggingService.error(`[POIs] Failed to upload feature with id: ${firstItemId}, but will try later due to ` +

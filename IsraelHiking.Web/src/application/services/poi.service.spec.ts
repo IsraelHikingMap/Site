@@ -29,7 +29,7 @@ import { Urls } from "../urls";
 import { LayersReducer } from "../reducers/layers.reducer";
 import { AddToPoiQueueAction, OfflineReducer } from "../reducers/offline.reducer";
 import { ConfigurationReducer } from "../reducers/configuration.reducer";
-import type { ApplicationState, LatLngAltTime } from "../models";
+import type { UserInfo, ApplicationState, LatLngAltTime } from "../models";
 
 /** Encodes the given points, all at the middle of the tile, the way the server makes the points tiles */
 function createPointsTile(layers: Record<string, { id: number; tags: Record<string, string> }[]>): ArrayBuffer {
@@ -127,6 +127,7 @@ describe("Poi Service", () => {
     it("Should initialize", inject([PoiService, Store],
         async (poiService: PoiService, store: Store) => {
             store.reset({
+                userState: { userInfo: null },
                 layersState: {
                     visiblePoisCategories: []
                 },
@@ -585,6 +586,7 @@ describe("Poi Service", () => {
     it("Should clear offline queue if feature is not in database", inject([PoiService, Store, DatabaseService],
         async (poiService: PoiService, store: Store, databaseService: DatabaseService) => {
             store.reset({
+                userState: { userInfo: null },
                 layersState: {},
                 configuration: {},
                 offlineState: {
@@ -604,6 +606,7 @@ describe("Poi Service", () => {
     it("Should clear offline queue if feature is in database and not a new feature", inject([PoiService, Store, DatabaseService, HttpTestingController],
         async (poiService: PoiService, store: Store, databaseService: DatabaseService, mockBackend: HttpTestingController) => {
             store.reset({
+                userState: { userInfo: null },
                 layersState: {},
                 configuration: {},
                 offlineState: {
@@ -620,6 +623,35 @@ describe("Poi Service", () => {
             await vi.waitFor(() => expect(store.selectSnapshot((state: ApplicationState) => state.offlineState).uploadPoiQueue.length).toBe(0));
 
             return promise;
+        }
+    ));
+
+    it("Should keep a feature the server refused without a login and upload it after the next one", inject([PoiService, Store, DatabaseService, LoggingService, HttpTestingController],
+        async (poiService: PoiService, store: Store, databaseService: DatabaseService, loggingService: LoggingService, mockBackend: HttpTestingController) => {
+            const state = {
+                layersState: {},
+                configuration: {},
+                userState: { userInfo: null as UserInfo },
+                offlineState: {
+                    uploadPoiQueue: ["1"]
+                }
+            };
+            store.reset(state);
+            databaseService.getPoiFromUploadQueue = () => Promise.resolve({ properties: {} } as GeoJSON.Feature);
+            databaseService.removePoiFromUploadQueue = () => Promise.resolve();
+            loggingService.getErrorTypeAndMessage = () => ({ type: "server", message: "", statusCode: 401 });
+            const error = vi.fn();
+            loggingService.error = error;
+            poiService.initialize();
+
+            (await vi.waitFor(() => mockBackend.expectOne((r) => r.url.startsWith(Urls.poi)))).flush(null, { status: 401, statusText: "Unauthorized" });
+            await vi.waitFor(() => expect(error).toHaveBeenCalled());
+            expect(store.selectSnapshot((s: ApplicationState) => s.offlineState).uploadPoiQueue).toEqual(["1"]);
+
+            store.reset({ ...state, userState: { userInfo: { id: "42" } as UserInfo } });
+
+            (await vi.waitFor(() => mockBackend.expectOne((r) => r.url.startsWith(Urls.poi)))).flush({ properties: {} });
+            await vi.waitFor(() => expect(store.selectSnapshot((s: ApplicationState) => s.offlineState).uploadPoiQueue.length).toBe(0));
         }
     ));
 
