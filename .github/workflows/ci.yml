@@ -54,7 +54,7 @@ jobs:
           path: IsraelHiking.Web/e2e/results
       - name: Codecov upload
         if: always()
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         with:
           files: ./Tests/IsraelHiking.API.Tests/coverage.info,./IsraelHiking.Web/coverage/lcov.info
         env:
