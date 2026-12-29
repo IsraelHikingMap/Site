@@ -151,7 +151,7 @@ export class MainMenuComponent {
                 `OS version: ${info.osVersion}`,
                 `App version: ${(await App.getInfo()).version}`,
                 `Subscription: ${this.store.selectSnapshot((s: ApplicationState) => s.offlineState.isSubscribed)} (${await this.purchaseService.getSubscriptionStatus()})`,
-                `Downloaded Areas: ${Object.values(downloadedAreas).map(a => a.area.properties.name).join(", ")}`
+                `Downloaded Areas: ${Object.keys(downloadedAreas).join(", ")}`
             ].join("\n");
             if (!this.runningContextService.isIos) {
                 const { enabled } = await BatteryOptimization.isBatteryOptimizationEnabled();
