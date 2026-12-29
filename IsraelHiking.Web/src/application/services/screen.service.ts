@@ -5,6 +5,7 @@ import { KeepAwake } from "@capacitor-community/keep-awake";
 import { CapgoBrightness } from "@capgo/capacitor-brightness";
 import { App } from "@capacitor/app";
 import { Store } from "@ngxs/store";
+import { combineLatest } from "rxjs";
 
 import { RunningContextService } from "./running-context.service";
 import { LoggingService } from "./logging.service";
@@ -36,7 +37,6 @@ export class ScreenService {
         }
 
         TextZoom.set({ value: 1.0 });
-        this.setKeepScreenOn();
         App.addListener("appStateChange", (state) => {
             CapgoBrightness.restoreSystemBrightness();
             if (state.isActive) {
@@ -62,8 +62,10 @@ export class ScreenService {
         });
         this.userIdleService.watch();
 
-        this.store.select((state: ApplicationState) => state.configuration.batteryOptimizationType).subscribe(() => this.setKeepScreenOn());
-        this.isDownloadingOfflineFiles$.subscribe(() => this.setKeepScreenOn());
+        combineLatest([
+            this.store.select((state: ApplicationState) => state.configuration.batteryOptimizationType),
+            this.isDownloadingOfflineFiles$
+        ]).subscribe(() => this.setKeepScreenOn());
     }
 
     /**
