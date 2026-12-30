@@ -397,6 +397,8 @@ export class ResourcesService {
     public uploadingDataFromExternalSourceIsNotAllowed: string;
     public pleaseAllowLocationTracking: string;
     public turnOffBatteryOptimizationForDownload: string;
+    public webgl2IsNotSupported: string;
+    public testWebgl2: string;
     public tooManyRoutes: string;
     public openRoutesPanel: string;
     public thisMightTakeAWhile: string;
@@ -538,7 +540,7 @@ export class ResourcesService {
     }
 
     private async setLanguageInternal(language: Language): Promise<void> {
-        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1797754614222");
+        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1798633397915");
         this.about = this.gettextCatalog.getString("About");
         this.legend = this.gettextCatalog.getString("Legend");
         this.clear = this.gettextCatalog.getString("Clear");
@@ -905,6 +907,9 @@ export class ResourcesService {
         this.pleaseAllowLocationTracking = this.gettextCatalog.getString("Please allow location tracking");
         this.turnOffBatteryOptimizationForDownload = this.gettextCatalog
             .getString("To keep downloading while the app is in the background, turn off battery optimization for this app in your device settings.");
+        this.webgl2IsNotSupported = this.gettextCatalog
+            .getString("The map can not be shown since WebGL2 is not available. Please update your browser and make sure hardware acceleration is turned on in its settings.");
+        this.testWebgl2 = this.gettextCatalog.getString("Test WebGL2");
         this.tooManyRoutes = this.gettextCatalog.getString("You have more than 10 routes which can cause performance issues.");
         this.openRoutesPanel = this.gettextCatalog.getString("Open routes panel");
         this.thisMightTakeAWhile = this.gettextCatalog.getString("This might take a while");

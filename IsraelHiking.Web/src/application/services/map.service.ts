@@ -8,6 +8,8 @@ import { SetFollowingPausedAction } from "../reducers/in-memory.reducer";
 import { SpatialHelper } from "./spatial.helper";
 import { DatabaseService, NO_OFFLINE_FILE_MESSAGE } from "./database.service";
 import { OverpassTurboService } from "./overpass-turbo.service";
+import { ResourcesService } from "./resources.service";
+import { ToastService } from "./toast.service";
 import { SetLocationAction } from "../reducers/location.reducer";
 import { Urls } from "../urls";
 import type { ApplicationState, Bounds, LatLngAltTime } from "../models";
@@ -27,6 +29,8 @@ export class MapService {
     private readonly loggingService = inject(LoggingService);
     private readonly databaseService = inject(DatabaseService);
     private readonly overpassTurboService = inject(OverpassTurboService);
+    private readonly resources = inject(ResourcesService);
+    private readonly toastService = inject(ToastService);
     private readonly store = inject(Store);
     private readonly maplibreWorkerUrl = inject(MAPLIBRE_WORKER_URL, { optional: true });
 
@@ -48,6 +52,10 @@ export class MapService {
 
     private async initializeOnce() {
         if (typeof window === "undefined") {
+            return;
+        }
+        if (!this.isWebgl2Supported()) {
+            this.showWebgl2IsNotSupported();
             return;
         }
         const maplibregl = await import("maplibre-gl");
@@ -84,6 +92,35 @@ export class MapService {
             document.fonts.load("12px Noto Sans Regular")
         ]);
         await document.fonts.ready;
+    }
+
+    /**
+     * Maplibre can not create a map without WebGL2, and its own error leaves out the reason the browser gives for
+     * not having it, which is logged here. The context is released since a browser only allows a few of them.
+     */
+    private isWebgl2Supported(): boolean {
+        const canvas = document.createElement("canvas");
+        let reason = "unknown";
+        canvas.addEventListener("webglcontextcreationerror", (event: Event) => {
+            reason = (event as WebGLContextEvent).statusMessage || reason;
+        });
+        const context = canvas.getContext("webgl2");
+        if (context == null) {
+            this.loggingService.error(`[Map] WebGL2 is not available, reason: ${reason}`);
+            return false;
+        }
+        context.getExtension("WEBGL_lose_context")?.loseContext();
+        return true;
+    }
+
+    private showWebgl2IsNotSupported() {
+        this.toastService.confirm({
+            message: this.resources.webgl2IsNotSupported,
+            type: "Custom",
+            customConfirmText: this.resources.testWebgl2,
+            customDeclineText: this.resources.close,
+            confirmAction: () => window.open(Urls.webgl2Test)
+        });
     }
 
     public setMap(map: Map) {

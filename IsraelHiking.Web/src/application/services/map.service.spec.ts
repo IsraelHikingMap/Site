@@ -7,6 +7,8 @@ import { MapService } from "./map.service";
 import { LoggingService } from "./logging.service";
 import { DatabaseService } from "./database.service";
 import { OverpassTurboService } from "./overpass-turbo.service";
+import { ResourcesService } from "./resources.service";
+import { ToastService } from "./toast.service";
 import { InMemoryReducer } from "../reducers/in-memory.reducer";
 import { SetLocationAction } from "../reducers/location.reducer";
 import { UserInfoReducer } from "../reducers/user.reducer";
@@ -20,6 +22,8 @@ describe("MapService", () => {
                 MapService,
                 { provide: DatabaseService, useValue: {} },
                 { provide: OverpassTurboService, useValue: {} },
+                { provide: ToastService, useValue: { confirm: vi.fn() } },
+                { provide: ResourcesService, useValue: { webgl2IsNotSupported: "not supported" } },
                 {
                     provide: LoggingService,
                     useValue: {
@@ -37,6 +41,27 @@ describe("MapService", () => {
         await service.initializationPromise;
         expect(true).toBeTruthy();
     }));
+
+    it("Should log the reason and direct the user to the WebGL2 test when WebGL2 is not available",
+        inject([MapService, LoggingService, ToastService], async (service: MapService, loggingService: LoggingService, toastService: ToastService) => {
+            const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function(this: HTMLCanvasElement) {
+                this.dispatchEvent(Object.assign(new Event("webglcontextcreationerror"), { statusMessage: "GPU is blocklisted" }));
+                return null;
+            });
+            const open = vi.spyOn(window, "open").mockReturnValue(null);
+            const error = vi.spyOn(loggingService, "error");
+
+            await service.initialize();
+
+            expect(error).toHaveBeenCalledWith(expect.stringContaining("GPU is blocklisted"));
+            const options = vi.mocked(toastService.confirm).mock.calls[0][0];
+            expect(options.message).toBe("not supported");
+            options.confirmAction();
+            expect(open).toHaveBeenCalledWith(Urls.webgl2Test);
+            getContext.mockRestore();
+            open.mockRestore();
+        }
+        ));
 
     describe("transform request", () => {
         it("Should add the user's token to a request to our own api", inject([MapService, Store], (service: MapService, store: Store) => {
