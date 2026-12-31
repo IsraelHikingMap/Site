@@ -30,6 +30,9 @@ export class AuthorizationService {
      * new device. The key holds the OSM token itself, since no server of ours can vouch for the user.
      */
     public async initialize() {
+        if (this.isLoggedIn()) {
+            this.refreshUserDetails();
+        }
         if (!this.isRestoreCredentialsSupported()) {
             return;
         }
@@ -108,6 +111,21 @@ export class AuthorizationService {
         this.store.dispatch(new SetUserInfoAction(userInfo));
         this.loggingService.info(`[Authorization] User ${userInfo.displayName} logged-in successfully`);
     };
+
+    /**
+     * Brings the stored details up to date, the picture included, and keeps them as they are when OSM can't be
+     * reached. A user that logged out in the meantime stays logged out.
+     */
+    private async refreshUserDetails() {
+        try {
+            const userInfo = await this.osmUserService.getLoggedInUserInfo();
+            if (this.isLoggedIn()) {
+                this.store.dispatch(new SetUserInfoAction(userInfo));
+            }
+        } catch (ex) {
+            this.loggingService.warning(`[Authorization] Failed to refresh the user details: ${(ex as Error).message}`);
+        }
+    }
 
     /**
      * Restore Credentials is an Android API, and Google Play's requirement for it is Android's alone.

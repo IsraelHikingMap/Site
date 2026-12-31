@@ -1,7 +1,9 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Service } from "@angular/core";
 import { firstValueFrom } from "rxjs";
+import { encode } from "base64-arraybuffer";
 
+import { LoggingService } from "./logging.service";
 import { Urls } from "../urls";
 import type { OsmUserDetails, UserInfo } from "../models";
 
@@ -10,6 +12,7 @@ export class OsmUserService {
     private readonly userIdToNameCache = new Map<string, string>();
 
     private readonly httpClient = inject(HttpClient);
+    private readonly loggingService = inject(LoggingService);
 
     public async getUserName(userId: string): Promise<string> {
         if (this.userIdToNameCache.has(userId)) {
@@ -29,9 +32,26 @@ export class OsmUserService {
             displayName: detailsJson.user.display_name,
             id: detailsJson.user.id.toString(),
             changeSets: detailsJson.user.changesets.count,
-            imageUrl: detailsJson.user.img?.href
+            imageUrl: await this.getUserImage(detailsJson.user.img?.href)
         };
         this.userIdToNameCache.set(userInfo.id, userInfo.displayName);
         return userInfo;
+    }
+
+    /**
+     * Downloads a user's picture as a data url, which can be stored and shown without a connection.
+     * Falls back to the address of the picture, since a missing picture should not fail the login.
+     */
+    private async getUserImage(imageUrl: string): Promise<string> {
+        if (!imageUrl) {
+            return imageUrl;
+        }
+        try {
+            const image = await firstValueFrom(this.httpClient.get(imageUrl, { responseType: "blob" }));
+            return `data:${image.type};base64,${encode(await image.arrayBuffer())}`;
+        } catch (ex) {
+            this.loggingService.warning(`[OSM User] Failed to download the user's picture: ${(ex as Error).message}`);
+            return imageUrl;
+        }
     }
 }
