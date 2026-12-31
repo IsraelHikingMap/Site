@@ -13,7 +13,7 @@
     analyticsCategory="Drawing" analyticsLabel="Draw route toggle">
     <i class="fa icon-pencil"></i>
   </button>
-  @if (isEditActive()) {
+  @if (isEditToolsVisible()) {
   <div animate.enter="tools-enter" animate.leave="tools-leave" class="flex flex-col overflow-hidden">
     @if (isRouteEditActive()) {
     @let routingType = getRoutingType();

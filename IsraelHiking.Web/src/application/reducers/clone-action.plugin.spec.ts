@@ -45,7 +45,7 @@ function createRoute(): RouteData {
         color: "blue",
         opacity: 1,
         weight: 1,
-        state: "ReadOnly",
+        visible: true,
         markers: [],
         segments: []
     } as RouteData;

@@ -137,7 +137,7 @@ export class RainRadarDialogComponent {
         const routes = this.store.selectSnapshot((state: ApplicationState) => state.routes.present);
         this.routesGeoJson = {
             type: "FeatureCollection",
-            features: routes.filter(route => route.state !== "Hidden").flatMap(route => this.selectedRouteService.createFeaturesForRoute(route))
+            features: routes.filter(route => route.visible).flatMap(route => this.selectedRouteService.createFeaturesForRoute(route))
         };
         this.mapCenters.pipe(switchMap(center => this.getFramesAt(center)), filter(frames => frames != null), takeUntilDestroyed())
             .subscribe(frames => this.replaceFrames(frames));

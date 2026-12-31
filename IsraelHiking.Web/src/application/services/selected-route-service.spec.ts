@@ -12,19 +12,24 @@ import { GeoJsonParser } from "./geojson.parser";
 import { ElevationProvider } from "./elevation.provider";
 import { RoutingProvider } from "./routing.provider";
 import { RoutesFactory } from "./routes.factory";
-import { SetSelectedRouteAction, RouteEditingReducer } from "../reducers/route-editing.reducer";
+import { SetRouteEditModeAction, SetSelectedRouteAction, RouteEditingReducer } from "../reducers/route-editing.reducer";
 import { ToggleAddRecordingPoiAction } from "../reducers/recorded-route.reducer";
-import { AddRouteAction, ChangeRouteStateAction, BulkReplaceRoutesAction, RoutesReducer, MergeRoutesAction, SplitRouteAction, ReplaceRouteAction, UpdateSegmentsAction, DeleteSegmentAction, AddPrivatePoiAction } from "../reducers/routes.reducer";
-import type { RouteDataWithoutState, RouteData } from "../models";
+import { AddRouteAction, ChangeRouteVisibilityAction, BulkReplaceRoutesAction, RoutesReducer, MergeRoutesAction, SplitRouteAction, ReplaceRouteAction, UpdateSegmentsAction, DeleteSegmentAction, AddPrivatePoiAction, AddSegmentAction, UndoAction } from "../reducers/routes.reducer";
+import type { ApplicationState, RouteDataWithoutState, RouteData, RouteSegmentData } from "../models";
 
 describe("Selected Route Service", () => {
-    const setupRoutes = (store: Store, routes: RouteData[]) => {
+    function setupRoutes(store: Store, routes: RouteData[]) {
         store.dispatch(new BulkReplaceRoutesAction(routes));
-    };
+    }
 
-    const setupSelectedRoute = (store: Store, id: string) => {
+    function setupSelectedRoute(store: Store, id: string) {
         store.dispatch(new SetSelectedRouteAction(id));
-    };
+    }
+
+    function undo(store: Store, selectedRouteService: SelectedRouteService) {
+        store.dispatch(new UndoAction());
+        selectedRouteService.syncSelectedRouteWithHistory();
+    }
 
     beforeEach(() => {
         const resourceService = {
@@ -67,15 +72,78 @@ describe("Selected Route Service", () => {
         expect(selectedRoute).toBeUndefined();
     }));
 
-    it("Should sync selected route with editing route", inject([SelectedRouteService, Store],
+    it("Should continue editing when undoing points that were added before the editing was stopped and started again", inject([SelectedRouteService, Store],
         (selectedRouteService: SelectedRouteService, store: Store) => {
-            store.dispatch = vi.fn();
-            setupRoutes(store, [{ id: "42", state: "Poi" } as unknown as RouteData]);
-            setupSelectedRoute(store, "1");
+            setupRoutes(store, [{ id: "42", visible: true, segments: [], markers: [] } as unknown as RouteData]);
+            selectedRouteService.setSelectedRoute("42", "Route");
+            store.dispatch(new AddSegmentAction("42", {} as RouteSegmentData));
+            store.dispatch(new AddSegmentAction("42", {} as RouteSegmentData));
+            store.dispatch(new SetRouteEditModeAction("None"));
+            store.dispatch(new SetRouteEditModeAction("Route"));
 
-            selectedRouteService.syncSelectedRouteWithEditingRoute();
+            undo(store, selectedRouteService);
 
-            expect(store.dispatch).toHaveBeenCalled();
+            expect(selectedRouteService.getSelectedRoute().segments.length).toBe(1);
+            expect(selectedRouteService.editMode()).toBe("Route");
+
+            undo(store, selectedRouteService);
+
+            expect(selectedRouteService.getSelectedRoute().segments.length).toBe(0);
+            expect(selectedRouteService.editMode()).toBe("Route");
+        }
+    ));
+
+    it("Should undo hiding a route", inject([SelectedRouteService, Store],
+        (selectedRouteService: SelectedRouteService, store: Store) => {
+            setupRoutes(store, [{ id: "42", visible: true } as unknown as RouteData]);
+            store.dispatch(new ChangeRouteVisibilityAction("42", false));
+
+            undo(store, selectedRouteService);
+
+            expect(selectedRouteService.getRouteById("42").visible).toBeTruthy();
+        }
+    ));
+
+    it("Should continue editing a visible route when undo hides the selected one", inject([SelectedRouteService, Store],
+        (selectedRouteService: SelectedRouteService, store: Store) => {
+            setupRoutes(store, [{ id: "1", visible: false }, { id: "2", visible: true }] as unknown as RouteData[]);
+            store.dispatch(new ChangeRouteVisibilityAction("1", true));
+            selectedRouteService.setSelectedRoute("1", "Route");
+
+            undo(store, selectedRouteService);
+
+            expect(selectedRouteService.getSelectedRoute().id).toBe("2");
+            expect(selectedRouteService.editMode()).toBe("Route");
+        }
+    ));
+
+    it("Should keep the edit mode in the store when undo leaves no route to edit, to allow undoing further", inject([SelectedRouteService, Store],
+        (selectedRouteService: SelectedRouteService, store: Store) => {
+            setupRoutes(store, [{ id: "42", visible: true } as unknown as RouteData]);
+            store.dispatch(new ChangeRouteVisibilityAction("42", false));
+            store.dispatch(new ChangeRouteVisibilityAction("42", true));
+            selectedRouteService.setSelectedRoute("42", "Route");
+
+            undo(store, selectedRouteService);
+
+            expect(selectedRouteService.editMode()).toBe("None");
+            expect(store.selectSnapshot((s: ApplicationState) => s.routeEditingState).editMode).toBe("Route");
+
+            undo(store, selectedRouteService);
+
+            expect(selectedRouteService.getSelectedRoute().id).toBe("42");
+            expect(selectedRouteService.editMode()).toBe("Route");
+        }
+    ));
+
+    it("Should stop editing when another route is selected", inject([SelectedRouteService, Store],
+        (selectedRouteService: SelectedRouteService, store: Store) => {
+            setupRoutes(store, [{ id: "1", visible: true }, { id: "2", visible: true }] as unknown as RouteData[]);
+            selectedRouteService.setSelectedRoute("1", "Route");
+
+            selectedRouteService.setSelectedRoute("2");
+
+            expect(selectedRouteService.isEditingRoute()).toBeFalsy();
         }
     ));
 
@@ -112,13 +180,13 @@ describe("Selected Route Service", () => {
 
     it("Should select the first route if selected route it null and change its visibility if hidden", inject([SelectedRouteService, Store],
         (selectedRouteService: SelectedRouteService, store: Store) => {
-            setupRoutes(store, [{ id: "42", state: "Hidden" } as unknown as RouteData]);
+            setupRoutes(store, [{ id: "42", visible: false } as unknown as RouteData]);
             setupSelectedRoute(store, null);
 
             const selectedRoute = selectedRouteService.getOrCreateSelectedRoute();
 
             expect(selectedRoute.id).toBe("42");
-            expect(selectedRoute.state).not.toBe("Hidden");
+            expect(selectedRoute.visible).toBeTruthy();
         }
     ));
 
@@ -157,7 +225,7 @@ describe("Selected Route Service", () => {
         }
     ));
 
-    it("Should change route edit state when not adding recorded POI", inject([SelectedRouteService, Store],
+    it("Should change edit mode when not adding recorded POI", inject([SelectedRouteService, Store],
         (selectedRouteService: SelectedRouteService, store: Store) => {
             store.reset({
                 recordedRouteState: {
@@ -173,14 +241,14 @@ describe("Selected Route Service", () => {
             const spy = vi.fn();
             store.dispatch = spy;
 
-            selectedRouteService.changeRouteEditState("42", "ReadOnly");
+            selectedRouteService.changeEditMode("None");
 
             expect(spy).toHaveBeenCalled();
-            expect(vi.mocked(spy).mock.calls[0][0]).toBeInstanceOf(ChangeRouteStateAction);
+            expect(vi.mocked(spy).mock.calls[0][0]).toBeInstanceOf(SetRouteEditModeAction);
         }
     ));
 
-    it("Should change route edit state when adding recorded POI", inject([SelectedRouteService, Store],
+    it("Should change edit mode when adding recorded POI", inject([SelectedRouteService, Store],
         (selectedRouteService: SelectedRouteService, store: Store) => {
             store.reset({
                 recordedRouteState: {
@@ -196,11 +264,11 @@ describe("Selected Route Service", () => {
             const spy = vi.fn();
             store.dispatch = spy;
 
-            selectedRouteService.changeRouteEditState("42", "ReadOnly");
+            selectedRouteService.changeEditMode("None");
 
             expect(spy).toHaveBeenCalled();
             expect(vi.mocked(spy).mock.calls[0][0]).toBeInstanceOf(ToggleAddRecordingPoiAction);
-            expect(vi.mocked(spy).mock.calls[1][0]).toBeInstanceOf(ChangeRouteStateAction);
+            expect(vi.mocked(spy).mock.calls[1][0]).toBeInstanceOf(SetRouteEditModeAction);
         }
     ));
 
@@ -231,7 +299,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -258,7 +326,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 },
                 {
                     id: "2",
@@ -278,7 +346,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -305,7 +373,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 },
                 {
                     id: "2",
@@ -325,7 +393,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 },
                 {
                     id: "3",
@@ -341,7 +409,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -369,7 +437,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 },
                 {
                     id: "2",
@@ -385,7 +453,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 },
                 {
                     id: "3",
@@ -402,7 +470,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -447,7 +515,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "Hidden"
+                    visible: false
                 }
             ]);
 
@@ -474,7 +542,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
 
@@ -501,7 +569,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
 
@@ -528,7 +596,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             const closetRoute = selectedRouteService.getClosestRouteToGPS({ lat: 1.0001, lng: 1, timestamp: new Date().toISOString() }, 90);
@@ -570,7 +638,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -629,7 +697,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -671,7 +739,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 },
                 {
                     id: "2",
@@ -696,7 +764,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -739,7 +807,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 },
                 {
                     id: "2",
@@ -764,7 +832,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "2");
@@ -807,7 +875,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 },
                 {
                     id: "2",
@@ -832,7 +900,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -875,7 +943,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 },
                 {
                     id: "2",
@@ -912,7 +980,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -941,7 +1009,7 @@ describe("Selected Route Service", () => {
                     markers: [],
                     name: "name",
                     segments: [],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -992,7 +1060,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -1047,7 +1115,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -1100,7 +1168,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -1151,7 +1219,7 @@ describe("Selected Route Service", () => {
                             routingType: "Hike"
                         }
                     ],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -1189,7 +1257,7 @@ describe("Selected Route Service", () => {
                     markers: [],
                     name: "name",
                     segments: [],
-                    state: "ReadOnly"
+                    visible: true
                 }
             ]);
             setupSelectedRoute(store, "1");
@@ -1215,7 +1283,7 @@ describe("Selected Route Service", () => {
                     markers: [],
                     name: "name",
                     segments: [],
-                    state: "ReadOnly"
+                    visible: true
                 } as RouteData
             ]);
             setupSelectedRoute(store, "1");
@@ -1245,7 +1313,7 @@ describe("Selected Route Service", () => {
                 markers: [],
                 name: "name",
                 segments: [],
-                state: "ReadOnly"
+                visible: true
             };
 
             const features = selectedRouteService.createFeaturesForRoute(route);
@@ -1281,7 +1349,7 @@ describe("Selected Route Service", () => {
                         routingType: "Hike"
                     }
                 ],
-                state: "ReadOnly",
+                visible: true,
                 color: "#ff0000"
             };
 
@@ -1319,7 +1387,7 @@ describe("Selected Route Service", () => {
                         routingType: "Hike"
                     }
                 ],
-                state: "ReadOnly",
+                visible: true,
                 color: "#ff0000"
             };
 
@@ -1333,8 +1401,8 @@ describe("Selected Route Service", () => {
     it("should return true if there are hidden routes in the store", inject([SelectedRouteService, Store],
         (service: SelectedRouteService, store: Store) => {
             setupRoutes(store, [
-                { id: "1", state: "Hidden" } as RouteData,
-                { id: "2", state: "Poi" } as RouteData
+                { id: "1", visible: false } as RouteData,
+                { id: "2", visible: true } as RouteData
             ]);
             expect(service.hasHiddenRoutes()).toBeTruthy();
         }

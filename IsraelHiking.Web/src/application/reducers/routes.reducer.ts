@@ -3,7 +3,7 @@ import { Injectable } from "@angular/core";
 import { produce } from "immer";
 
 import { initialState } from "./initial-state";
-import type { RouteData, MarkerData, RouteSegmentData, RouteEditStateType, StateWithHistory } from "../models";
+import type { RouteData, MarkerData, RouteSegmentData, StateWithHistory } from "../models";
 
 export class UndoAction {
     public static readonly type = "[Routes] UndoAction";
@@ -77,9 +77,9 @@ export class DeleteSegmentAction {
     constructor(public readonly routeId: string, public readonly index: number) { }
 }
 
-export class ChangeRouteStateAction {
-    public static readonly type = "[Routes] ChangeRouteStateAction";
-    constructor(public readonly routeId: string, public readonly state: RouteEditStateType) { }
+export class ChangeRouteVisibilityAction {
+    public static readonly type = "[Routes] ChangeRouteVisibilityAction";
+    constructor(public readonly routeId: string, public readonly visible: boolean) { }
 }
 
 export class ReplaceRouteAction {
@@ -291,11 +291,11 @@ export class RoutesReducer {
         });
     }
 
-    @Action(ChangeRouteStateAction)
-    public changeEditState(ctx: StateContext<StateWithHistory<RouteData[]>>, action: ChangeRouteStateAction) {
+    @Action(ChangeRouteVisibilityAction)
+    public changeRouteVisibility(ctx: StateContext<StateWithHistory<RouteData[]>>, action: ChangeRouteVisibilityAction) {
         this.changeState(ctx, (lastState) => {
             const route = lastState.find(r => r.id === action.routeId);
-            route.state = action.state;
+            route.visible = action.visible;
             return lastState;
         });
     }
@@ -357,9 +357,9 @@ export class RoutesReducer {
     @Action(ToggleAllRoutesAction)
     public toggleAllRoutes(ctx: StateContext<StateWithHistory<RouteData[]>>) {
         this.changeState(ctx, (lastState) => {
-            const isAllRoutesHidden = lastState.find(r => r.state !== "Hidden") == null;
+            const isAllRoutesHidden = lastState.every(r => !r.visible);
             for (const route of lastState) {
-                route.state = isAllRoutesHidden ? "ReadOnly" : "Hidden";
+                route.visible = isAllRoutesHidden;
             }
             return lastState;
         });

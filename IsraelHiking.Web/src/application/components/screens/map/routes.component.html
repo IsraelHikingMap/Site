@@ -79,7 +79,7 @@
 
 
 @for (route of routes(); track route) {
-@if (route.state !== 'Hidden') {
+@if (route.visible) {
 @for (marker of route.markers; track marker; let idx = $index) {
 <mgl-marker anchor="bottom" [draggable]="isRouteInEditPoiMode(route)" [lngLat]="marker.latlng"
   (markerDragEnd)="markerDragEnd(idx, $event)">

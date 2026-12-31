@@ -91,6 +91,24 @@ describe("DatabaseService", () => {
         expect(state.inMemoryState).toEqual(initialState.inMemoryState);
     }));
 
+    it("Should load a route an older version saved while it was edited as a visible one and keep the hidden one hidden", inject([DatabaseService, Store], async (service: DatabaseService, store: Store) => {
+        (TestBed.inject(RunningContextService) as { isCapacitor: boolean }).isCapacitor = true;
+        await service.initialize();
+        store.reset({
+            ...initialState,
+            routes: { past: [], present: [{ id: "edited", state: "Route" }, { id: "hidden", state: "Hidden" }, { id: "new", visible: false }], future: [] },
+            routeEditingState: { ...initialState.routeEditingState, selectedRouteId: "edited", editMode: undefined }
+        });
+        await service.uninitialize();
+        store.reset(initialState);
+
+        await service.initialize();
+
+        const state = store.selectSnapshot((s: ApplicationState) => s);
+        expect(state.routes.present).toEqual([{ id: "edited", visible: true }, { id: "hidden", visible: false }, { id: "new", visible: false }]);
+        expect(state.routeEditingState.editMode).toBe("None");
+    }));
+
     it("Should not replace a state that can not be read with the initial one", inject([DatabaseService], async (service: DatabaseService) => {
         await Filesystem.writeFile({ ...STATE_FILE, data: "{", encoding: Encoding.UTF8 });
 

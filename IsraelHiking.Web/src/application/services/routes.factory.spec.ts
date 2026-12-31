@@ -31,7 +31,7 @@ describe("RoutesFactory", () => {
         expect(route.id).toBeDefined();
         expect(route.name).toBe("hello");
         expect(route.description).toBe("");
-        expect(route.state).toBe("ReadOnly");
+        expect(route.visible).toBeTruthy();
         expect(route.color).toBeDefined();
         expect(route.opacity).toBe(routeEditingState.opacity);
         expect(route.weight).toBe(routeEditingState.weight);
@@ -54,7 +54,7 @@ describe("RoutesFactory", () => {
         expect(route.color).toBe("blue");
         expect(route.opacity).toBe(routeEditingState.opacity);
         expect(route.weight).toBe(routeEditingState.weight);
-        expect(route.state).toBe("ReadOnly");
+        expect(route.visible).toBeTruthy();
     }));
 
     it("Should duplicate a route with a new id, a new id for every marker, the given name and color",
@@ -65,7 +65,7 @@ describe("RoutesFactory", () => {
                 color: "blue",
                 opacity: 1,
                 weight: 2,
-                state: "Route",
+                visible: true,
                 markers: [{ id: "marker-1", title: "marker" }],
                 segments: [{ routingType: "Hike" }]
             } as RouteData;

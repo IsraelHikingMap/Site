@@ -20,7 +20,7 @@ import { CENTER_ANIMATION_DURATION_MILLISECONDS, LocationService } from "../../.
 import { RunningContextService } from "../../../services/running-context.service";
 import { ToggleDistanceAction, SetFollowingPausedAction, SetFollowingAction } from "../../../reducers/in-memory.reducer";
 import { StopShowingBatteryConfirmationAction, ToggleKeepNorthUpAction } from "../../../reducers/configuration.reducer";
-import { ChangeRouteStateAction } from "../../../reducers/routes.reducer";
+import { SetRouteEditModeAction } from "../../../reducers/route-editing.reducer";
 import { ToggleAddRecordingPoiAction } from "../../../reducers/recorded-route.reducer";
 import type { LatLngAltTime, ApplicationState } from "../../../models";
 
@@ -93,8 +93,7 @@ export class LocationComponent {
             this.locationLatLng.set(null);
             return;
         }
-        const selectedRoute = this.selectedRouteService.getSelectedRoute();
-        if (selectedRoute != null && selectedRoute.state === "Route") {
+        if (this.selectedRouteService.editMode() === "Route") {
             return;
         }
         const center = this.locationService.getLocationCenter();
@@ -193,10 +192,7 @@ export class LocationComponent {
     }
 
     public toggleAddRecordingPoi() {
-        const selectedRoute = this.selectedRouteService.getSelectedRoute();
-        if (selectedRoute && (selectedRoute.state === "Poi" || selectedRoute.state === "Route")) {
-            this.store.dispatch(new ChangeRouteStateAction(selectedRoute.id, "ReadOnly"));
-        }
+        this.store.dispatch(new SetRouteEditModeAction("None"));
         this.store.dispatch(new ToggleAddRecordingPoiAction());
     }
 

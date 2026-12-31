@@ -70,15 +70,13 @@ export class DrawingComponent {
         .pipe(map(state => state.matches)), { initialValue: false });
     public readonly routeColor = computed(() => this.selectedRoute()?.color ?? "unset");
 
-    public readonly isPoiEditActive = computed(() => {
-        const selectedRoute = this.selectedRoute();
-        return selectedRoute && selectedRoute.state === "Poi";
-    });
+    public readonly isPoiEditActive = computed(() => this.selectedRouteService.editMode() === "Poi");
 
-    public readonly isRouteEditActive = computed(() => {
-        const selectedRoute = this.selectedRoute();
-        return selectedRoute != null && selectedRoute.state === "Route";
-    });
+    public readonly isRouteEditActive = computed(() => this.selectedRouteService.editMode() === "Route");
+
+    /** The tools are the routing types and undo. Undo stays when there is no route left to edit, so that it is possible to continue undoing. */
+    public readonly isEditToolsVisible = computed(() => this.selectedRouteService.isEditingRoute() ||
+        (this.routeEditingState().editMode !== "None" && this.undoQueueLength() > 0));
 
     public readonly hasRoutes = computed(() => this.presentRoutes().length > 0);
 
@@ -146,33 +144,27 @@ export class DrawingComponent {
     }
 
     public isEditActive() {
-        return this.isPoiEditActive() || this.isRouteEditActive();
+        return this.selectedRouteService.isEditingRoute();
     }
 
     public toggleEditRoute() {
-        const selectedRoute = this.selectedRouteService.getOrCreateSelectedRoute();
-        switch (selectedRoute.state) {
-            case "Route":
-                this.selectedRouteService.changeRouteEditState(selectedRoute.id, "ReadOnly");
-                break;
-            default:
-                this.selectedRouteService.changeRouteEditState(selectedRoute.id, "Route");
-                this.checkTrackingAndIssueWarningIfNeeded();
-                break;
+        this.selectedRouteService.getOrCreateSelectedRoute();
+        if (this.isRouteEditActive()) {
+            this.selectedRouteService.changeEditMode("None");
+            return;
         }
+        this.selectedRouteService.changeEditMode("Route");
+        this.checkTrackingAndIssueWarningIfNeeded();
     }
 
     public toggleEditPoi() {
-        const selectedRoute = this.selectedRouteService.getOrCreateSelectedRoute();
-        switch (selectedRoute.state) {
-            case "Poi":
-                this.selectedRouteService.changeRouteEditState(selectedRoute.id, "ReadOnly");
-                break;
-            default:
-                this.selectedRouteService.changeRouteEditState(selectedRoute.id, "Poi");
-                this.checkTrackingAndIssueWarningIfNeeded();
-                break;
+        this.selectedRouteService.getOrCreateSelectedRoute();
+        if (this.isPoiEditActive()) {
+            this.selectedRouteService.changeEditMode("None");
+            return;
         }
+        this.selectedRouteService.changeEditMode("Poi");
+        this.checkTrackingAndIssueWarningIfNeeded();
     }
 
     public setRouting(routingType: RoutingType) {
@@ -184,14 +176,12 @@ export class DrawingComponent {
 
     public undo() {
         this.store.dispatch(new UndoAction());
-        // Undo can change the route editing state but doesn't affect the selected route...
-        this.selectedRouteService.syncSelectedRouteWithEditingRoute();
+        this.selectedRouteService.syncSelectedRouteWithHistory();
     }
 
     private redo() {
         this.store.dispatch(new RedoAction());
-        // Undo can change the route editing state but doesn't affect the selected route...
-        this.selectedRouteService.syncSelectedRouteWithEditingRoute();
+        this.selectedRouteService.syncSelectedRouteWithHistory();
     }
 
     public getRoutingType(): RoutingType {
@@ -240,9 +230,9 @@ export class DrawingComponent {
             return;
         }
         const selectedRoute = this.selectedRouteService.getOrCreateSelectedRoute();
-        this.selectedRouteService.changeRouteEditState(selectedRoute.id, "ReadOnly");
+        this.selectedRouteService.changeEditMode("None");
         const allRoutes = this.store.selectSnapshot((s: ApplicationState) => s.routes).present;
-        const relevantRoutes = mode === "current" ? [selectedRoute] : allRoutes.filter(r => r.state !== "Hidden");
+        const relevantRoutes = mode === "current" ? [selectedRoute] : allRoutes.filter(r => r.visible);
         const dataContainer = this.dataContainerService.getContainerForRoutes(relevantRoutes);
         if (this.dataContainerService.isContainerEmpty(dataContainer)) {
             this.toastService.warning(this.resources.unableToSaveAnEmptyRoute);
@@ -253,7 +243,7 @@ export class DrawingComponent {
             data: {
                 fullShareUrl: editableCopy(this.shareUrlsService.getSelectedShareUrl()),
                 dataContainer: dataContainer,
-                hasHiddenRoutes: relevantRoutes.some(r => r.state === "Hidden")
+                hasHiddenRoutes: relevantRoutes.some(r => !r.visible)
             }
         });
     }

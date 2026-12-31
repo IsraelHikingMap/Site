@@ -37,7 +37,7 @@ export class RoutesFactory {
             id: this.generateRandomId(),
             name,
             description: "",
-            state: "ReadOnly",
+            visible: true,
             color: color || this.colors[this.nextColorIndex],
             opacity: routeEditingState.opacity,
             weight: routeEditingState.weight,
@@ -55,7 +55,7 @@ export class RoutesFactory {
         route.opacity = route.opacity || routeEditingState.opacity;
         route.weight = route.weight || routeEditingState.weight;
         route.id = route.id || this.generateRandomId();
-        route.state = "ReadOnly";
+        route.visible = true;
         if (!route.markers) {
             route.markers = [];
         }

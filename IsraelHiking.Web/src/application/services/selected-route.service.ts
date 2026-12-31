@@ -16,7 +16,7 @@ import { ElevationProvider } from "./elevation.provider";
 import { RoutingProvider } from "./routing.provider";
 import { GeoJSONUtils } from "./geojson-utils";
 import { MINIMAL_ANGLE, MINIMAL_DISTANCE } from "./route-statistics.service";
-import { SetSelectedRouteAction } from "../reducers/route-editing.reducer";
+import { SetRouteEditModeAction, SetSelectedRouteAction } from "../reducers/route-editing.reducer";
 import { ToggleAddRecordingPoiAction } from "../reducers/recorded-route.reducer";
 import {
     AddRouteAction,
@@ -26,7 +26,7 @@ import {
     UpdateSegmentsAction,
     DeleteSegmentAction,
     AddPrivatePoiAction,
-    ChangeRouteStateAction
+    ChangeRouteVisibilityAction
 } from "../reducers/routes.reducer";
 import { editableCopy } from "../reducers/editable-copy";
 import type {
@@ -34,7 +34,7 @@ import type {
     ApplicationState,
     RouteSegmentData,
     LatLngAltTime,
-    RouteEditStateType,
+    RouteEditModeType,
     MarkerData,
     RouteDataWithoutState
 } from "../models";
@@ -72,14 +72,17 @@ export class SelectedRouteService {
     private readonly sidebarService = inject(SidebarService);
     private readonly store = inject(Store);
 
-    // Signal-backed so callers binding to isEditingRoute() react under OnPush.
+    // Signal-backed so callers binding to editMode() and isEditingRoute() react under OnPush.
     private readonly presentRoutesSignal = this.store.selectSignal((state: ApplicationState) => state.routes.present);
-    private readonly selectedRouteIdSignal = this.store.selectSignal((state: ApplicationState) => state.routeEditingState.selectedRouteId);
+    private readonly routeEditingStateSignal = this.store.selectSignal((state: ApplicationState) => state.routeEditingState);
 
-    public readonly isEditingRoute = computed(() => {
-        const selectedRoute = this.presentRoutesSignal().find(r => r.id === this.selectedRouteIdSignal());
-        return selectedRoute != null && (selectedRoute.state === "Poi" || selectedRoute.state === "Route");
+    /** The edit mode of the selected route, "None" when there is no such route, whatever the store has. */
+    public readonly editMode = computed<RouteEditModeType>(() => {
+        const { selectedRouteId, editMode } = this.routeEditingStateSignal();
+        return this.presentRoutesSignal().some(r => r.id === selectedRouteId) ? editMode : "None";
     });
+
+    public readonly isEditingRoute = computed(() => this.editMode() !== "None");
     private readonly shareUrlsService = inject(ShareUrlsService);
     private readonly geoJsonParser = inject(GeoJsonParser);
     private readonly elevationProvider = inject(ElevationProvider);
@@ -112,11 +115,18 @@ export class SelectedRouteService {
         return this.getRouteById(this.selectedRouteId);
     }
 
-    public syncSelectedRouteWithEditingRoute() {
-        const editingRoute = this.routes.find(r => r.state === "Poi" || r.state === "Route");
-        if (editingRoute != null && editingRoute.id !== this.selectedRouteId) {
-            this.store.dispatch(new SetSelectedRouteAction(editingRoute.id));
+    /**
+     * Undo and redo can remove or hide the selected route, in which case another route is selected instead.
+     * The edit mode is kept even when there is no route to select, so that it is possible to continue undoing.
+     */
+    public syncSelectedRouteWithHistory() {
+        const selectedRoute = this.getSelectedRoute();
+        if (selectedRoute != null && selectedRoute.visible) {
+            return;
         }
+        const visibleRoute = this.routes.find(r => r.visible);
+        const editMode = this.store.selectSnapshot((s: ApplicationState) => s.routeEditingState).editMode;
+        this.store.dispatch(new SetSelectedRouteAction(visibleRoute?.id ?? null, editMode));
     }
 
     public areRoutesEmpty(): boolean {
@@ -130,8 +140,8 @@ export class SelectedRouteService {
     public getOrCreateSelectedRoute(): Immutable<RouteData> {
         if (this.selectedRouteId === null && this.routes.length > 0) {
             this.store.dispatch(new SetSelectedRouteAction(this.routes[0].id));
-            if (this.routes[0].state === "Hidden") {
-                this.store.dispatch(new ChangeRouteStateAction(this.routes[0].id, "ReadOnly"));
+            if (!this.routes[0].visible) {
+                this.store.dispatch(new ChangeRouteVisibilityAction(this.routes[0].id, true));
             }
         }
         if (this.routes.length === 0) {
@@ -142,24 +152,15 @@ export class SelectedRouteService {
         return this.getSelectedRoute();
     }
 
-    public setSelectedRoute(routeId: string) {
-        if (this.selectedRouteId == null) {
-            this.store.dispatch(new SetSelectedRouteAction(routeId));
-        } else {
-            const selectedRoute = this.getSelectedRoute();
-            if (selectedRoute != null && selectedRoute.state !== "Hidden") {
-                this.store.dispatch(new ChangeRouteStateAction(this.selectedRouteId, "ReadOnly"));
-            }
-
-            this.store.dispatch(new SetSelectedRouteAction(routeId));
-        }
+    public setSelectedRoute(routeId: string, editMode: RouteEditModeType = "None") {
+        this.store.dispatch(new SetSelectedRouteAction(routeId, editMode));
     }
 
-    public changeRouteEditState(routeId: string, state: RouteEditStateType) {
+    public changeEditMode(editMode: RouteEditModeType) {
         if (this.store.selectSnapshot((s: ApplicationState) => s.recordedRouteState).isAddingPoi) {
             this.store.dispatch(new ToggleAddRecordingPoiAction());
         }
-        this.store.dispatch(new ChangeRouteStateAction(routeId, state));
+        this.store.dispatch(new SetRouteEditModeAction(editMode));
     }
 
     public createRouteName(routeName: string = this.resources.route): string {
@@ -213,7 +214,7 @@ export class SelectedRouteService {
         let closetRoute = null;
         let minimalDistance = Infinity;
         for (const routeData of this.routes) {
-            if (routeData.id === this.selectedRouteId || routeData.segments.length <= 0 || routeData.state === "Hidden") {
+            if (routeData.id === this.selectedRouteId || routeData.segments.length <= 0 || !routeData.visible) {
                 continue;
             }
             const firstLatLng = routeData.segments[0].latlngs[0];
@@ -255,7 +256,7 @@ export class SelectedRouteService {
             minimalWeight += MINIMAL_ANGLE;
         }
         for (const routeData of this.routes) {
-            if (routeData.segments.length <= 0 || routeData.state === "Hidden") {
+            if (routeData.segments.length <= 0 || !routeData.visible) {
                 continue;
             }
             let previousLatLng = routeData.segments[0].latlngs[0];
@@ -571,7 +572,7 @@ export class SelectedRouteService {
     }
 
     public hasHiddenRoutes(): boolean {
-        return this.routes.filter(r => r.state === "Hidden").length > 0;
+        return this.routes.some(r => !r.visible);
     }
 
     public async convertToRoute(fullFeature: Immutable<GeoJSON.Feature>, description: string) {

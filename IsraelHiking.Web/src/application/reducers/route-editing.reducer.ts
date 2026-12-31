@@ -3,11 +3,17 @@ import { Injectable } from "@angular/core";
 import { produce } from "immer";
 
 import { initialState } from "./initial-state";
-import type { RoutingType, RouteEditingState } from "../models";
+import type { RoutingType, RouteEditingState, RouteEditModeType } from "../models";
 
+/** Editing does not follow the selection to another route unless it is asked to. */
 export class SetSelectedRouteAction {
     public static readonly type = "[Route Editing] SetSelectedRouteAction";
-    constructor(public readonly routeId: string) { }
+    constructor(public readonly routeId: string, public readonly editMode: RouteEditModeType = "None") { }
+}
+
+export class SetRouteEditModeAction {
+    public static readonly type = "[Route Editing] SetRouteEditModeAction";
+    constructor(public readonly editMode: RouteEditModeType) { }
 }
 
 export class SetRoutingTypeAction {
@@ -36,6 +42,15 @@ export class RouteEditingReducer {
     public setSelectedRoute(ctx: StateContext<RouteEditingState>, action: SetSelectedRouteAction) {
         ctx.setState(produce(ctx.getState(), lastState => {
             lastState.selectedRouteId = action.routeId;
+            lastState.editMode = action.editMode;
+            return lastState;
+        }));
+    }
+
+    @Action(SetRouteEditModeAction)
+    public setRouteEditMode(ctx: StateContext<RouteEditingState>, action: SetRouteEditModeAction) {
+        ctx.setState(produce(ctx.getState(), lastState => {
+            lastState.editMode = action.editMode;
             return lastState;
         }));
     }

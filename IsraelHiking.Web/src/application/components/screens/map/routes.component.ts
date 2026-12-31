@@ -66,6 +66,7 @@ export class RoutesComponent implements AfterViewInit {
         this.routeEditRouteInteraction.onRoutePointClick.pipe(takeUntilDestroyed()).subscribe(this.handleRoutePointClick);
         this.store.select((state: ApplicationState) => state.routes.present).pipe(takeUntilDestroyed()).subscribe(routes => this.handleRoutesChanges(routes));
         this.store.select((state: ApplicationState) => state.routeEditingState.selectedRouteId).pipe(takeUntilDestroyed()).subscribe(() => this.handleRoutesChanges(this.routes()));
+        this.store.select((state: ApplicationState) => state.routeEditingState.editMode).pipe(takeUntilDestroyed()).subscribe(() => this.handleRoutesChanges(this.routes()));
         this.store.select((state: ApplicationState) => state.recordedRouteState.isAddingPoi).pipe(takeUntilDestroyed()).subscribe(() => this.setInteractionAccordingToState());
     }
 
@@ -79,10 +80,10 @@ export class RoutesComponent implements AfterViewInit {
         let features = [] as GeoJSON.Feature<GeoJSON.LineString | GeoJSON.Point>[];
         let editingFeatures = [] as GeoJSON.Feature<GeoJSON.LineString | GeoJSON.Point>[];
         for (const route of this.routes()) {
-            if (route.state === "Hidden") {
+            if (!route.visible) {
                 continue;
             }
-            if (route.state === "Route") {
+            if (route.id === this.selectedRouteId() && this.selectedRouteService.editMode() === "Route") {
                 editingFeatures = this.selectedRouteService.createFeaturesForEditingRoute(route);
                 continue;
             }
@@ -188,13 +189,12 @@ export class RoutesComponent implements AfterViewInit {
         }
         this.routeEditPoiInteraction.setActive(false, this.mapComponent.mapInstance);
         this.routeEditRouteInteraction.setActive(false, this.mapComponent.mapInstance);
-        const selectedRoute = this.selectedRouteService.getSelectedRoute();
+        const editMode = this.selectedRouteService.editMode();
         this.mapComponent.mapInstance.getCanvas().style.cursor = "";
-        if (this.store.selectSnapshot((s: ApplicationState) => s.recordedRouteState).isAddingPoi ||
-            (selectedRoute && selectedRoute.state === "Poi")) {
+        if (this.store.selectSnapshot((s: ApplicationState) => s.recordedRouteState).isAddingPoi || editMode === "Poi") {
             this.routeEditPoiInteraction.setActive(true, this.mapComponent.mapInstance);
             this.mapComponent.mapInstance.getCanvas().style.cursor = "pointer";
-        } else if (selectedRoute && selectedRoute.state === "Route") {
+        } else if (editMode === "Route") {
             this.routeEditRouteInteraction.setActive(true, this.mapComponent.mapInstance);
             this.mapComponent.mapInstance.getCanvas().style.cursor = "pointer";
         }
@@ -210,14 +210,8 @@ export class RoutesComponent implements AfterViewInit {
         });
     }
 
-    private isEditMode(): boolean {
-        const selectedRoute = this.selectedRouteService.getSelectedRoute();
-        return selectedRoute != null && (selectedRoute.state === "Poi" || selectedRoute.state === "Route");
-    }
-
     public isRouteInEditPoiMode(route: Immutable<RouteData>) {
-        const selectedRoute = this.routes().find(r => r.id === this.selectedRouteId());
-        return selectedRoute != null && selectedRoute.id === route.id && selectedRoute.state === "Poi";
+        return route.id === this.selectedRouteId() && this.selectedRouteService.editMode() === "Poi";
     }
 
     public routeLineMouseEnter(event: MapLayerMouseEvent) {
@@ -241,7 +235,7 @@ export class RoutesComponent implements AfterViewInit {
 
     public routeLineMouseLeave() {
         this.selectedRouteService.raiseHoverSelectedRoute(null);
-        if (!this.isEditMode()) {
+        if (!this.selectedRouteService.isEditingRoute()) {
             this.mapComponent.mapInstance.getCanvas().style.cursor = "";
         }
     }
@@ -252,14 +246,14 @@ export class RoutesComponent implements AfterViewInit {
         }
         const selectedRoute = this.selectedRouteService.getSelectedRoute();
         const clickedRoute = this.selectedRouteService.getRouteById(event.features[0].properties.id);
-        if (clickedRoute != null && clickedRoute !== selectedRoute && !this.isEditMode()) {
+        if (clickedRoute != null && clickedRoute !== selectedRoute && !this.selectedRouteService.isEditingRoute()) {
             this.selectedRouteService.setSelectedRoute(clickedRoute.id);
         }
     }
 
     public nonEditRoutePointClick(event: MapLayerMouseEvent) {
         // this event is only fired for routes that are not in edit mode since other interactions are handled in the route edit class
-        if (this.isEditMode()) {
+        if (this.selectedRouteService.isEditingRoute()) {
             return;
         }
         const pointId = event.features[0].properties.id as string;
@@ -274,7 +268,7 @@ export class RoutesComponent implements AfterViewInit {
 
     public switchToEditMode(routeId: string) {
         this.selectedRouteService.setSelectedRoute(routeId);
-        this.selectedRouteService.changeRouteEditState(routeId, "Route");
+        this.selectedRouteService.changeEditMode("Route");
         this.nonEditRoutePointPopupData.set(null);
     }
 }

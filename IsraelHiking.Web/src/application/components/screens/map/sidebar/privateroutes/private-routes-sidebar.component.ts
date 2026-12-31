@@ -34,7 +34,7 @@ import { LogReaderService } from "../../../../../services/log-reader.service";
 import { ShareUrlsService } from "../../../../../services/share-urls.service";
 import { DataContainerService } from "../../../../../services/data-container.service";
 import { RoutesFactory } from "../../../../../services/routes.factory";
-import { ChangeRouteStateAction, ToggleAllRoutesAction, DeleteAllRoutesAction, AddRouteAction, ChangeRoutePropertiesAction, DeleteRouteAction, BulkReplaceRoutesAction } from "../../../../../reducers/routes.reducer";
+import { ChangeRouteVisibilityAction, ToggleAllRoutesAction, DeleteAllRoutesAction, AddRouteAction, ChangeRoutePropertiesAction, DeleteRouteAction, BulkReplaceRoutesAction } from "../../../../../reducers/routes.reducer";
 import { SetOpacityAction, SetSelectedRouteAction, SetWeightAction } from "../../../../../reducers/route-editing.reducer";
 import { editableCopy } from "../../../../../reducers/editable-copy";
 import type { ApplicationState, LatLngAltTime, RouteData } from "../../../../../models";
@@ -66,8 +66,8 @@ export class PrivateRoutesSidebarComponent {
     /** The route whose properties are open for editing under it - one at a time, like an accordion. */
     public readonly editedRouteId = signal<string>(null);
     public selectedRouteId = this.store.selectSignal((state: ApplicationState) => state.routeEditingState.selectedRouteId);
-    public hiddenRoutesCount = this.store.selectSignal((state: ApplicationState) => state.routes.present.filter(route => route.state === "Hidden").length);
-    public isAllRoutesHidden = this.store.selectSignal((state: ApplicationState) => state.routes.present.every(route => route.state === "Hidden"));
+    public hiddenRoutesCount = this.store.selectSignal((state: ApplicationState) => state.routes.present.filter(route => !route.visible).length);
+    public isAllRoutesHidden = this.store.selectSignal((state: ApplicationState) => state.routes.present.every(route => !route.visible));
     private readonly routeStatistics = computed(() => {
         const result: Record<string, RouteStatistics> = {};
         for (const route of this.routes()) {
@@ -85,23 +85,19 @@ export class PrivateRoutesSidebarComponent {
         const routeData = this.routesFactory.createRouteData(this.selectedRouteService.createRouteName(),
             this.selectedRouteService.getLeastUsedColor());
 
-        const selectedRoute = this.selectedRouteService.getSelectedRoute();
-        routeData.state = selectedRoute != null && selectedRoute.state !== "Hidden" ? selectedRoute.state : "ReadOnly";
         this.store.dispatch(new AddRouteAction(routeData));
-        this.selectedRouteService.setSelectedRoute(routeData.id);
+        this.selectedRouteService.setSelectedRoute(routeData.id, this.selectedRouteService.editMode());
     }
 
     public toggleRouteVisibility(event: Event, routeData: Immutable<RouteData>) {
         event.stopPropagation();
         const selectedRoute = this.selectedRouteService.getSelectedRoute();
-        if (selectedRoute != null && routeData.id === selectedRoute.id && routeData.state !== "Hidden") {
+        if (selectedRoute != null && routeData.id === selectedRoute.id && routeData.visible) {
             this.store.dispatch(new SetSelectedRouteAction(null));
-            this.store.dispatch(new ChangeRouteStateAction(routeData.id, "Hidden"));
+            this.store.dispatch(new ChangeRouteVisibilityAction(routeData.id, false));
             return;
         }
-        const newRouteState = selectedRoute != null && selectedRoute.state !== "Hidden" ? selectedRoute.state : "ReadOnly";
-        this.store.dispatch(new ChangeRouteStateAction(routeData.id, newRouteState));
-        this.selectedRouteService.setSelectedRoute(routeData.id);
+        this.showAndSelectRoute(routeData);
     }
 
     public selectRoute(event: Event, routeData: Immutable<RouteData>) {
@@ -110,9 +106,15 @@ export class PrivateRoutesSidebarComponent {
         if (selectedRoute?.id === routeData.id) {
             return;
         }
-        const newRouteState = selectedRoute != null && selectedRoute.state !== "Hidden" ? selectedRoute.state : "ReadOnly";
-        this.store.dispatch(new ChangeRouteStateAction(routeData.id, newRouteState));
-        this.selectedRouteService.setSelectedRoute(routeData.id);
+        this.showAndSelectRoute(routeData);
+    }
+
+    /** Whoever is editing a route continues to edit the one they switched to. */
+    private showAndSelectRoute(routeData: Immutable<RouteData>) {
+        if (!routeData.visible) {
+            this.store.dispatch(new ChangeRouteVisibilityAction(routeData.id, true));
+        }
+        this.selectedRouteService.setSelectedRoute(routeData.id, this.selectedRouteService.editMode());
     }
 
     public toggleAllRoutes(event: Event) {
@@ -121,10 +123,6 @@ export class PrivateRoutesSidebarComponent {
         if (this.isAllRoutesHidden()) {
             this.store.dispatch(new SetSelectedRouteAction(null));
         }
-    }
-
-    public isRouteVisible(routeData: Immutable<RouteData>): boolean {
-        return routeData.state !== "Hidden";
     }
 
     public async openFile(event: Event) {
@@ -162,6 +160,7 @@ export class PrivateRoutesSidebarComponent {
                 : this.resources.areYouSureYouWantToDeleteAllRoutes.replace("{{count}}", `${this.routes().length}`),
             type: "YesNo",
             confirmAction: () => {
+                this.store.dispatch(new SetSelectedRouteAction(null));
                 this.store.dispatch(new DeleteAllRoutesAction());
             },
             declineAction: () => { }
@@ -205,7 +204,7 @@ export class PrivateRoutesSidebarComponent {
             return;
         }
         const bounds = SpatialHelper.getBounds(latLngs);
-        if (routeData.state === "Hidden") {
+        if (!routeData.visible) {
             this.toastService.warning(this.resources.routeIsHidden);
         }
         this.mapService.fitBounds(bounds);
@@ -216,7 +215,7 @@ export class PrivateRoutesSidebarComponent {
             this.toastService.warning(this.resources.loginRequired);
             return;
         }
-        const dataContainer = this.dataContainerService.getContainerForRoutes(this.routes().filter(r => r.state !== "Hidden"));
+        const dataContainer = this.dataContainerService.getContainerForRoutes(this.routes().filter(r => r.visible));
         if (this.dataContainerService.isContainerEmpty(dataContainer)) {
             this.toastService.warning(this.resources.unableToSaveAnEmptyRoute);
             return;
@@ -226,7 +225,7 @@ export class PrivateRoutesSidebarComponent {
             data: {
                 fullShareUrl: editableCopy(this.shareUrlsService.getSelectedShareUrl()),
                 dataContainer,
-                hasHiddenRoutes: this.routes().some(r => r.state === "Hidden")
+                hasHiddenRoutes: this.routes().some(r => !r.visible)
             }
         });
     }
@@ -251,9 +250,10 @@ export class PrivateRoutesSidebarComponent {
         const duplicatedRoute = this.routesFactory.createDuplicateRouteData(routeData,
             this.selectedRouteService.createRouteName(routeData.name),
             this.selectedRouteService.getLeastUsedColor(routeData.color));
-        duplicatedRoute.state = routeData.state === "Hidden" ? "ReadOnly" : routeData.state;
+        duplicatedRoute.visible = true;
+        const editMode = routeData.id === this.selectedRouteId() ? this.selectedRouteService.editMode() : "None";
         this.store.dispatch(new AddRouteAction(duplicatedRoute));
-        this.selectedRouteService.setSelectedRoute(duplicatedRoute.id);
+        this.selectedRouteService.setSelectedRoute(duplicatedRoute.id, editMode);
     }
 
     public reverseRoute(routeData: Immutable<RouteData>) {

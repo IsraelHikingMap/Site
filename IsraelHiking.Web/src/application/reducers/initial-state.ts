@@ -209,6 +209,7 @@ export const initialState =
         routeEditingState: {
             routingType: "Hike",
             selectedRouteId: null,
+            editMode: "None",
             opacity: 0.4,
             weight: 9
         },

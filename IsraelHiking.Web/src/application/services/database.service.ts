@@ -16,7 +16,7 @@ import { AVAILABLE_LANGUAGES, initialState } from "../reducers/initial-state";
 import { ClearHistoryAction } from "../reducers/routes.reducer";
 import { SetSelectedPoiAction } from "../reducers/poi.reducer";
 import { SetLastOfflineDetectedDate } from "../reducers/offline.reducer";
-import type { ApplicationState, Language, MutableApplicationState, ShareUrl, Trace } from "../models";
+import type { ApplicationState, Language, MutableApplicationState, RouteData, ShareUrl, Trace } from "../models";
 
 /**
  * Prefix of the error thrown when a tile can't be fetched and there's no offline file to fall back to.
@@ -365,7 +365,17 @@ export class DatabaseService {
             storedState.routes = initialState.routes;
             storedState.poiState = initialState.poiState;
             storedState.gpsState = initialState.gpsState;
+            storedState.routeEditingState.editMode = initialState.routeEditingState.editMode;
         }
+        this.replaceRoutesStateWithVisibility(storedState.routes.present);
         return storedState;
+    }
+
+    /** Older versions stored a single state for a route, which was either hidden or one of several visible states. */
+    private replaceRoutesStateWithVisibility(routes: (RouteData & { state?: string })[]) {
+        for (const route of routes) {
+            route.visible ??= route.state !== "Hidden";
+            delete route.state;
+        }
     }
 }

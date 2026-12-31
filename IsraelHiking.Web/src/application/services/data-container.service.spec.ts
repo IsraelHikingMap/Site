@@ -86,7 +86,7 @@ describe("DataContainerService", () => {
     it("should get data", inject([DataContainerService], (service: DataContainerService) => {
         const routes: RouteData[] = [
             {
-                state: "Hidden",
+                visible: false,
                 id: "1",
                 name: "name",
                 description: "description",
@@ -100,7 +100,7 @@ describe("DataContainerService", () => {
                 ]
             },
             {
-                state: "Poi",
+                visible: true,
                 id: "2",
                 name: "name2",
                 description: "description2",

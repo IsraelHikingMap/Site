@@ -47,15 +47,14 @@ export class PrivatePoiOverlayComponent implements OnInit {
         if (selectedRoute == null) {
             return;
         }
-        if (selectedRoute.state === "Route") {
+        const editMode = this.selectedRouteService.editMode();
+        if (editMode === "Route") {
             return;
         }
-        if (selectedRoute.id !== this.routeId() || selectedRoute.state === "ReadOnly") {
+        if (selectedRoute.id !== this.routeId() || editMode === "None") {
             PrivatePoiShowDialogComponent.openDialog(this.matDialog, this.marker(), this.routeId(), this.index());
             return;
         }
-        if (selectedRoute.state === "Poi") {
-            PrivatePoiEditDialogComponent.openDialog(this.matDialog, this.marker(), this.index(), this.routeId());
-        }
+        PrivatePoiEditDialogComponent.openDialog(this.matDialog, this.marker(), this.index(), this.routeId());
     }
 }

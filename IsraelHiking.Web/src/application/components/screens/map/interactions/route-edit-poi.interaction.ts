@@ -92,7 +92,7 @@ export class RouteEditPoiInteraction {
         if (selectedRoute == null) {
             return;
         }
-        if (selectedRoute.state !== "Poi") {
+        if (this.selectedRouteService.editMode() !== "Poi") {
             return;
         }
         this.store.dispatch(new AddPrivatePoiAction(selectedRoute.id, markerData));

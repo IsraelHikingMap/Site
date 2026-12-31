@@ -7,15 +7,15 @@ export type LinkData = components["schemas"]["LinkData"];
 export type MarkerDataWithoutId = components["schemas"]["MarkerData"];
 export type MarkerData = MarkerDataWithoutId & { id: string };
 export type RouteDataWithoutState = components["schemas"]["RouteData"];
-export type RouteData = Omit<RouteDataWithoutState, "markers"> & { state: RouteEditStateType, markers: MarkerData[] };
+export type RouteData = Omit<RouteDataWithoutState, "markers"> & { visible: boolean, markers: MarkerData[] };
 export type RouteSegmentData = components["schemas"]["RouteSegmentData"];
 export type RoutingType = components["schemas"]["RouteSegmentData"]["routingType"];
 export type DataContainer = components["schemas"]["DataContainer"];
 export type UserPermissions = components["schemas"]["UserPermissions"];
 export type ActivityType = ShareUrl["type"];
 export type Difficulty = ShareUrl["difficulty"];
+export type RouteEditModeType = "None" | "Poi" | "Route";
 
-export type RouteEditStateType = "Poi" | "Route" | "ReadOnly" | "Hidden";
 export type { Bounds } from "./bounds";
 export type { OfflineArea, DownloadedArea, FileNameDateVersion } from "./offline-area";
 export type { EditableLayer } from "./editable-layer";

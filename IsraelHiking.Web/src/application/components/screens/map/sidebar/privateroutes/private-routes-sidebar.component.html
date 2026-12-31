@@ -53,7 +53,7 @@
                         [dir]="resources.getDirection(route.name)" (click)="selectRoute($event, route)">{{route.name}}</div>
                     <button mat-icon-button class="shrink-0" (click)="toggleRouteVisibility($event, route)" analyticsOn="click"
                         analyticsCategory="Private Routes" analyticsLabel="Toggle route visibility">
-                        <i class="fa" [ngClass]="isRouteVisible(route) ? 'icon-eye' : 'icon-eye-slash'"></i>
+                        <i class="fa" [ngClass]="route.visible ? 'icon-eye' : 'icon-eye-slash'"></i>
                     </button>
                     <button mat-icon-button class="shrink-0" [matMenuTriggerFor]="routeMenu" [attr.aria-label]="resources.more">
                         <i class="fa icon-ellipsis-v"></i>

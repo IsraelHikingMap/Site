@@ -58,7 +58,6 @@ describe("LocationService", () => {
                 {
                     provide: SelectedRouteService,
                     useValue: {
-                        getSelectedRoute: vi.fn().mockReturnValue({ state: "Poi" }),
                         isEditingRoute: () => false
                     }
                 },
