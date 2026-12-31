@@ -75,6 +75,9 @@ export class PurchaseService {
      * app store cached on the device.
      */
     public async getSubscriptionStatus(): Promise<string> {
+        if (this.store.selectSnapshot((s: ApplicationState) => s.userState.userInfo) == null) {
+            return "not logged in";
+        }
         try {
             const entitlement = (await Purchases.getCustomerInfo()).customerInfo.entitlements.all[OFFLINE_MAPS_SUBSCRIPTION];
             if (entitlement == null) {
