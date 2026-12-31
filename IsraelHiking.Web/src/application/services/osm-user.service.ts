@@ -1,6 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Service } from "@angular/core";
 import { firstValueFrom } from "rxjs";
+import { timeout } from "rxjs/operators";
 import { encode } from "base64-arraybuffer";
 
 import { LoggingService } from "./logging.service";
@@ -18,7 +19,7 @@ export class OsmUserService {
         if (this.userIdToNameCache.has(userId)) {
             return this.userIdToNameCache.get(userId);
         }
-        const osmUser = await firstValueFrom(this.httpClient.get<OsmUserDetails>(Urls.osmUser + userId));
+        const osmUser = await firstValueFrom(this.httpClient.get<OsmUserDetails>(Urls.osmUser + userId).pipe(timeout(5000)));
         this.userIdToNameCache.set(userId, osmUser.user.display_name);
         return osmUser.user.display_name;
     }
@@ -27,7 +28,7 @@ export class OsmUserService {
      * Gets the details of the user this session is logged-in as, this requires a token
      */
     public async getLoggedInUserInfo(): Promise<UserInfo> {
-        const detailsJson = await firstValueFrom(this.httpClient.get<OsmUserDetails>(Urls.osmUserDetails));
+        const detailsJson = await firstValueFrom(this.httpClient.get<OsmUserDetails>(Urls.osmUserDetails).pipe(timeout(20000)));
         const userInfo = {
             displayName: detailsJson.user.display_name,
             id: detailsJson.user.id.toString(),
@@ -47,7 +48,7 @@ export class OsmUserService {
             return imageUrl;
         }
         try {
-            const image = await firstValueFrom(this.httpClient.get(imageUrl, { responseType: "blob" }));
+            const image = await firstValueFrom(this.httpClient.get(imageUrl, { responseType: "blob" }).pipe(timeout(5000)));
             return `data:${image.type};base64,${encode(await image.arrayBuffer())}`;
         } catch (ex) {
             this.loggingService.warning(`[OSM User] Failed to download the user's picture: ${(ex as Error).message}`);
