@@ -540,7 +540,7 @@ export class ResourcesService {
     }
 
     private async setLanguageInternal(language: Language): Promise<void> {
-        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1798633397915");
+        await this.gettextCatalog.loadRemote(Urls.translations + language.code + ".json?sign=1798807414930");
         this.about = this.gettextCatalog.getString("About");
         this.legend = this.gettextCatalog.getString("Legend");
         this.clear = this.gettextCatalog.getString("Clear");
@@ -600,7 +600,7 @@ export class ResourcesService {
         this.width = this.gettextCatalog.getString("Width");
         this.searchPlaceHolder = this.gettextCatalog.getString("Type to search...");
         this.searchLandingPlaceHolder = this.gettextCatalog.getString("Where do you want to go?");
-        this.recentSearchResults = this.gettextCatalog.getString("Recent");
+        this.recentSearchResults = this.gettextCatalog.getString("Recent results");
         this.nearby = this.gettextCatalog.getString("Nearby");
         this.zoomInToSeePlaces = this.gettextCatalog.getString("Zoom in to see places...");
         this.selectACategory = this.gettextCatalog.getString("Select a category above...");
@@ -1102,14 +1102,6 @@ export class ResourcesService {
             return `${Urls.wikimediaCommons}w/index.php?title=Special:Redirect/file/${imageUrl.replace("File:", "")}&width=${size}`;
         }
         return imageUrl;
-    }
-
-    /**
-     * Whether the host of an image can send a smaller version of it. A list of images is shown only from such hosts,
-     * as their full size would be too heavy to load on a slow network.
-     */
-    public canResizeImage(imageUrl: string): boolean {
-        return imageUrl != null && this.getResizedImageUrl(imageUrl, 1) !== imageUrl;
     }
 
     private getImgurPostfix(size: number) {

@@ -7,6 +7,7 @@ import { Store } from "@ngxs/store";
 import { CoordinatesService } from "./coordinates.service";
 import { RouteStrings, getIdFromLatLng } from "./hash.service";
 import { ResourcesService } from "./resources.service";
+import { ImageAttributionService } from "./image-attribution.service";
 import { PoiService } from "./poi.service";
 import { GeoJSONUtils } from "./geojson-utils";
 import { SpatialHelper } from "./spatial.helper";
@@ -34,6 +35,7 @@ export class SearchResultsProvider {
     private readonly resources = inject(ResourcesService);
     private readonly store = inject(Store);
     private readonly poiService = inject(PoiService);
+    private readonly imageAttributionService = inject(ImageAttributionService);
 
     /**
      * The term of the most recently started search, and the rank of the best results already
@@ -134,7 +136,7 @@ export class SearchResultsProvider {
         }
         const language = this.resources.getCurrentLanguageCodeSimplified();
         const isInOtherCategories = this.poiService.getPoisFromTiles([this.resources.globalPointsExternalLayer, this.resources.globalPointsLayer])
-            .some(poi => GeoJSONUtils.getTitle(poi, language) && this.resources.canResizeImage(poi.properties.image) &&
+            .some(poi => GeoJSONUtils.getTitle(poi, language) && this.imageAttributionService.isValidImageUrl(poi.properties.image) &&
                 POINTS_OF_INTEREST_CATEGORIES.some(category => category.name === poi.properties.poiCategory) &&
                 isInView(poi.properties.poiGeolocation));
         return isInOtherCategories ? "other-categories" : "no-places";
@@ -145,7 +147,7 @@ export class SearchResultsProvider {
         const location = this.store.selectSnapshot((state: ApplicationState) => state.locationState);
         const center = { lat: location.latitude, lng: location.longitude };
         return pois
-            .filter(poi => this.resources.canResizeImage(poi.properties.image))
+            .filter(poi => this.imageAttributionService.isValidImageUrl(poi.properties.image))
             .map(poi => ({ poi, distance: SpatialHelper.getDistanceInMeters(center, poi.properties.poiGeolocation) }))
             .sort((a, b) => a.distance - b.distance)
             .slice(0, count)

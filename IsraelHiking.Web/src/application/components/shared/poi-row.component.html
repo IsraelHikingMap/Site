@@ -1,7 +1,4 @@
 <div class="flex items-center gap-3 py-1">
-    @if (isRecent()) {
-    <i class="fa icon-clock-o w-10 shrink-0 text-center text-lg opacity-60"></i>
-    } @else {
     <span class="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg">
         @if (result().hasExtraData) {
         <span class="has-extra-data" [style.background]="iconColor()"></span>
@@ -14,7 +11,6 @@
         <i class="fa relative text-xl" [ngClass]="[result().icon, isThumbnailLoaded() ? '[text-shadow:0_0_3px_var(--mat-sys-surface),0_0_6px_var(--mat-sys-surface)]' : '']"
             [style.color]="iconColor()"></i>
     </span>
-    }
     <span class="flex min-w-0 flex-col">
         <highlighted-text [text]="title()" [searchTerm]="searchTerm()"></highlighted-text>
         @if (containerAndCountry() || distance() !== null) {

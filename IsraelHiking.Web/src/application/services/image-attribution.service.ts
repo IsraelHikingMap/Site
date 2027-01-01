@@ -72,7 +72,11 @@ export class ImageAttributionService {
         return this.attributionProviders.flatMap(p => p.getImageUrls?.(feature) ?? []);
     }
 
-    private isValidImageUrl(imageUrl: string): boolean {
+    /** Whether an image comes from a source the app can credit, an image from any other source should not be shown */
+    public isValidImageUrl(imageUrl: string): boolean {
+        if (!imageUrl) {
+            return false;
+        }
         // an image that was captured or picked in the app and was not uploaded yet
         if (imageUrl.startsWith("data:image")) {
             return true;

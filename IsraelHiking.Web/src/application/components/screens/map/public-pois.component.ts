@@ -15,6 +15,7 @@ import { CoordinatesComponent } from "../../shared/coordinates.component";
 import { ClusterOverlayComponent } from "./overlays/cluster-overlay.component";
 import { PrivatePoiEditDialogComponent } from "../../dialogs/private-poi-edit-dialog.component";
 import { AnalyticsDirective } from "../../../directives/analytics.directive";
+import { ImageAttributionService } from "../../../services/image-attribution.service";
 import { PoiService } from "../../../services/poi.service";
 import { RouteStrings } from "../../../services/hash.service";
 import { ResourcesService } from "../../../services/resources.service";
@@ -53,10 +54,10 @@ export class PublicPoisComponent implements OnInit {
     public readonly selectedCluster = signal<GeoJSON.Feature<GeoJSON.Point>>(null);
     public readonly clusterFeatures = signal<GeoJSON.Feature<GeoJSON.Point>[]>(null);
     public readonly hoverFeature = signal<GeoJSON.Feature<GeoJSON.Point>>(null);
-    /** A small copy of the hovered point's photo, or null for one with no photo that can be shown small */
+    /** The hovered point's photo, in a small copy when its host can send one, or null for one with no photo that can be shown */
     public readonly hoverImageUrl = computed(() => {
         const image = this.hoverFeature()?.properties.image;
-        return this.resources.canResizeImage(image) ? this.resources.getResizedImageUrl(image, PublicPoisComponent.HOVER_IMAGE_SIZE) : null;
+        return this.imageAttributionService.isValidImageUrl(image) ? this.resources.getResizedImageUrl(image, PublicPoisComponent.HOVER_IMAGE_SIZE) : null;
     });
     public readonly isShowCoordinatesPopup = signal(false);
 
@@ -65,6 +66,7 @@ export class PublicPoisComponent implements OnInit {
     private readonly router = inject(Router);
     private readonly matDialog = inject(MatDialog);
     private readonly poiService = inject(PoiService);
+    private readonly imageAttributionService = inject(ImageAttributionService);
     private readonly selectedRouteService = inject(SelectedRouteService);
     private readonly navigateHereService = inject(NavigateHereService);
     private readonly store = inject(Store);
@@ -196,7 +198,7 @@ export class PublicPoisComponent implements OnInit {
 
     /** A point with neither a name nor a photo has nothing to show in a popup */
     public setHoverFeature(selectedPoi: GeoJSON.Feature<GeoJSON.Point>) {
-        if (this.getTitle(selectedPoi) || this.resources.canResizeImage(selectedPoi.properties.image)) {
+        if (this.getTitle(selectedPoi) || this.imageAttributionService.isValidImageUrl(selectedPoi.properties.image)) {
             this.hoverFeature.set(selectedPoi);
         }
     }

@@ -34,7 +34,7 @@
     <mat-optgroup [label]="resources.recentSearchResults">
       @for (result of recentResults(); track result.source + result.id) {
       <mat-option [value]="result" [ngClass]="[resources.getTextAlignment(result.title), 'search-result-option']" [dir]="resources.getDirection(result.title)">
-        <poi-row [result]="result" isRecent></poi-row>
+        <poi-row [result]="result" [loadThumbnail]="true"></poi-row>
       </mat-option>
       }
     </mat-optgroup>

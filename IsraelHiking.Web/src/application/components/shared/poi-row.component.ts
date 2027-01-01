@@ -1,9 +1,10 @@
-import { Component, booleanAttribute, computed, inject, input, signal } from "@angular/core";
+import { Component, computed, inject, input, signal } from "@angular/core";
 import { NgClass } from "@angular/common";
 
 import { HighlightedTextComponent } from "./highlighted-text.component";
 import { DistancePipe } from "../../pipes/distance.pipe";
 import { ResourcesService } from "../../services/resources.service";
+import { ImageAttributionService } from "../../services/image-attribution.service";
 import type { SearchResultsPointOfInterest } from "../../models";
 
 /**
@@ -25,9 +26,6 @@ export class PoiRowComponent {
     public readonly searchTerm = input<string>("");
     public readonly distance = input<number | null>(null);
 
-    /** A place picked in an earlier search, marked by a clock rather than by what kind of place it is */
-    public readonly isRecent = input(false, { transform: booleanAttribute });
-
     /**
      * Whether the thumbnail may start loading. It is left out of the results of a prefix, so that typing does not
      * fire a burst of image requests on every keystroke.
@@ -39,9 +37,12 @@ export class PoiRowComponent {
 
     public readonly resources = inject(ResourcesService);
 
+    private readonly imageAttributionService = inject(ImageAttributionService);
+
+    /** The few images whose host can not resize them are loaded in full size, rather than left out */
     public readonly thumbnailUrl = computed(() => {
         const image = this.result().image;
-        return this.resources.canResizeImage(image) ? this.resources.getResizedImageUrl(image, PoiRowComponent.THUMBNAIL_SIZE) : null;
+        return this.imageAttributionService.isValidImageUrl(image) ? this.resources.getResizedImageUrl(image, PoiRowComponent.THUMBNAIL_SIZE) : null;
     });
 
     /**
