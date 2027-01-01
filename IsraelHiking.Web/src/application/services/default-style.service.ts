@@ -21,7 +21,7 @@ type MutedPalette = {
     line: string;
     street: string;
     track: string;
-    park: string;
+    reserve: string;
     contour: string;
     text: string;
 };
@@ -32,15 +32,17 @@ export class DefaultStyleService {
     private static readonly MUTED_PALETTES: Record<"light" | "dark", MutedPalette> = {
         light: {
             land: "#F6F6F4", area: "#ECECE8", town: "#DAD2C7", vegetation: "#DCE9D3", water: "#D4DEE7",
-            line: "#CFCFCA", street: "#BFB3A3", track: "#E6E6E1", park: "#8DB57A", contour: "#E6E1D8", text: "#B5AD9F"
+            line: "#CFCFCA", street: "#BFB3A3", track: "#E6E6E1", reserve: "#8DB57A", contour: "#E6E1D8", text: "#B5AD9F"
         },
         dark: {
             land: "#1B1B1B", area: "#232323", town: "#3A352F", vegetation: "#1C2B1C", water: "#16212C",
-            line: "#3C3C3C", street: "#5C5347", track: "#282828", park: "#44663B", contour: "#2A2A2A", text: "#5A5A5A"
+            line: "#3C3C3C", street: "#5C5347", track: "#282828", reserve: "#44663B", contour: "#2A2A2A", text: "#5A5A5A"
         }
     };
     /** Shows the villages earlier than the map itself does, both their names and their streets */
     private static readonly MUTED_VILLAGES_MIN_ZOOM = 10;
+    /** The border of the nature reserves in the hike and bike styles, filled when muted as a line looks like one of the routes */
+    private static readonly RESERVE_BORDER_LAYERS = new Set<string>(["boundary-park", "park_edge-narrow"]);
     private static readonly NIGHT_LAND_COLOR = "#1B1B1B";
     private static readonly NIGHT_URBAN_COLOR = "#2B2B2B";
     private static readonly NIGHT_LANDCOVER_COLOR = "#1D2A1A";
@@ -267,7 +269,7 @@ export class DefaultStyleService {
      * Repaints the base map in a few pale colours, Positron like, so lines drawn on top of it stand out. What only makes
      * sense in the colours of the map is hidden, such as the trail colours, the road shields and the patterns. The casing of
      * the streets is widened to the colour of a town, as many a town has no residential area in OSM and only its streets
-     * show where it is.
+     * show where it is. Only the waterways keep their dashes, which tell the seasonal streams from the others.
      */
     private applyMutedColors(styleJson: StyleSpecification): void {
         const theme = this.store.selectSnapshot((s: ApplicationState) => s.inMemoryState.effectiveTheme);
@@ -302,12 +304,18 @@ export class DefaultStyleService {
                         layer.paint = { "line-color": palette.town, "line-width": ["interpolate", ["exponential", 2], ["zoom"], 10, 2.5, 14, 40] };
                         break;
                     }
-                    if (/casing|box|-left/.test(layer.id) || (layer.paint != null && "line-pattern" in layer.paint)) {
+                    if (DefaultStyleService.RESERVE_BORDER_LAYERS.has(layer.id)) {
+                        Object.assign(layer, { type: "fill", layout: {}, paint: { "fill-color": palette.reserve, "fill-opacity": 0.25 } });
+                        break;
+                    }
+                    if (sourceLayer === "park" || /casing|box|-left/.test(layer.id) || (layer.paint != null && "line-pattern" in layer.paint)) {
                         layer.layout = { ...layer.layout, visibility: "none" };
                         break;
                     }
                     layer.paint = { ...layer.paint, "line-color": this.getMutedLineColor(sourceLayer, palette) };
-                    delete layer.paint["line-dasharray"];
+                    if (sourceLayer !== "waterway") {
+                        delete layer.paint["line-dasharray"];
+                    }
                     delete layer.paint["line-offset"];
                     break;
                 case "symbol":
@@ -339,8 +347,6 @@ export class DefaultStyleService {
                 return palette.water;
             case "contours":
                 return palette.contour;
-            case "park":
-                return palette.park;
             case "transportation":
                 return ["match", ["get", "class"], ["minor", "service"], palette.street, ["track", "path"], palette.track, palette.line];
             default:

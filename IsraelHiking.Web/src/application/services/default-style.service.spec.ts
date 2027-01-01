@@ -540,6 +540,29 @@ describe("DefaultStyleService", () => {
                 expect(primary.layout?.visibility).toBe("none");
             }));
 
+        it("should fill the nature reserves instead of drawing their border", inject([DefaultStyleService, FileService],
+            async (service: DefaultStyleService, fileService: FileService) => {
+                const [border, wideBorder] = await getMutedLayers(service, fileService, [
+                    { id: "park_edge-narrow", type: "line", source: "s", "source-layer": "park", paint: { "line-color": "green" } },
+                    { id: "park_edge-wide", type: "line", source: "s", "source-layer": "park", paint: { "line-color": "green" } }
+                ]);
+
+                expect(border.type).toBe("fill");
+                expect(Object.keys(border.paint)).toEqual(["fill-color", "fill-opacity"]);
+                expect(wideBorder.layout?.visibility).toBe("none");
+            }));
+
+        it("should keep the dashes of the streams only", inject([DefaultStyleService, FileService],
+            async (service: DefaultStyleService, fileService: FileService) => {
+                const [stream, path] = await getMutedLayers(service, fileService, [
+                    { id: "water-line-intermittent", type: "line", source: "s", "source-layer": "waterway", paint: { "line-dasharray": [4, 2] } },
+                    { id: "path-path", type: "line", source: "s", "source-layer": "transportation", paint: { "line-dasharray": [4, 2] } }
+                ]);
+
+                expect(stream.paint).toHaveProperty("line-dasharray", [4, 2]);
+                expect(path.paint).not.toHaveProperty("line-dasharray");
+            }));
+
         it("should name the villages earlier", inject([DefaultStyleService, FileService],
             async (service: DefaultStyleService, fileService: FileService) => {
                 const [village] = await getMutedLayers(service, fileService, [
