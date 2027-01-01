@@ -13,7 +13,7 @@ import type { EditableLayer } from "../../../models";
 export class LayersComponent {
 
     public readonly allowOffline = input<boolean>(true);
-    /** Paints a built-in base map in a few greys, so what is drawn on top of it stands out */
+    /** Paints a built-in base map in a few pale colours, so what is drawn on top of it stands out */
     public readonly muted = input(false);
 
     public readonly resources = inject(ResourcesService);

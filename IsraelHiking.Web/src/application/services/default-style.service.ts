@@ -1,6 +1,6 @@
 import { inject, Service } from "@angular/core";
 import { Store } from "@ngxs/store";
-import type { LayerSpecification, RasterLayerSpecification, RasterSourceSpecification, StyleSpecification } from "maplibre-gl";
+import type { DataDrivenPropertyValueSpecification, LayerSpecification, RasterLayerSpecification, RasterSourceSpecification, StyleSpecification } from "maplibre-gl";
 
 import { MapService } from "./map.service";
 import { ResourcesService } from "./resources.service";
@@ -15,8 +15,13 @@ export type StyleMode = "online-only" | "allow-offline" | "car";
 type MutedPalette = {
     land: string;
     area: string;
+    town: string;
+    vegetation: string;
     water: string;
     line: string;
+    street: string;
+    track: string;
+    park: string;
     contour: string;
     text: string;
 };
@@ -25,9 +30,17 @@ type MutedPalette = {
 export class DefaultStyleService {
     private static indexNumber = 0;
     private static readonly MUTED_PALETTES: Record<"light" | "dark", MutedPalette> = {
-        light: { land: "#F6F6F4", area: "#ECECE8", water: "#D4DEE7", line: "#CFCFCA", contour: "#E6E1D8", text: "#B5AD9F" },
-        dark: { land: "#1B1B1B", area: "#232323", water: "#16212C", line: "#3C3C3C", contour: "#2A2A2A", text: "#5A5A5A" }
+        light: {
+            land: "#F6F6F4", area: "#ECECE8", town: "#DAD2C7", vegetation: "#DCE9D3", water: "#D4DEE7",
+            line: "#CFCFCA", street: "#BFB3A3", track: "#E6E6E1", park: "#8DB57A", contour: "#E6E1D8", text: "#B5AD9F"
+        },
+        dark: {
+            land: "#1B1B1B", area: "#232323", town: "#3A352F", vegetation: "#1C2B1C", water: "#16212C",
+            line: "#3C3C3C", street: "#5C5347", track: "#282828", park: "#44663B", contour: "#2A2A2A", text: "#5A5A5A"
+        }
     };
+    /** Shows the villages earlier than the map itself does, both their names and their streets */
+    private static readonly MUTED_VILLAGES_MIN_ZOOM = 10;
     private static readonly NIGHT_LAND_COLOR = "#1B1B1B";
     private static readonly NIGHT_URBAN_COLOR = "#2B2B2B";
     private static readonly NIGHT_LANDCOVER_COLOR = "#1D2A1A";
@@ -251,10 +264,10 @@ export class DefaultStyleService {
     }
 
     /**
-     * Repaints the base map in a few greys, Positron like, so lines drawn on top of it stand out. The roads and paths
-     * stay as solid single lines while the points of interest keep their colours. What only makes sense in the colours
-     * of the map is hidden - the trail colours, road shields, the casings of the roads, the patterns of areas and lines,
-     * the icons repeated along a line like the teeth of a cliff, and the left line of a track whose right line is kept.
+     * Repaints the base map in a few pale colours, Positron like, so lines drawn on top of it stand out. What only makes
+     * sense in the colours of the map is hidden, such as the trail colours, the road shields and the patterns. The casing of
+     * the streets is widened to the colour of a town, as many a town has no residential area in OSM and only its streets
+     * show where it is.
      */
     private applyMutedColors(styleJson: StyleSpecification): void {
         const theme = this.store.selectSnapshot((s: ApplicationState) => s.inMemoryState.effectiveTheme);
@@ -274,7 +287,7 @@ export class DefaultStyleService {
                         layer.layout = { ...layer.layout, visibility: "none" };
                         break;
                     }
-                    layer.paint = { ...layer.paint, "fill-color": sourceLayer === "water" ? palette.water : palette.area };
+                    layer.paint = { ...layer.paint, "fill-color": sourceLayer === "water" ? palette.water : this.getMutedAreaColor(palette) };
                     delete layer.paint["fill-outline-color"];
                     break;
                 case "fill-extrusion":
@@ -284,6 +297,11 @@ export class DefaultStyleService {
                     layer.paint = { ...layer.paint, "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 6, 0, 15, 0.15] };
                     break;
                 case "line":
+                    if (layer.id === "casing-minor") {
+                        layer.minzoom = DefaultStyleService.MUTED_VILLAGES_MIN_ZOOM;
+                        layer.paint = { "line-color": palette.town, "line-width": ["interpolate", ["exponential", 2], ["zoom"], 10, 2.5, 14, 40] };
+                        break;
+                    }
                     if (/casing|box|-left/.test(layer.id) || (layer.paint != null && "line-pattern" in layer.paint)) {
                         layer.layout = { ...layer.layout, visibility: "none" };
                         break;
@@ -297,18 +315,34 @@ export class DefaultStyleService {
                         layer.layout = { ...layer.layout, visibility: "none" };
                     } else if (sourceLayer === "contours") {
                         layer.paint = { ...layer.paint, "text-color": palette.text };
+                    } else if (layer.id === "place-village") {
+                        layer.minzoom = DefaultStyleService.MUTED_VILLAGES_MIN_ZOOM;
+                        layer.layout = { ...layer.layout, "text-size": ["interpolate", ["linear"], ["zoom"], 10, 13, 13, 18] };
                     }
                     break;
             }
         }
     }
 
-    private getMutedLineColor(sourceLayer: string, palette: MutedPalette): string {
+    /** Tells the towns from the forests around them, which is what places a route on the map, and leaves the fields as plain land. */
+    private getMutedAreaColor(palette: MutedPalette): DataDrivenPropertyValueSpecification<string> {
+        return ["match", ["get", "class"],
+            ["residential", "commercial", "industrial"], palette.town,
+            ["wood", "grass"], palette.vegetation,
+            ["farmland", "orchard"], palette.land,
+            palette.area];
+    }
+
+    private getMutedLineColor(sourceLayer: string, palette: MutedPalette): DataDrivenPropertyValueSpecification<string> {
         switch (sourceLayer) {
             case "waterway":
                 return palette.water;
             case "contours":
                 return palette.contour;
+            case "park":
+                return palette.park;
+            case "transportation":
+                return ["match", ["get", "class"], ["minor", "service"], palette.street, ["track", "path"], palette.track, palette.line];
             default:
                 return palette.line;
         }

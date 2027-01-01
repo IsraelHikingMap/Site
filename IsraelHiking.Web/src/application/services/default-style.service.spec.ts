@@ -509,4 +509,44 @@ describe("DefaultStyleService", () => {
         expect((result.layers[0] as BackgroundLayerSpecification).paint?.["background-color"]).toBe("#FFFFFF");
         expect((result.layers[1] as FillLayerSpecification).paint?.["fill-color"]).toBe("#AAD3DF");
     }));
+
+    describe("muted", () => {
+        async function getMutedLayers(service: DefaultStyleService, fileService: FileService, layers: object[]) {
+            (fileService.getStyleJsonContent as Mock).mockResolvedValue(JSON.stringify({ version: 8, sources: {}, layers }));
+            const style = await service.getSourcesAndLayers(createLayer({ key: builtInLayerKey, address: "https://a/style.json" }), true, "online-only", true);
+            return style.layers;
+        }
+
+        it("should tell towns, vegetation and fields apart", inject([DefaultStyleService, FileService],
+            async (service: DefaultStyleService, fileService: FileService) => {
+                const [fill] = await getMutedLayers(service, fileService, [
+                    { id: "area", type: "fill", source: "s", "source-layer": "landcover", paint: { "fill-color": "red" } }
+                ]) as FillLayerSpecification[];
+
+                const colors = fill.paint["fill-color"] as unknown[];
+                const colorOf = (areaClass: string) => colors[colors.findIndex(c => Array.isArray(c) && c.includes(areaClass)) + 1];
+                expect(new Set([colorOf("residential"), colorOf("wood"), colorOf("farmland")]).size).toBe(3);
+            }));
+
+        it("should widen the casing of the streets and hide the other casings", inject([DefaultStyleService, FileService],
+            async (service: DefaultStyleService, fileService: FileService) => {
+                const [streets, primary] = await getMutedLayers(service, fileService, [
+                    { id: "casing-minor", type: "line", source: "s", "source-layer": "transportation", minzoom: 11, paint: { "line-color": "red" } },
+                    { id: "casing-primary", type: "line", source: "s", "source-layer": "transportation", paint: { "line-color": "red" } }
+                ]);
+
+                expect(streets.minzoom).toBe(10);
+                expect(streets.layout?.visibility).toBeUndefined();
+                expect(primary.layout?.visibility).toBe("none");
+            }));
+
+        it("should name the villages earlier", inject([DefaultStyleService, FileService],
+            async (service: DefaultStyleService, fileService: FileService) => {
+                const [village] = await getMutedLayers(service, fileService, [
+                    { id: "place-village", type: "symbol", source: "s", "source-layer": "place", minzoom: 11, layout: { "text-field": "a" } }
+                ]);
+
+                expect(village.minzoom).toBe(10);
+            }));
+    });
 });
