@@ -5,7 +5,7 @@
                 class="fa icon-close"></i></button>
     </div>
     <div mat-dialog-content>
-        <div class="mb-2 flex flex-row justify-end">
+        <div class="mb-2 flex flex-row justify-end pt-1">
             <button mat-button type="button" (click)="toggleEditing(null)" [class.active]="isEditing(null)"
                 analyticsOn="click" analyticsCategory="Layers" [analyticsLabel]="isOverlay ? 'Add overlay' : 'Add base layer'">
                 <i class="fa fa-lg icon-plus"></i> {{isOverlay ? resources.addOverlay : resources.addBaseLayer}}
@@ -13,7 +13,7 @@
         </div>
         <div class="flex flex-col gap-2">
             @if (isEditing(null)) {
-            <div class="overflow-hidden rounded-2xl border border-solid border-outline-variant" [id]="getCardId(null)">
+            <div class="overflow-hidden rounded-2xl border border-solid border-outline-variant">
                 <mat-expansion-panel [expanded]="true" class="rounded-none! bg-transparent! shadow-none! [&_.mat-expansion-panel-body]:p-0!">
                     <layer-properties [isOverlay]="isOverlay" (added)="editing.set(null)"></layer-properties>
                 </mat-expansion-panel>

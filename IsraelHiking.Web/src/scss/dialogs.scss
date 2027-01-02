@@ -1,7 +1,12 @@
 [mat-dialog-title] [mat-dialog-close] {
     position: absolute;
-    top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    top: 0;
     right: calc(5px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
+}
+
+/* A full screen dialog starts under the status bar, so its title row, with the close button, is moved below it. */
+.full-screen-dialog [mat-dialog-title] {
+    margin-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
 }
 
 [dir=rtl] [mat-dialog-title] [mat-dialog-close] {
@@ -24,9 +29,7 @@
     }
 }
 
-
-@media(height <=550px) {
-    .mat-mdc-dialog-content {
-        max-height: calc(100vh - 170px) !important;
-    }
+/* Leaves room for the title, the actions and the status bar, which a centered dialog has to clear on both sides. */
+[mat-dialog-content] {
+    max-height: min(65vh, calc(100dvh - 170px - 2 * var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))) !important;
 }

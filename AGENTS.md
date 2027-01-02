@@ -36,10 +36,13 @@ and a comment is the only place left to say why an expectation is what it is.
 
 Name a type, a method or a variable the way the code next to it already names the same kind of thing,
 and look for that before inventing a name: the details a component lays out are a `...Details` built by
-a `get...` method, as in `OfflineManagementComponent` and `RouteStatisticsComponent`, and the mapping of
-a provider's response in a gateway is a `To<Type>` method, as in `ValhallaGateway`. A name the reader
+a `get...` method, as in `OfflineManagementComponent` and `RouteStatisticsComponent`. A name the reader
 already knows tells them what the thing is before they read it, while a new word has to be learned, and
 two words for one thing leave them wondering how the two differ.
+
+Do not add private `To<Type>` helpers, even where the code next to it has them. Such a name only repeats
+the return type and hides what the method does: name it after the work, such as `JoinLegs` and not
+`ToMapMatchFeature`, and when all it does is copy fields, write the mapping where it is used.
 
 Prefer the plain word for what a thing is over a clever one - a `TimelineSegment` rather than a stretch,
 a `forecast` rather than something located. For what comes from an outside API, use the API's own names,

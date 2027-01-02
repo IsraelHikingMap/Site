@@ -101,7 +101,7 @@ export class ManageLayersDialogComponent {
 
     public toggleEditing(key: string | null) {
         this.editing.set(this.isEditing(key) ? null : { key });
-        if (this.editing() != null) {
+        if (this.editing()?.key != null) {
             this.scrollToOpenCardAfterRender();
         }
     }
@@ -136,11 +136,8 @@ export class ManageLayersDialogComponent {
         afterNextRender(() => this.scrollToOpenCard(), { injector: this.injector });
     }
 
-    /**
-     * The id of a layer's card, or of the card for a layer being added when the key is null.
-     */
-    public getCardId(key: string | null): string {
-        return key == null ? "manage-layer-new" : `manage-layer-${key}`;
+    public getCardId(key: string): string {
+        return `manage-layer-${key}`;
     }
 
     private scrollToOpenCard() {
