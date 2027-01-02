@@ -18,7 +18,7 @@ struct CarRouteData {
     /// The length of the whole route in meters.
     var lengthMeters: Double { distancesAlongRouteMeters.last ?? 0 }
 
-    private static func distancesAlongRoute(_ coordinates: [CLLocationCoordinate2D]) -> [Double] {
+    static func distancesAlongRoute(_ coordinates: [CLLocationCoordinate2D]) -> [Double] {
         var distances = [Double](repeating: 0, count: coordinates.count)
         for index in 1..<max(coordinates.count, 1) {
             distances[index] = distances[index - 1]

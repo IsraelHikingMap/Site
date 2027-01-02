@@ -288,10 +288,37 @@ public class ValhallaGateway(IHttpClientFactory httpClientFactory,
             var leg = result.Trip.Legs[0];
             var coordinates = DecodePolyline6(leg.Shape).Select(p => new Coordinate(p.Lng, p.Lat)).ToArray();
             var instructions = (leg.Maneuvers ?? []).Select(ToRouteInstruction).ToList();
+            MeasureInstructions(instructions, coordinates, request.Points);
             var table = new AttributesTable { { "instructions", instructions } };
             return new Feature(new LineString(coordinates), table);
         }
         throw new Exception("Unable to map match the given points using Valhalla after 3 retries.");
+    }
+
+    /// <summary>
+    /// Measures the instructions from the first requested point to the last one
+    /// </summary>
+    /// <remarks>
+    /// Valhalla measures only the road, without the way to it and from it, and its lengths are slightly longer than
+    /// the ones the clients measure. CarManeuver.fromValhallaLeg does the same on the device
+    /// </remarks>
+    private void MeasureInstructions(List<RouteInstruction> instructions, Coordinate[] coordinates, List<Coordinate> points)
+    {
+        for (var index = 0; index < instructions.Count - 1; index++)
+        {
+            var start = instructions[index].Interval[0];
+            var end = instructions[index + 1].Interval[0];
+            List<Coordinate> segment = [.. coordinates[start..(end + 1)]];
+            if (index == 0)
+            {
+                segment.Insert(0, points.First());
+            }
+            if (index == instructions.Count - 2)
+            {
+                segment.Add(points.Last());
+            }
+            instructions[index].DistanceMeters = segment.Zip(segment.Skip(1), (from, to) => HaversineDistance(from.Y, from.X, to.Y, to.X)).Sum();
+        }
     }
 
     /// <summary>

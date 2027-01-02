@@ -33,6 +33,10 @@ enum ValhallaRouterError: Error {
 
 /// Runs route requests against the native valhalla engine, mirroring `ValhallaRouter.kt`.
 final class ValhallaRouter {
+    /// How far apart two points of a trace can be and still be matched as one route. The default is 2
+    /// kilometers, which a long straight road without a point in the middle exceeds.
+    private static let breakageDistanceMeters = 20000
+
     private let tiles: ValhallaTiles
     private let profiles = ValhallaProfiles()
     /// Holds the tiles open between requests, it is dropped whenever the tiles on disk change
@@ -73,10 +77,12 @@ final class ValhallaRouter {
     }
 
     /// The configuration the engine is run with: the defaults the routing library ships alongside the
-    /// engine itself - so they are always the ones that engine expects - with the one thing they can not
-    /// know, where the tiles are on this device, filled in.
+    /// engine itself - so they are always the ones that engine expects - with where the tiles are on this
+    /// device filled in, and `breakageDistanceMeters`.
     private func engineConfiguration() throws -> ValhallaConfig {
-        try ValhallaConfig(tilesDir: tiles.tilesURL)
+        var config = try ValhallaConfig(tilesDir: tiles.tilesURL)
+        config.meili?._default?.breakageDistance = Self.breakageDistanceMeters
+        return config
     }
 
     /// The engine's route request for one of ours. Without the profiles there is no offline routing,

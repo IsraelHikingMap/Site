@@ -140,8 +140,6 @@ struct CarManeuver {
         return UIImage(systemName: symbolName) ?? UIImage(systemName: "arrow.up")
     }
 
-    private static let metersInKilometer = 1000.0
-
     /// Build maneuvers from the v2 `instructions` array returned by the map-match endpoint
     /// (requested with instructionsFormat=v2). Each instruction carries the length of its own
     /// segment in `distanceMeters`; the maneuver is performed at the start of that segment, so its
@@ -161,23 +159,21 @@ struct CarManeuver {
         return maneuvers
     }
 
-    /// Build maneuvers from valhalla's own maneuvers, as they come back from an offline trace. This
-    /// is the very same conversion the backend does for the v2 instructions above, so a route matched
-    /// on the device gets the same turns as one matched by the server: the kind of turn comes from
-    /// valhalla's numeric maneuver type, its instruction is already localized by the engine, and its
-    /// length - which valhalla gives in the requested units, kilometers - is the length of the
-    /// segment that starts at it.
-    static func fromValhallaManeuvers(_ maneuvers: [RouteManeuver]) -> [CarManeuver] {
-        var result: [CarManeuver] = []
-        var cumulative = 0.0
-        for maneuver in maneuvers {
-            result.append(toManeuver(CarManeuverType.fromValhalla(maneuver.type),
-                                     maneuver.instruction,
-                                     cumulative,
-                                     maneuver.roundaboutExitCount))
-            cumulative += maneuver.length * metersInKilometer
+    /// Build maneuvers from valhalla's own leg, as it comes back from an offline trace of `points`. They
+    /// are measured from the first point to the last one exactly as the backend does it (see
+    /// ValhallaGateway.MeasureInstructions), so a route matched on the device gets the same turns as
+    /// one matched by the server.
+    static func fromValhallaLeg(_ leg: RouteLeg, points: [CLLocationCoordinate2D]) -> [CarManeuver] {
+        let line = points.prefix(1) + CarBackendService.decodePolyline(leg.shape) + points.suffix(1)
+        let distances = CarRouteData.distancesAlongRoute(Array(line))
+        return leg.maneuvers.enumerated().map { index, maneuver in
+            let isArrival = index == leg.maneuvers.count - 1
+            let lineIndex = index == 0 ? 0 : isArrival ? distances.count - 1 : maneuver.beginShapeIndex + 1
+            return toManeuver(CarManeuverType.fromValhalla(maneuver.type),
+                              maneuver.instruction,
+                              distances[lineIndex],
+                              maneuver.roundaboutExitCount)
         }
-        return result
     }
 
     /// Builds a single maneuver. A roundabout needs a valid exit number (>= 1) to read as one, so

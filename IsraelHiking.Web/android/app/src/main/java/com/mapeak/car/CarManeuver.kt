@@ -1,12 +1,13 @@
 package com.mapeak.car
 
 import androidx.car.app.navigation.model.Maneuver
-import com.valhalla.api.models.RouteManeuver
+import com.valhalla.api.models.RouteLeg
 import kotlin.math.abs
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.geojson.utils.PolylineUtils
 
 /**
  * A turn along the route. Android for Cars requires navigation apps to provide turn-by-turn
@@ -32,7 +33,7 @@ data class CarManeuver(
                     .put("roundaboutExitNumber", roundaboutExitNumber)
 
     companion object {
-        private const val METERS_IN_KILOMETER = 1000
+        private const val POLYLINE_PRECISION = 6
 
         @Throws(JSONException::class)
         fun fromJson(json: JSONObject): CarManeuver =
@@ -71,28 +72,30 @@ data class CarManeuver(
         }
 
         /**
-         * Build maneuvers from valhalla's own maneuvers, as they come back from an offline trace.
-         * This is the very same conversion the backend does for the v2 instructions above (see
-         * ValhallaGateway.ToRouteInstruction), so a route matched on the device gets the same turns
-         * as one matched by the server: the kind of turn comes from valhalla's numeric maneuver
-         * type, its instruction is already localized by the engine, and its length - which valhalla
-         * gives in the requested units, kilometers - is the length of the segment that starts at it.
+         * Build maneuvers from valhalla's own leg, as it comes back from an offline trace of
+         * [points]. They are measured from the first point to the last one exactly as the backend
+         * does it (see ValhallaGateway.MeasureInstructions), so a route matched on the device gets
+         * the same turns as one matched by the server.
          */
-        fun fromValhallaManeuvers(maneuvers: List<RouteManeuver>): List<CarManeuver> {
-            val result = ArrayList<CarManeuver>(maneuvers.size)
-            var cumulative = 0.0
-            for (maneuver in maneuvers) {
-                result.add(
-                        toManeuver(
-                                RouteManeuverType.fromValhalla(maneuver.type),
-                                maneuver.instruction,
-                                cumulative,
-                                maneuver.roundaboutExitCount
-                        )
+        fun fromValhallaLeg(leg: RouteLeg, points: List<LatLng>): List<CarManeuver> {
+            val road =
+                    PolylineUtils.decode(leg.shape, POLYLINE_PRECISION).map {
+                        LatLng(it.latitude(), it.longitude())
+                    }
+            val line = listOf(points.first()) + road + points.last()
+            val distances = CarRouteData(lngLats = line).distancesAlongRouteMeters
+            return leg.maneuvers.mapIndexed { index, maneuver ->
+                toManeuver(
+                        RouteManeuverType.fromValhalla(maneuver.type),
+                        maneuver.instruction,
+                        when (index) {
+                            0 -> 0.0
+                            leg.maneuvers.lastIndex -> distances.last()
+                            else -> distances[maneuver.beginShapeIndex + 1]
+                        },
+                        maneuver.roundaboutExitCount
                 )
-                cumulative += maneuver.length * METERS_IN_KILOMETER
             }
-            return result
         }
 
         /**

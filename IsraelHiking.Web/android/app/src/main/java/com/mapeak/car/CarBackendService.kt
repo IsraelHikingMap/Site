@@ -267,9 +267,7 @@ class CarBackendService(context: Context) {
                             ),
                             valhallaTiles.tilesDir()
                     )
-            CarManeuver.fromValhallaManeuvers(
-                    response.trip?.legs?.flatMap { it.maneuvers.orEmpty() }.orEmpty()
-            )
+            CarManeuver.fromValhallaLeg(response.trip.legs.first(), points)
         } catch (e: Exception) {
             Log.w(LOG_TAG, "Offline map match failed", e)
             emptyList()

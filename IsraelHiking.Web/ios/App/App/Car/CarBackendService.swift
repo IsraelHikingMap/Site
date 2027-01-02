@@ -154,7 +154,7 @@ final class CarBackendService {
         do {
             let response = try valhallaRouter.traceRoute(ValhallaTraceRequest(
                 points: points, profile: Self.profile(routingType), language: language))
-            return CarManeuver.fromValhallaManeuvers(response.trip.legs.flatMap { $0.maneuvers })
+            return response.trip.legs.first.map { CarManeuver.fromValhallaLeg($0, points: points) } ?? []
         } catch {
             NSLog("[CarBackendService] Offline map match failed: \(error)")
             return []
@@ -183,15 +183,15 @@ final class CarBackendService {
         var points: [CLLocationCoordinate2D] = []
         for leg in legs {
             guard let shape = leg["shape"] as? String, !shape.isEmpty else { continue }
-            points.append(contentsOf: decodePolyline(shape, precision: polylinePrecision))
+            points.append(contentsOf: decodePolyline(shape))
         }
         return points.isEmpty ? nil : points
     }
 
-    /// Decodes an encoded polyline at the given precision, the same encoding valhalla returns.
-    private static func decodePolyline(_ encoded: String, precision: Int) -> [CLLocationCoordinate2D] {
+    /// Decodes an encoded polyline at the precision valhalla returns.
+    static func decodePolyline(_ encoded: String) -> [CLLocationCoordinate2D] {
         var coordinates: [CLLocationCoordinate2D] = []
-        let factor = pow(10.0, Double(precision))
+        let factor = pow(10.0, Double(polylinePrecision))
         var index = encoded.startIndex
         var lat = 0
         var lng = 0

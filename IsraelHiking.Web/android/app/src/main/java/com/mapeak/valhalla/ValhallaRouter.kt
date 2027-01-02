@@ -59,6 +59,12 @@ class ValhallaRouter(context: Context) {
 
     companion object {
         /**
+         * How far apart two points of a trace can be and still be matched as one route. The default
+         * is 2 kilometers, which a long straight road without a point in the middle exceeds.
+         */
+        private const val BREAKAGE_DISTANCE_METERS = 20000
+
+        /**
          * Setting the engine up reads the tiles that are on the device, which is far too slow to
          * do on every request, so it is opened once and kept for the whole process - there is a
          * single set of tiles, and every caller routes against it.
@@ -116,15 +122,17 @@ class ValhallaRouter(context: Context) {
 
     /**
      * The configuration the engine is opened with. It is the defaults the routing library ships
-     * alongside the engine itself - so they are always the ones that engine expects - with the one
-     * thing they can not know, where the tiles are on this device, filled in.
+     * alongside the engine itself - so they are always the ones that engine expects - with where the
+     * tiles are on this device filled in, and [BREAKAGE_DISTANCE_METERS].
      *
-     * `ValhallaRouter.swift` says this in the same single line, with `ValhallaConfig(tilesDir:)`:
-     * both platforms read the same generated defaults, so a route here and a route there are
-     * calculated with the same configuration.
+     * `ValhallaRouter.swift` does the same: both platforms read the same generated defaults, so a
+     * route here and a route there are calculated with the same configuration.
      */
-    private fun engineConfig(tilesDir: File): ValhallaConfig =
-        ValhallaConfigFactory.usingTilesDir(tilesDir.absolutePath)
+    private fun engineConfig(tilesDir: File): ValhallaConfig {
+        val config = ValhallaConfigFactory.usingTilesDir(tilesDir.absolutePath)
+        val matching = config.meili?.default?.copy(breakageDistance = BREAKAGE_DISTANCE_METERS)
+        return config.copy(meili = config.meili?.copy(default = matching))
+    }
 
     private fun toRouteRequest(request: ValhallaRouteRequest): RouteRequest {
         val profile = profile(request.profile)
