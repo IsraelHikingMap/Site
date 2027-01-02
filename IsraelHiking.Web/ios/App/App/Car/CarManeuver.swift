@@ -70,11 +70,11 @@ enum CarManeuverType: String, CaseIterable {
         switch self {
         case .depart, .continueStraight: return "arrow.up"
         case .arrive: return "flag.checkered"
-        case .slightLeft, .keepLeft: return "arrow.up.left"
-        case .left, .sharpLeft, .rampLeft: return "arrow.turn.up.left"
+        case .slightLeft, .keepLeft, .rampLeft: return "arrow.up.left"
+        case .left, .sharpLeft: return "arrow.turn.up.left"
         case .uturnLeft: return "arrow.uturn.left"
-        case .slightRight, .keepRight: return "arrow.up.right"
-        case .right, .sharpRight, .rampRight: return "arrow.turn.up.right"
+        case .slightRight, .keepRight, .rampRight: return "arrow.up.right"
+        case .right, .sharpRight: return "arrow.turn.up.right"
         case .uturnRight: return "arrow.uturn.right"
         case .merge: return "arrow.triangle.merge"
         case .roundabout, .roundaboutExit: return nil
@@ -198,12 +198,14 @@ struct CarManeuver {
 }
 
 /// Mirrors `CarManeuverGenerator`: turns a route polyline into an ordered list of `CarManeuver`s
-/// (depart … turns … destination).
+/// (depart … turns … destination). A line that goes back on itself does not tell the side of the
+/// U-turn, so it is to the left.
 enum CarManeuverGenerator {
     private static let minTurnDegrees = 30.0
     private static let slightMaxDegrees = 45.0
     private static let normalMaxDegrees = 120.0
     private static let sharpMaxDegrees = 160.0
+    private static let backOnItselfMinDegrees = 179.0
     /// Don't emit two maneuvers closer than this - collapses shape-point jitter into one turn.
     private static let minSpacingMeters = 25.0
 
@@ -224,7 +226,7 @@ enum CarManeuverGenerator {
             let magnitude = abs(delta)
             if magnitude < minTurnDegrees { continue }
             if cumulative - lastTurnAt < minSpacingMeters { continue }
-            let right = delta > 0
+            let right = delta > 0 && magnitude < backOnItselfMinDegrees
             maneuvers.append(CarManeuver(type: maneuverType(magnitude, right),
                                          cue: cue(magnitude, right),
                                          distanceAlongRouteM: cumulative))

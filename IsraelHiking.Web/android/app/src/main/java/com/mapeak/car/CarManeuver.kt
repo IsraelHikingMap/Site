@@ -185,12 +185,16 @@ private enum class RouteManeuverType(val wire: String, val androidType: Int) {
     }
 }
 
-/** Turns a route polyline into an ordered list of [CarManeuver]s (depart … turns … destination). */
+/**
+ * Turns a route polyline into an ordered list of [CarManeuver]s (depart … turns … destination).
+ * A line that goes back on itself does not tell the side of the U-turn, so it is to the left.
+ */
 object CarManeuverGenerator {
     private const val MIN_TURN_DEG = 30.0
     private const val SLIGHT_MAX_DEG = 45.0
     private const val NORMAL_MAX_DEG = 120.0
     private const val SHARP_MAX_DEG = 160.0
+    private const val BACK_ON_ITSELF_MIN_DEG = 179.0
     // Don't emit two maneuvers closer than this — collapses shape-point jitter into one turn.
     private const val MIN_SPACING_M = 25.0
 
@@ -214,7 +218,7 @@ object CarManeuverGenerator {
             val magnitude = abs(delta)
             if (magnitude < MIN_TURN_DEG) continue
             if (cumulative - lastTurnAt < MIN_SPACING_M) continue
-            val right = delta > 0
+            val right = delta > 0 && magnitude < BACK_ON_ITSELF_MIN_DEG
             maneuvers.add(
                     CarManeuver(maneuverType(magnitude, right), cue(magnitude, right), cumulative)
             )

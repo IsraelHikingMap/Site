@@ -323,8 +323,12 @@ class CarNavigation(
                 Maneuver.TYPE_TURN_SLIGHT_RIGHT,
                 Maneuver.TYPE_TURN_NORMAL_RIGHT,
                 Maneuver.TYPE_TURN_SHARP_RIGHT -> R.drawable.ic_maneuver_turn_right
-                Maneuver.TYPE_U_TURN_LEFT, Maneuver.TYPE_U_TURN_RIGHT ->
-                        R.drawable.ic_maneuver_uturn
+                Maneuver.TYPE_U_TURN_LEFT -> R.drawable.ic_maneuver_uturn_left
+                Maneuver.TYPE_U_TURN_RIGHT -> R.drawable.ic_maneuver_uturn_right
+                Maneuver.TYPE_ON_RAMP_NORMAL_LEFT,
+                Maneuver.TYPE_KEEP_LEFT -> R.drawable.ic_maneuver_exit_left
+                Maneuver.TYPE_ON_RAMP_NORMAL_RIGHT,
+                Maneuver.TYPE_KEEP_RIGHT -> R.drawable.ic_maneuver_exit_right
                 Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CW,
                 Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW,
                 Maneuver.TYPE_ROUNDABOUT_EXIT_CW,
